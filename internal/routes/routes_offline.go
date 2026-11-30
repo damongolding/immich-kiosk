@@ -13,6 +13,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -482,26 +483,15 @@ func handleNoOfflineAssets(c *echo.Context, requestConfig config.Config, com *co
 
 	t := i18n.T()
 
-	message := fmt.Sprintf(
-		`
-		<ul>
-			<li>%s: <strong>%v</strong> %s</li>
-			<li>%s: <strong>%s</strong></li>
-			<li>%s: <strong>%s</strong></li>
-		</ul>
-		`,
-		t("limit"),
-		requestConfig.OfflineMode.NumberOfAssets,
-		t("assets"),
-		t("storage_capacity"),
-		maxSizeMessage,
-		t("expiration"),
-		expiryMessage,
-	)
+	details := []partials.MessageDetail{
+		{Label: t("limit"), Value: strconv.Itoa(requestConfig.OfflineMode.NumberOfAssets), Suffix: t("assets")},
+		{Label: t("storage_capacity"), Value: maxSizeMessage},
+		{Label: t("expiration"), Value: expiryMessage},
+	}
 
 	return Render(c, http.StatusOK, partials.Message(partials.MessageData{
 		Title:         t("downloading_assets"),
-		Message:       message,
+		Details:       details,
 		IsDownloading: true,
 	}))
 }

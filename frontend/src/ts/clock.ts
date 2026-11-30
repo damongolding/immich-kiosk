@@ -109,12 +109,12 @@ class Clock {
     private updateDate(now: Date): void {
         if (!this.config.showDate || !this.elements.date) return;
         try {
-            this.elements.date.innerHTML = format(now, this.config.dateFormat, {
+            this.elements.date.textContent = format(now, this.config.dateFormat, {
                 locale: this.lang,
             });
         } catch (error) {
             console.error("Error formatting date:", error);
-            this.elements.date.innerHTML = now.toLocaleDateString();
+            this.elements.date.textContent = now.toLocaleDateString();
         }
     }
 
@@ -142,13 +142,13 @@ class Clock {
             const formattedTime = format(now, timeFormat, {
                 locale: this.lang,
             });
-            this.elements.time.innerHTML =
+            this.elements.time.textContent =
                 this.config.timeFormat === "12"
                     ? formattedTime.toLowerCase()
                     : formattedTime;
         } catch (error) {
             console.error("Error formatting time:", error);
-            this.elements.time.innerHTML = now.toLocaleTimeString();
+            this.elements.time.textContent = now.toLocaleTimeString();
         }
     }
 

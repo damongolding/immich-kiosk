@@ -3,7 +3,16 @@ package partials
 type MessageData struct {
 	Title         string
 	Message       string
+	Details       []MessageDetail
 	IsDownloading bool
+}
+
+// MessageDetail is a single "Label: Value Suffix" line rendered as a list item.
+// All fields are rendered as escaped text.
+type MessageDetail struct {
+	Label  string
+	Value  string
+	Suffix string
 }
 
 templ Message(message MessageData) {
@@ -31,9 +40,21 @@ templ Message(message MessageData) {
 				if message.Title != "" {
 					<h2 class="message--title">{ message.Title }</h2>
 				}
-				<p class="message--message">
-					@templ.Raw(message.Message)
-				</p>
+				if message.Message != "" {
+					<p class="message--message">{ message.Message }</p>
+				}
+				if len(message.Details) > 0 {
+					<ul>
+						for _, detail := range message.Details {
+							<li>
+								{ detail.Label }: <strong>{ detail.Value }</strong>
+								if detail.Suffix != "" {
+									{ detail.Suffix }
+								}
+							</li>
+						}
+					</ul>
+				}
 			</div>
 		</div>
 	</div>

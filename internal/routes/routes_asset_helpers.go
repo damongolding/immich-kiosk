@@ -163,7 +163,7 @@ func gatherPeople(d *gatherData) error {
 		items:         d.requestConfig.People,
 		countFn:       d.immichAsset.PersonAssetCount,
 		notFoundMsg:   "person",
-		userErrorFmt:  "user '<strong>%s</strong>' has no Person '%s'. error='%w'",
+		userErrorFmt:  "user '%s' has no Person '%s'. error='%w'",
 		countErrorFmt: "getting person image count: %w",
 	})
 }
@@ -174,7 +174,7 @@ func gatherAlbums(d *gatherData) error {
 		items:         d.requestConfig.Albums,
 		countFn:       d.immichAsset.AlbumImageCount,
 		notFoundMsg:   "album",
-		userErrorFmt:  "user '<strong>%s</strong>' has no Album '%s'. error='%w'",
+		userErrorFmt:  "user '%s' has no Album '%s'. error='%w'",
 		countErrorFmt: "getting album asset count: %w",
 	})
 }
@@ -268,7 +268,7 @@ func gatherTags(d *gatherData) error {
 			taggedAssetsCount, tagCountErr = d.immichAsset.AssetsWithTagCount(tagData.ID, d.requestID, d.deviceID)
 			if tagCountErr != nil {
 				if d.requestConfig.SelectedUser != "" {
-					return fmt.Errorf("user '<b>%s</b>' has no assets with tag '%s'. error='%w'", d.requestConfig.SelectedUser, tagData.Value, tagCountErr)
+					return fmt.Errorf("user '%s' has no assets with tag '%s'. error='%w'", d.requestConfig.SelectedUser, tagData.Value, tagCountErr)
 				}
 				return fmt.Errorf("getting tagged asset count: %w", tagCountErr)
 			}
@@ -322,7 +322,7 @@ func gatherRatedAssets(d *gatherData) error {
 		ratedAssetsCount, ratedCountErr = d.immichAsset.AssetsWithRatingCount(wantedRating, d.requestID, d.deviceID)
 		if ratedCountErr != nil {
 			if d.requestConfig.SelectedUser != "" {
-				return fmt.Errorf("user '<b>%s</b>' has no assets with rating '%f'. error='%w'", d.requestConfig.SelectedUser, wantedRating, ratedCountErr)
+				return fmt.Errorf("user '%s' has no assets with rating '%f'. error='%w'", d.requestConfig.SelectedUser, wantedRating, ratedCountErr)
 			}
 			return fmt.Errorf("getting rated asset count: %w", ratedCountErr)
 		}
