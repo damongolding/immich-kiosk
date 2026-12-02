@@ -707,23 +707,7 @@ func processViewImageData(requestConfig config.Config, c common.ContextCopy, isP
 		return common.ViewImageData{}, fmt.Errorf("selecting asset: %w", err)
 	}
 
-	// Handle face detection and smart zoom
-	img = handleFaceProcessing(img, &immichAsset, requestConfig, metadata)
-
-	// Optimize image if needed
-	if requestConfig.OptimizeImages {
-		img, err = utils.OptimizeImage(img, requestConfig.ClientData.Width, requestConfig.ClientData.Height)
-		if err != nil {
-			return common.ViewImageData{}, err
-		}
-	}
-
-	// Convert images to required formats
-	mimeType := kiosk.MimeTypeJpeg
-	if requestConfig.UseOriginalImage && slices.Contains(kiosk.SupportedImageMimeTypes, immichAsset.OriginalMimeType) {
-		mimeType = immichAsset.OriginalMimeType
-	}
-	imgString, imgBlurString, dominantColor, err := convertImages(img, immichAsset.Type, mimeType, requestConfig, metadata, isPrefetch)
+	imgString, imgBlurString, dominantColor, err := prepareImageForView(img, &immichAsset, requestConfig, metadata, isPrefetch)
 	if err != nil {
 		return common.ViewImageData{}, err
 	}
@@ -794,6 +778,31 @@ func handleFaceProcessing(img image.Image, asset *immich.Asset, config config.Co
 		return DrawFaceOnImage(img, asset)
 	}
 	return img
+}
+
+// prepareImageForView apply face processing, 0ptimize images (if wanted) and convertImages
+func prepareImageForView(img image.Image, asset *immich.Asset, requestConfig config.Config, metadata requestMetadata, isPrefetch bool) (string, string, color.RGBA, error) {
+	img = handleFaceProcessing(img, asset, requestConfig, metadata)
+
+	if requestConfig.OptimizeImages {
+		var err error
+		img, err = utils.OptimizeImage(img, requestConfig.ClientData.Width, requestConfig.ClientData.Height)
+		if err != nil {
+			return "", "", color.RGBA{}, err
+		}
+	}
+
+	return convertImages(img, asset.Type, outputMimeType(requestConfig, asset), requestConfig, metadata, isPrefetch)
+}
+
+// outputMimeType returns the format a processed image is encoded in: JPEG,
+// unless original images are requested and the original's format is one we
+// can encode.
+func outputMimeType(requestConfig config.Config, asset *immich.Asset) string {
+	if requestConfig.UseOriginalImage && slices.Contains(kiosk.SupportedImageMimeTypes, asset.OriginalMimeType) {
+		return asset.OriginalMimeType
+	}
+	return kiosk.MimeTypeJpeg
 }
 
 // convertImages converts the provided image to base64 strings for both normal and blurred versions.

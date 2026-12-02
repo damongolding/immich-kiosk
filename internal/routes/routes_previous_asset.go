@@ -239,7 +239,6 @@ func getHistoryAsset(requestConfig config.Config, com *common.Common, requestID,
 
 		var imgString, imgBlurString string
 		var dominantColor color.RGBA
-		var err error
 
 		// Populate the viewData.Assets entry for this asset after processing.
 		defer func() {
@@ -265,31 +264,18 @@ func getHistoryAsset(requestConfig config.Config, com *common.Common, requestID,
 			}
 		}
 
-		img, mimeType, byteErr := utils.BytesToImage(imgBytes, requestConfig.UseOriginalImage)
+		img, _, byteErr := utils.BytesToImage(imgBytes, requestConfig.UseOriginalImage)
 		if byteErr != nil {
 			return byteErr
 		}
 
-		img = handleFaceProcessing(img, &asset, requestConfig, requestMetadata{
+		var err error
+		imgString, imgBlurString, dominantColor, err = prepareImageForView(img, &asset, requestConfig, requestMetadata{
 			requestID: requestID,
 			deviceID:  deviceID,
-		})
-
-		imgString, base64Err := imageToBase64(img, mimeType, requestConfig.Kiosk.DebugVerbose, requestID, deviceID, "Converted", false)
-		if base64Err != nil {
-			return fmt.Errorf("converting image to base64: %w", base64Err)
-		}
-
-		imgBlurString, blurErr := processBlurredImage(img, asset.Type, requestConfig, requestID, deviceID, false)
-		if blurErr != nil {
-			return fmt.Errorf("converting blurred image to base64: %w", blurErr)
-		}
-
-		if requestConfig.Theme == kiosk.ThemeBubble {
-			dominantColor, err = utils.ExtractDominantColor(img)
-			if err != nil {
-				return fmt.Errorf("extracting dominant colour: %w", err)
-			}
+		}, false)
+		if err != nil {
+			return fmt.Errorf("processing history image: %w", err)
 		}
 
 		return nil
