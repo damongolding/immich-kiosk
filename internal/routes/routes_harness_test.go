@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -200,6 +201,21 @@ func (rt *routeTest) serve(h echo.HandlerFunc, method, target string) (*httptest
 
 	e := echo.New()
 	req := httptest.NewRequest(method, target, nil)
+	req.Header.Set("kiosk-device-id", "test-device-"+strings.ReplaceAll(rt.t.Name(), "/", "-"))
+	rec := httptest.NewRecorder()
+	rec.Header().Set(echo.HeaderXRequestID, "test-request")
+
+	err := h(e.NewContext(req, rec))
+	return rec, err
+}
+
+// servePost is serve for a form POST, as htmx sends asset requests.
+func (rt *routeTest) servePost(h echo.HandlerFunc, target string, form url.Values) (*httptest.ResponseRecorder, error) {
+	rt.t.Helper()
+
+	e := echo.New()
+	req := httptest.NewRequest(http.MethodPost, target, strings.NewReader(form.Encode()))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationForm)
 	req.Header.Set("kiosk-device-id", "test-device-"+strings.ReplaceAll(rt.t.Name(), "/", "-"))
 	rec := httptest.NewRecorder()
 	rec.Header().Set(echo.HeaderXRequestID, "test-request")

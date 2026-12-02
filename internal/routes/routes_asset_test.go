@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"image/jpeg"
 	"net/http"
+	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -86,4 +88,61 @@ func TestNewAsset_RendersErrorWhenImmichFails(t *testing.T) {
 	if n := len(rt.immich.RequestsTo(http.MethodGet, "/api/assets/img-1/thumbnail")); n != 0 {
 		t.Errorf("thumbnail requests = %d, want 0", n)
 	}
+}
+
+// TestPreviousAsset_MatchesNewAssetImage checks that going back to an asset
+// shows it exactly as it was first displayed: same resizing (optimize_images)
+// and same output format.
+func TestPreviousAsset_MatchesNewAssetImage(t *testing.T) {
+	rt := newRouteTest(t)
+	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+imageAssetJSON("img-2", 400, 300)+"]"))
+	rt.immich.Handle("GET /api/assets/img-2", respondJSON(http.StatusOK, imageAssetJSON("img-2", 400, 300)))
+	rt.immich.Handle("GET /api/assets/img-2/thumbnail", respondPNG(t, 400, 300))
+
+	form := url.Values{
+		"client_width":    {"200"},
+		"client_height":   {"150"},
+		"optimize_images": {"true"},
+	}
+
+	newRec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", form)
+	if err != nil {
+		t.Fatalf("NewAsset() error = %v", err)
+	}
+
+	form["history"] = []string{"img-2:", "img-3:"}
+	prevRec, err := rt.servePost(PreviousHistoryAsset(rt.cfg, rt.com), "/asset/previous", form)
+	if err != nil {
+		t.Fatalf("PreviousHistoryAsset() error = %v", err)
+	}
+
+	newImg := mainImageSrc(t, newRec.Body.String())
+	prevImg := mainImageSrc(t, prevRec.Body.String())
+
+	if !strings.HasPrefix(prevImg, "data:image/jpeg;base64,") {
+		t.Errorf("previous image is %.30s…, want a JPEG data URI", prevImg)
+	}
+	if newImg != prevImg {
+		t.Errorf("previous image differs from the new-asset image (len %d vs %d)", len(prevImg), len(newImg))
+	}
+}
+
+var (
+	mainImageSrcPattern = regexp.MustCompile(`<img[^>]*alt="Main image"[^>]*>`)
+	srcAttrPattern      = regexp.MustCompile(`src="([^"]+)"`)
+)
+
+// mainImageSrc returns the src of the "Main image" <img> in a rendered frame.
+func mainImageSrc(t *testing.T, body string) string {
+	t.Helper()
+
+	tag := mainImageSrcPattern.FindString(body)
+	if tag == "" {
+		t.Fatalf("no main image in body; starts: %.200s", body)
+	}
+	m := srcAttrPattern.FindStringSubmatch(tag)
+	if m == nil {
+		t.Fatalf("main image has no src: %s", tag)
+	}
+	return m[1]
 }
