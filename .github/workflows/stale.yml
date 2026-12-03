@@ -1,0 +1,32 @@
+# .github/workflows/stale.yml
+name: Close stale issues
+
+on:
+  schedule:
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v11
+        with:
+          # Only issues waiting on the reporter; PRs are left alone.
+          only-labels: needs-info
+          days-before-stale: 14
+          days-before-close: 7
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
+          stale-issue-label: stale
+          remove-stale-when-updated: true
+          close-issue-reason: not_planned
+          stale-issue-message: >
+            This issue has been waiting for more information for 14 days.
+            It will be closed in 7 days if there is no response.
+          close-issue-message: >
+            Closing as there has been no response. If you can provide the
+            requested information, comment here and it can be reopened.
