@@ -20,6 +20,7 @@ import {
 import { registerVideoMuteApi, toggleMute } from "./mute";
 import {
     initPolling,
+    isPollingPausedByUser,
     pausePolling,
     resumePolling,
     startPolling,
@@ -136,6 +137,8 @@ const linksButton = htmx.find(".navigation--links") as HTMLElement | null;
 const offlineSVG = htmx.find("#offline") as HTMLElement | null;
 
 let requestInFlight = false;
+// Whether the user had paused when the pending deferred swap's request ended.
+let pausedByUserBeforeDeferredSwap = false;
 
 let burnInTimerId: number | null = null;
 
@@ -233,7 +236,7 @@ async function init(): Promise<void> {
         handleRedirectsKeyPress,
     );
 
-    initFramePreload(restartPollingForAssetRequest);
+    initFramePreload(restartPollingAfterDeferredSwap);
 
     addEventListeners();
 
@@ -428,7 +431,10 @@ function addEventListeners(): void {
         const e = event as HTMXEvent;
 
         // Deferred swaps restart polling via initFramePreload instead.
-        if (isSwapDeferred(e.detail?.xhr)) return;
+        if (isSwapDeferred(e.detail?.xhr)) {
+            pausedByUserBeforeDeferredSwap = isPollingPausedByUser();
+            return;
+        }
 
         restartPollingForAssetRequest(e.detail?.pathInfo?.requestPath || "");
     });
@@ -565,6 +571,17 @@ async function cleanupFrames(): Promise<void> {
             console.error("Failed to remove frame:", error);
         }
     }
+}
+
+/**
+ * Restarts polling after a deferred swap, unless the user paused while the
+ * swap was waiting for its images.
+ * @param {string} path Request path of the completed request
+ */
+function restartPollingAfterDeferredSwap(path: string): void {
+    if (isPollingPausedByUser() && !pausedByUserBeforeDeferredSwap) return;
+
+    restartPollingForAssetRequest(path);
 }
 
 /**

@@ -21,6 +21,9 @@ class PollingController {
     private lastPollTime: number | null = null;
     private pausedTime: number | null = null;
     private isPaused: boolean = false;
+    // True only for pauses the user asked for, not the pause held while an
+    // asset request is in flight.
+    private pausedByUser: boolean = false;
     private pollInterval: number = 0;
     private kioskElement: HTMLElement | null = null;
     private menuElement: HTMLElement | null = null;
@@ -140,6 +143,7 @@ class PollingController {
         document.body.classList.remove("polling-paused");
         hideAssetOverlay();
         this.isPaused = false;
+        this.pausedByUser = false;
     };
 
     /**
@@ -147,24 +151,30 @@ class PollingController {
      * @param showMenu - Whether to show the menu when pausing
      */
     pausePolling = (showMenu: boolean = true) => {
-        if (this.isPaused && this.animationFrameId === null) return;
+        const alreadyPaused = this.isPaused && this.animationFrameId === null;
 
-        if (this.animationFrameId !== null) {
-            cancelAnimationFrame(this.animationFrameId);
-            this.animationFrameId = null;
+        // A user pause still applies when polling is paused for a request.
+        if (alreadyPaused && (!showMenu || this.pausedByUser)) return;
+
+        if (!alreadyPaused) {
+            if (this.animationFrameId !== null) {
+                cancelAnimationFrame(this.animationFrameId);
+                this.animationFrameId = null;
+            }
+
+            this.pausedTime = performance.now();
+
+            if (this.currentProgressSource?.type === "video" && this.video) {
+                this.video.pause();
+            }
+
+            this.progressBarElement?.classList.add("progress--bar-paused");
         }
-
-        this.pausedTime = performance.now();
-
-        if (this.currentProgressSource?.type === "video" && this.video) {
-            this.video.pause();
-        }
-
-        this.progressBarElement?.classList.add("progress--bar-paused");
 
         if (showMenu) {
             this.menuElement?.classList.remove("navigation-hidden");
             document.body.classList.add("polling-paused");
+            this.pausedByUser = true;
         }
 
         this.isPaused = true;
@@ -197,6 +207,7 @@ class PollingController {
 
         if (hideOverlay) hideAssetOverlay();
         this.isPaused = false;
+        this.pausedByUser = false;
     };
 
     handleVideoError = (e: Event) => {
@@ -303,6 +314,7 @@ class PollingController {
         });
 
         this.isPaused = false;
+        this.pausedByUser = false;
     };
 
     private handleVideoTimeout = () => {
@@ -354,8 +366,16 @@ class PollingController {
      * @param hideOverlay - Whether to hide overlay when resuming
      */
     togglePolling = (hideOverlay: boolean = false) => {
-        this.isPaused ? this.resumePolling(hideOverlay) : this.pausePolling();
+        this.pausedByUser
+            ? this.resumePolling(hideOverlay)
+            : this.pausePolling();
     };
+
+    /**
+     * Returns whether polling is paused by the user, as opposed to paused
+     * while an asset request is in flight
+     */
+    isPausedByUser = () => this.pausedByUser;
 
     /**
      * Advances to the next asset
@@ -382,6 +402,7 @@ export const resumePolling = (hideOverlay?: boolean) =>
     pollingController.resumePolling(hideOverlay);
 export const togglePolling = (hideOverlay?: boolean) =>
     pollingController.togglePolling(hideOverlay);
+export const isPollingPausedByUser = () => pollingController.isPausedByUser();
 export const videoHandler = (id: string) => pollingController.videoHandler(id);
 export const muteVideo = () => pollingController.muteVideo();
 export const unmuteVideo = () => pollingController.unmuteVideo();
