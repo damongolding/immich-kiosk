@@ -109,9 +109,13 @@ class Clock {
     private updateDate(now: Date): void {
         if (!this.config.showDate || !this.elements.date) return;
         try {
-            this.elements.date.textContent = format(now, this.config.dateFormat, {
-                locale: this.lang,
-            });
+            this.elements.date.textContent = format(
+                now,
+                this.config.dateFormat,
+                {
+                    locale: this.lang,
+                },
+            );
         } catch (error) {
             console.error("Error formatting date:", error);
             this.elements.date.textContent = now.toLocaleDateString();

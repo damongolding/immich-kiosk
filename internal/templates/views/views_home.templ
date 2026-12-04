@@ -38,7 +38,7 @@ templ Home(viewData common.ViewData, secret string) {
 						hx-post="/asset/new"
 					}
 					hx-trigger={ triggers(viewData.Config) }
-					hx-on::before-send="kiosk.setRequestLock(event)"
+					hx-on::before-request="kiosk.setRequestLock(event)"
 					hx-on::after-swap="kiosk.releaseRequestLock(), kiosk.cleanupFrames()"
 				>
 					@partials.SpinnerRotate()

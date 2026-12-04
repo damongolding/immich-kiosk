@@ -19,8 +19,11 @@ import {
 } from "./menu";
 import { registerVideoMuteApi, toggleMute } from "./mute";
 import {
+    getUserPauseCount,
     initPolling,
+    isPollingPausedByUser,
     pausePolling,
+    resetProgressWhilePaused,
     resumePolling,
     startPolling,
     stopPolling,
@@ -28,6 +31,7 @@ import {
     triggerNewAsset,
     videoHandler,
 } from "./polling";
+import { initFramePreload, isSwapDeferred } from "./preload";
 import { tryRecoveryMode } from "./recovery";
 import { sleepMode } from "./sleep";
 import { preventSleep } from "./wakelock";
@@ -37,6 +41,7 @@ import { weatherRotationPosition } from "./weather";
 
 interface HTMXEvent extends Event {
     detail: {
+        xhr?: XMLHttpRequest;
         successful: boolean;
         parameters: FormData;
         method: string;
@@ -134,6 +139,8 @@ const linksButton = htmx.find(".navigation--links") as HTMLElement | null;
 const offlineSVG = htmx.find("#offline") as HTMLElement | null;
 
 let requestInFlight = false;
+// User pause count when the current asset request began.
+let userPausesAtRequestStart = 0;
 
 let burnInTimerId: number | null = null;
 
@@ -230,6 +237,8 @@ async function init(): Promise<void> {
         handleInfoKeyPress,
         handleRedirectsKeyPress,
     );
+
+    initFramePreload(restartPollingAfterDeferredSwap);
 
     addEventListeners();
 
@@ -424,10 +433,17 @@ function addEventListeners(): void {
         const e = event as HTMXEvent;
         const path = e.detail?.pathInfo?.requestPath || "";
 
-        // Only restart polling for asset endpoints (new|offlie|previous)
-        if (/^\/asset\/(new|offline|previous)$/.test(path)) {
-            startPolling();
+        // Timeouts, aborts and error responses never swap, so after-swap
+        // won't release the lock. Successful responses keep it until their
+        // (possibly deferred) swap.
+        if (!e.detail?.successful && isAssetRequestPath(path)) {
+            releaseRequestLock();
         }
+
+        // Deferred swaps restart polling via initFramePreload instead.
+        if (isSwapDeferred(e.detail?.xhr)) return;
+
+        restartPollingForAssetRequest(path);
     });
 
     htmx.on("htmx:timeout", (event: Event) => {
@@ -565,6 +581,42 @@ async function cleanupFrames(): Promise<void> {
 }
 
 /**
+ * Restarts polling after a deferred swap. If the user paused after the
+ * request began and is still paused, polling stays paused but its progress
+ * is reset for the new image.
+ * @param {string} path Request path of the completed request
+ */
+function restartPollingAfterDeferredSwap(path: string): void {
+    const pausedSinceRequestStart =
+        getUserPauseCount() !== userPausesAtRequestStart;
+
+    if (isPollingPausedByUser() && pausedSinceRequestStart) {
+        if (isAssetRequestPath(path)) resetProgressWhilePaused();
+        return;
+    }
+
+    restartPollingForAssetRequest(path);
+}
+
+/**
+ * Restarts polling if the path is an asset request (new|offline|previous).
+ * @param {string} path Request path of the completed request
+ */
+function restartPollingForAssetRequest(path: string): void {
+    if (isAssetRequestPath(path)) {
+        startPolling();
+    }
+}
+
+/**
+ * Returns whether the path is an asset request (new|offline|previous).
+ * @param {string} path Request path
+ */
+function isAssetRequestPath(path: string): boolean {
+    return /^\/asset\/(new|offline|previous)$/.test(path);
+}
+
+/**
  * Sets a lock to prevent concurrent requests
  * @param {HTMXEvent} e Event object that triggered the request
  * @description Request management function that coordinates:
@@ -578,7 +630,7 @@ function setRequestLock(e: HTMXEvent): void {
     const path = e.detail?.pathInfo?.requestPath || "";
 
     // Do not lock for non-asset requests (new|offline|previous)
-    if (!/^\/asset\/(new|offline|previous)$/.test(path)) {
+    if (!isAssetRequestPath(path)) {
         return;
     }
 
@@ -586,6 +638,8 @@ function setRequestLock(e: HTMXEvent): void {
         e.preventDefault();
         return;
     }
+
+    userPausesAtRequestStart = getUserPauseCount();
 
     pausePolling(false);
 
