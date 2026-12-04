@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"math/rand/v2"
 	"net/http"
 	"slices"
 	"strings"
@@ -987,6 +988,29 @@ func generateViewData(requestConfig config.Config, c common.ContextCopy, request
 			return viewData, nil
 		}
 
+	case kiosk.LayoutCollage:
+		viewDataFirst, err := ProcessViewImageData(requestConfig, c, isPrefetch)
+		if err != nil {
+			return viewData, err
+		}
+		viewData.Assets = append(viewData.Assets, viewDataFirst)
+
+		if viewDataFirst.ImmichAsset.Type == immich.VideoType {
+			return viewData, nil
+		}
+
+		options := common.ViewImageDataOptions{
+			RelativeAssetWanted:   requestConfig.SplitviewSource == kiosk.SplitviewSourceSame,
+			RelativeAssetBucket:   viewDataFirst.ImmichAsset.Bucket,
+			RelativeAssetBucketID: viewDataFirst.ImmichAsset.BucketID,
+			ImageOrientation:      immich.LandscapeOrientation,
+		}
+
+		if collageErr := fetchCollageAssets(&viewData, collageAssetCount(viewDataFirst), requestConfig, c, isPrefetch, options); collageErr != nil {
+			log.Error("retrieving collage assets", "err", collageErr)
+			return viewData, nil
+		}
+
 	default:
 		viewDataSingle, err := ProcessViewImageData(requestConfig, c, isPrefetch)
 		if err != nil {
@@ -996,4 +1020,54 @@ func generateViewData(requestConfig config.Config, c common.ContextCopy, request
 	}
 
 	return viewData, nil
+}
+
+// collageAssetCount returns how many assets a collage starting with first
+// should hold: 3 if first is portrait, otherwise 3 or 4 at random.
+func collageAssetCount(first common.ViewImageData) int {
+	if first.ImmichAsset.IsPortrait {
+		return 3
+	}
+	return 3 + rand.IntN(2)
+}
+
+// fetchCollageAssets appends images to viewData.Assets until it holds total
+// assets. Videos, duplicates and, when options.RelativeAssetWanted is set,
+// assets from a different bucket are skipped. It stops early after
+// maxAttempts lookups, leaving fewer assets than total.
+func fetchCollageAssets(viewData *common.ViewData, total int, requestConfig config.Config, c common.ContextCopy, isPrefetch bool, options common.ViewImageDataOptions) error {
+	maxAttempts := total * 3
+
+	// Keep all collage assets from the same user as the first
+	requestConfig.SelectedUser = viewData.Assets[0].User
+
+	for range maxAttempts {
+		if len(viewData.Assets) >= total {
+			return nil
+		}
+
+		candidate, err := ProcessViewImageDataWithOptions(requestConfig, c, isPrefetch, options)
+		if err != nil {
+			return err
+		}
+
+		if candidate.ImmichAsset.Type != immich.ImageType {
+			continue
+		}
+
+		if options.RelativeAssetWanted && candidate.ImmichAsset.Bucket != options.RelativeAssetBucket {
+			continue
+		}
+
+		isDuplicate := slices.ContainsFunc(viewData.Assets, func(a common.ViewImageData) bool {
+			return a.ImmichAsset.ID == candidate.ImmichAsset.ID
+		})
+		if isDuplicate {
+			continue
+		}
+
+		viewData.Assets = append(viewData.Assets, candidate)
+	}
+
+	return nil
 }

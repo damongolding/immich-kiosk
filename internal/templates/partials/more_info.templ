@@ -9,6 +9,7 @@ import (
 	"github.com/damongolding/immich-kiosk/internal/i18n"
 	"github.com/damongolding/immich-kiosk/internal/immich"
 	"github.com/damongolding/immich-kiosk/internal/kiosk"
+	"github.com/damongolding/immich-kiosk/internal/templates/components"
 	"github.com/damongolding/immich-kiosk/internal/utils"
 	"github.com/damongolding/immich-kiosk/internal/webhooks"
 
@@ -22,16 +23,31 @@ import (
 	"time"
 )
 
+// collageSlot returns slots[i], or "" if i is out of range.
+func collageSlot(slots []string, i int) string {
+	if i < len(slots) {
+		return slots[i]
+	}
+	return ""
+}
+
 // renderMoreInfo generates the HTML for displaying detailed information about images
 // It shows camera data, original image data, detected people, and optional QR codes/links
 // Parameters:
 //   - viewData: The view data containing images and display options
 //   - secret: The secret key for generating webhook signatures
 templ RenderMoreInfo(viewData common.ViewData, secret string) {
-	{{ t := i18n.T() }}
-	<div id="more-info" class={ "more-info--layout-" + viewData.Layout } hx-swap-oob="true">
+	{{
+		t := i18n.T()
+		isCollage := viewData.Layout == kiosk.LayoutCollage && len(viewData.Assets) > 1
+		arrangement, slots := "", []string(nil)
+		if isCollage {
+			arrangement, slots = components.CollageArrangement(viewData.Assets)
+		}
+	}}
+	<div id="more-info" class={ "more-info--layout-" + viewData.Layout, templ.KV("more-info--frameless", viewData.Frameless), templ.KV("more-info--collage collage-"+arrangement, isCollage) } hx-swap-oob="true">
 		for i, img := range viewData.Assets {
-			<div class={ "more-info--image", "more-info--image-"+viewData.MenuPosition }>
+			<div class={ "more-info--image", "more-info--image-"+viewData.MenuPosition, templ.KV("collage-slot-"+collageSlot(slots, i), isCollage) }>
 				<div class="more-info--image--data">
 					if !viewData.UseOfflineMode {
 						<div class="more-info--button-group">

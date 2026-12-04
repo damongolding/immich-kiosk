@@ -69,6 +69,27 @@ templ layoutView(viewData common.ViewData, isSingle bool) {
 	</div>
 }
 
+// layoutCollage renders two or more images in a grid arrangement chosen by
+// components.CollageArrangement.
+//
+// Parameters:
+//   - viewData: ViewData containing all necessary information for rendering the images.
+templ layoutCollage(viewData common.ViewData) {
+	{{
+		slide, okSlide := slideRandom(viewData.Transition)
+		push, okPush := pushRandom(viewData.Transition)
+		arrangement, slots := components.CollageArrangement(viewData.Assets)
+	}}
+	<div class={ "frame", "frame--collage", "collage-" + arrangement, templ.KV("frame-black-bg", !viewData.BackgroundBlur), templ.KV(slide, okSlide), templ.KV(push, okPush) }>
+		for imageIndex, slot := range slots {
+			{{ endLandscape, endPortrait := components.CollageSlotIsEnd(arrangement, slot) }}
+			<div class={ "frame--layout-collage", "collage-slot-" + slot, templ.KV("collage-end-landscape", endLandscape), templ.KV("collage-end-portrait", endPortrait), templ.KV("collage-under-weather", components.CollageSlotIsUnderWeather(arrangement, slot)) }>
+				@renderSingleImage(viewData, viewData.Assets[imageIndex], imageIndex)
+			</div>
+		}
+	</div>
+}
+
 // renderImageBackground renders a blurred background image if applicable.
 //
 // Parameters:
