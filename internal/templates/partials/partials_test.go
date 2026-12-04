@@ -1,9 +1,16 @@
 package partials
 
 import (
+	"bytes"
+	"context"
 	"fmt"
+	"os"
+	"strings"
 	"testing"
 
+	"github.com/damongolding/immich-kiosk/internal/common"
+	"github.com/damongolding/immich-kiosk/internal/config"
+	"github.com/damongolding/immich-kiosk/internal/i18n"
 	"github.com/damongolding/immich-kiosk/internal/immich"
 )
 
@@ -121,5 +128,26 @@ func TestTrimFloatToString(t *testing.T) {
 				t.Errorf("trimFloatToString(%f) = %s; expected %s", test.input, result, test.expected)
 			}
 		})
+	}
+}
+
+func TestRenderMoreInfo_HasLayoutClass(t *testing.T) {
+	i18n.LocaleFS = os.DirFS("../../..")
+	if err := i18n.Init("en"); err != nil {
+		t.Fatalf("i18n.Init: %v", err)
+	}
+
+	viewData := common.ViewData{
+		Assets: []common.ViewImageData{{}, {}},
+		Config: config.Config{Layout: "splitview-landscape"},
+	}
+
+	var buf bytes.Buffer
+	if err := RenderMoreInfo(viewData, "secret").Render(context.Background(), &buf); err != nil {
+		t.Fatalf("RenderMoreInfo: %v", err)
+	}
+
+	if want := `id="more-info" class="more-info--layout-splitview-landscape"`; !strings.Contains(buf.String(), want) {
+		t.Errorf("more-info container missing %q; got: %.200s", want, buf.String())
 	}
 }
