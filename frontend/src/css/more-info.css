@@ -76,13 +76,11 @@
     }
 }
 
-.polling-paused.more-info.layout-splitview-landscape {
-    #more-info {
-        flex-direction: column;
+.polling-paused.more-info #more-info.more-info--layout-splitview-landscape {
+    flex-direction: column;
 
-        .more-info--image {
-            flex-direction: row;
-        }
+    .more-info--image {
+        flex-direction: row;
     }
 }
 
