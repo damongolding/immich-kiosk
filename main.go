@@ -31,6 +31,7 @@ import (
 	"github.com/damongolding/immich-kiosk/internal/common"
 	"github.com/damongolding/immich-kiosk/internal/config"
 	"github.com/damongolding/immich-kiosk/internal/i18n"
+	"github.com/damongolding/immich-kiosk/internal/imagestore"
 	"github.com/damongolding/immich-kiosk/internal/immich"
 	"github.com/damongolding/immich-kiosk/internal/routes"
 	"github.com/damongolding/immich-kiosk/internal/templates/partials"
@@ -230,6 +231,8 @@ func main() {
 
 	e.GET("/image/:imageID", routes.ImageWithID(baseConfig, c), AssetCacheMiddlewareWithConfig(baseConfig))
 
+	e.GET(imagestore.RoutePrefix+":token", routes.FrameImage)
+
 	e.POST("/asset/new", routes.NewAsset(baseConfig, c))
 
 	e.POST("/asset/offline", routes.OfflineMode(baseConfig, c))
@@ -353,6 +356,10 @@ func passwordSkipper(c *echo.Context) bool {
 		if h := c.Request().Header.Get("x-kiosk-internal"); h == "1" {
 			return true
 		}
+	}
+	// Frame images are served without the kiosk password.
+	if strings.HasPrefix(path, imagestore.RoutePrefix) {
+		return true
 	}
 	return strings.HasPrefix(path, "/assets/") || path == "/health" || path == "/favicon.ico"
 }
