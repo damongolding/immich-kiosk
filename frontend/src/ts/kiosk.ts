@@ -23,6 +23,7 @@ import {
     initPolling,
     isPollingPausedByUser,
     pausePolling,
+    resetProgressWhilePaused,
     resumePolling,
     startPolling,
     stopPolling,
@@ -580,15 +581,19 @@ async function cleanupFrames(): Promise<void> {
 }
 
 /**
- * Restarts polling after a deferred swap, unless the user paused after the
- * request began and is still paused.
+ * Restarts polling after a deferred swap. If the user paused after the
+ * request began and is still paused, polling stays paused but its progress
+ * is reset for the new image.
  * @param {string} path Request path of the completed request
  */
 function restartPollingAfterDeferredSwap(path: string): void {
     const pausedSinceRequestStart =
         getUserPauseCount() !== userPausesAtRequestStart;
 
-    if (isPollingPausedByUser() && pausedSinceRequestStart) return;
+    if (isPollingPausedByUser() && pausedSinceRequestStart) {
+        if (isAssetRequestPath(path)) resetProgressWhilePaused();
+        return;
+    }
 
     restartPollingForAssetRequest(path);
 }

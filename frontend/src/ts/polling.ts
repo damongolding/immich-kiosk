@@ -33,6 +33,8 @@ class PollingController {
     private currentProgressSource: ProgressSource | null = null;
     private video: HTMLVideoElement | null = null;
     private playTimeout!: number | null;
+    // True while a video is waiting for the user to resume before it starts.
+    private videoStartPending: boolean = false;
 
     private constructor() {
         // Private constructor to enforce singleton pattern
@@ -192,10 +194,14 @@ class PollingController {
         if (!this.isPaused || this.animationFrameId !== null) return;
 
         if (this.currentProgressSource?.type === "video" && this.video) {
-            this.video.play().catch((error) => {
-                console.error("Video playback error on resume:", error);
-                this.handleVideoError(error);
-            });
+            if (this.videoStartPending) {
+                this.startVideoPlayback();
+            } else {
+                this.video.play().catch((error) => {
+                    console.error("Video playback error on resume:", error);
+                    this.handleVideoError(error);
+                });
+            }
         } else {
             this.currentProgressSource = {
                 type: "image",
@@ -268,6 +274,52 @@ class PollingController {
             this.video.muted = getMuteState();
         }
 
+        this.video.addEventListener("error", this.handleVideoError, {
+            once: true,
+        });
+        this.video.addEventListener("ended", this.videoEndedHandler, {
+            once: true,
+        });
+
+        this.lastPollTime = performance.now();
+
+        this.currentProgressSource = {
+            type: "video",
+            element: this.video,
+        };
+
+        // A user pause made while this slide was loading holds: the video
+        // starts when the user resumes. pause() also stops the autoplay
+        // attribute starting it.
+        if (this.pausedByUser) {
+            this.video.pause();
+            this.videoStartPending = true;
+            return;
+        }
+
+        this.progressBarElement?.classList.remove("progress--bar-paused");
+        this.menuElement?.classList.add("navigation-hidden");
+        this.pausedTime = null;
+
+        this.startVideoPlayback();
+
+        this.animationFrameId = requestAnimationFrame(this.updateProgress);
+        document.body.classList.remove("polling-paused");
+        hideAssetOverlay();
+
+        this.isPaused = false;
+        this.pausedByUser = false;
+    };
+
+    /**
+     * Starts playing the current video, with a timeout that moves on if it
+     * does not start. Does not schedule progress updates.
+     */
+    private startVideoPlayback = () => {
+        this.videoStartPending = false;
+
+        if (!this.video) return;
+
         // Setup timeout to check if video starts playing
         this.playTimeout = setTimeout(() => {
             if (
@@ -286,21 +338,7 @@ class PollingController {
             once: true,
         });
 
-        this.progressBarElement?.classList.remove("progress--bar-paused");
-        this.menuElement?.classList.add("navigation-hidden");
-        this.lastPollTime = performance.now();
-        this.pausedTime = null;
-
-        this.currentProgressSource = {
-            type: "video",
-            element: this.video,
-        };
-
-        this.animationFrameId = requestAnimationFrame(this.updateProgress);
-        document.body.classList.remove("polling-paused");
-        hideAssetOverlay();
-
-        if (this.video?.paused) {
+        if (this.video.paused) {
             this.video.play().catch((error) => {
                 console.error("Video playback error:", error);
                 if (this.playTimeout) {
@@ -309,16 +347,6 @@ class PollingController {
                 this.handleVideoError(error);
             });
         }
-
-        this.video.addEventListener("error", this.handleVideoError, {
-            once: true,
-        });
-        this.video.addEventListener("ended", this.videoEndedHandler, {
-            once: true,
-        });
-
-        this.isPaused = false;
-        this.pausedByUser = false;
     };
 
     private handleVideoTimeout = () => {
@@ -342,6 +370,7 @@ class PollingController {
 
         this.video?.pause();
         this.video = null;
+        this.videoStartPending = false;
 
         this.currentProgressSource = null;
 
@@ -382,6 +411,27 @@ class PollingController {
     isPausedByUser = () => this.pausedByUser;
 
     /**
+     * Points progress at a newly displayed image without resuming, so a later
+     * resume times the new image for the full interval instead of carrying
+     * on with the previous asset (e.g. its video).
+     */
+    resetProgressWhilePaused = () => {
+        if (this.currentProgressSource?.type === "video") {
+            this.videoCleanup();
+        }
+
+        const now = performance.now();
+        this.lastPollTime = now;
+        this.pausedTime = now;
+
+        this.currentProgressSource = {
+            type: "image",
+            startTime: now,
+            duration: this.pollInterval,
+        };
+    };
+
+    /**
      * Returns the number of user pauses so far
      */
     getUserPauseCount = () => this.userPauseCount;
@@ -413,6 +463,8 @@ export const togglePolling = (hideOverlay?: boolean) =>
     pollingController.togglePolling(hideOverlay);
 export const isPollingPausedByUser = () => pollingController.isPausedByUser();
 export const getUserPauseCount = () => pollingController.getUserPauseCount();
+export const resetProgressWhilePaused = () =>
+    pollingController.resetProgressWhilePaused();
 export const videoHandler = (id: string) => pollingController.videoHandler(id);
 export const muteVideo = () => pollingController.muteVideo();
 export const unmuteVideo = () => pollingController.unmuteVideo();
