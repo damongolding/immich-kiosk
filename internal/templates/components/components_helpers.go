@@ -6,10 +6,19 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/a-h/templ"
 	"github.com/damongolding/immich-kiosk/internal/common"
+	"github.com/damongolding/immich-kiosk/internal/imagestore"
 	"github.com/damongolding/immich-kiosk/internal/immich"
 	"github.com/damongolding/immich-kiosk/internal/utils"
 )
+
+// ImageSrc returns the <img> src for imageData. A base64 data URI is
+// published to the imagestore and replaced with its URL; any other value is
+// returned as-is.
+func ImageSrc(imageData string) templ.SafeURL {
+	return templ.SafeURL(imagestore.Publish(imageData))
+}
 
 // Collage arrangements. Each is a CSS grid template; the slots it uses are
 // named a, b, c and d, with a being the largest or tallest.

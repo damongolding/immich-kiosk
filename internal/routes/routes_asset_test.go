@@ -4,11 +4,39 @@ import (
 	"bytes"
 	"image/jpeg"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/damongolding/immich-kiosk/internal/imagestore"
+	"github.com/labstack/echo/v5"
 )
+
+var frameImageURL = regexp.MustCompile(regexp.QuoteMeta(imagestore.RoutePrefix) + `[0-9a-f]+`)
+
+// serveFrameImage requests a published frame image by token.
+func serveFrameImage(t *testing.T, token string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	e := echo.New()
+	req := httptest.NewRequest(http.MethodGet, imagestore.RoutePrefix+token, nil)
+	rec := httptest.NewRecorder()
+	c := e.NewContext(req, rec)
+	c.SetPathValues(echo.PathValues{{Name: "token", Value: token}})
+
+	if err := FrameImage(c); err != nil {
+		e.HTTPErrorHandler(c, err)
+	}
+	return rec
+}
+
+func TestFrameImage_UnknownToken(t *testing.T) {
+	if rec := serveFrameImage(t, "0123456789abcdef"); rec.Code != http.StatusNotFound {
+		t.Errorf("status = %d, want %d", rec.Code, http.StatusNotFound)
+	}
+}
 
 func TestImage_ServesRandomAssetAsJPEG(t *testing.T) {
 	rt := newRouteTest(t)
@@ -61,8 +89,27 @@ func TestNewAsset_RendersRandomImage(t *testing.T) {
 	if got := rec.Header().Get("Content-Type"); !strings.HasPrefix(got, "text/html") {
 		t.Errorf("Content-Type = %q, want text/html", got)
 	}
-	if body := rec.Body.String(); !strings.Contains(body, "data:image/jpeg;base64,") {
-		t.Errorf("rendered page has no inline JPEG image; body starts: %.200s", body)
+	body := rec.Body.String()
+	if strings.Contains(body, "data:image/jpeg;base64,") {
+		t.Errorf("rendered page inlines the image as base64; want a %s URL", imagestore.RoutePrefix)
+	}
+
+	src := frameImageURL.FindString(body)
+	if src == "" {
+		t.Fatalf("rendered page has no frame image URL; body starts: %.200s", body)
+	}
+	img := serveFrameImage(t, strings.TrimPrefix(src, imagestore.RoutePrefix))
+	if img.Code != http.StatusOK {
+		t.Fatalf("frame image status = %d, want %d", img.Code, http.StatusOK)
+	}
+	if got := img.Header().Get("Content-Type"); got != "image/jpeg" {
+		t.Errorf("frame image Content-Type = %q, want image/jpeg", got)
+	}
+	if got := img.Header().Get("Cache-Control"); got != imagestore.CacheControl {
+		t.Errorf("frame image Cache-Control = %q, want %q", got, imagestore.CacheControl)
+	}
+	if _, decodeErr := jpeg.Decode(bytes.NewReader(img.Body.Bytes())); decodeErr != nil {
+		t.Errorf("frame image is not a valid JPEG: %v", decodeErr)
 	}
 	if n := len(rt.immich.RequestsTo(http.MethodGet, "/api/assets/img-1/thumbnail")); n != 1 {
 		t.Errorf("thumbnail requests = %d, want 1", n)
@@ -116,15 +163,37 @@ func TestPreviousAsset_MatchesNewAssetImage(t *testing.T) {
 		t.Fatalf("PreviousHistoryAsset() error = %v", err)
 	}
 
-	newImg := mainImageSrc(t, newRec.Body.String())
-	prevImg := mainImageSrc(t, prevRec.Body.String())
+	// Identical images get identical URLs.
+	if newSrc, prevSrc := mainImageSrc(t, newRec.Body.String()), mainImageSrc(t, prevRec.Body.String()); newSrc != prevSrc {
+		t.Errorf("previous image URL %q differs from new-asset URL %q", prevSrc, newSrc)
+	}
 
-	if !strings.HasPrefix(prevImg, "data:image/jpeg;base64,") {
-		t.Errorf("previous image is %.30s…, want a JPEG data URI", prevImg)
+	newImg := fetchMainImage(t, newRec.Body.String())
+	prevImg := fetchMainImage(t, prevRec.Body.String())
+
+	if got := prevImg.Header().Get("Content-Type"); got != "image/jpeg" {
+		t.Errorf("previous image Content-Type = %q, want image/jpeg", got)
 	}
-	if newImg != prevImg {
-		t.Errorf("previous image differs from the new-asset image (len %d vs %d)", len(prevImg), len(newImg))
+	if !bytes.Equal(newImg.Body.Bytes(), prevImg.Body.Bytes()) {
+		t.Errorf("previous image differs from the new-asset image (%d vs %d bytes)", prevImg.Body.Len(), newImg.Body.Len())
 	}
+}
+
+// fetchMainImage serves the frame image behind the "Main image" src.
+func fetchMainImage(t *testing.T, body string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	src := mainImageSrc(t, body)
+	token, ok := strings.CutPrefix(src, imagestore.RoutePrefix)
+	if !ok {
+		t.Fatalf("main image src = %.40s…, want a %s URL", src, imagestore.RoutePrefix)
+	}
+
+	rec := serveFrameImage(t, token)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("frame image status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	return rec
 }
 
 var (
