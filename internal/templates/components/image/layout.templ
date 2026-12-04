@@ -77,7 +77,7 @@ templ layoutView(viewData common.ViewData, isSingle bool) {
 templ renderImageBackground(viewData common.ViewData, imageData common.ViewImageData) {
 	if viewData.BackgroundBlur && !strings.EqualFold(viewData.ImageFit, "cover") && len(imageData.ImageBlurData) > 0 {
 		<div class="frame--background">
-			<img src={ templ.SafeURL(imageData.ImageBlurData) } alt="Blurred image background"/>
+			<img src={ components.ImageSrc(imageData.ImageBlurData) } alt="Blurred image background"/>
 		</div>
 	}
 }
@@ -196,7 +196,7 @@ templ RenderImageWithCoverFit(ImageData, imageOrientation string, tags ...immich
 		if len(tags) > 0 {
 			data-tags={ components.CreateDataTag(tags) }
 		}
-		src={ templ.SafeURL(ImageData) }
+		src={ components.ImageSrc(ImageData) }
 		alt="Main image"
 	/>
 }
@@ -208,7 +208,7 @@ templ RenderImageWithSmartCoverFit(asset immich.Asset, imageData, imageOrientati
 		if len(tags) > 0 {
 			data-tags={ components.CreateDataTag(tags) }
 		}
-		src={ templ.SafeURL(imageData) }
+		src={ components.ImageSrc(imageData) }
 		alt="Main image"
 	/>
 }
@@ -224,7 +224,7 @@ templ RenderImageWithoutFit(ImageData, imageOrientation string, tags ...immich.T
 		if len(tags) > 0 {
 			data-tags={ components.CreateDataTag(tags) }
 		}
-		src={ templ.SafeURL(ImageData) }
+		src={ components.ImageSrc(ImageData) }
 		alt="Main image"
 	/>
 }
@@ -237,7 +237,7 @@ templ RenderImageWithoutFit(ImageData, imageOrientation string, tags ...immich.T
 templ RenderImageWithContainFit(ImageData, imageOrientation string, tags ...immich.Tag) {
 	<img
 		class={ "frame--image-fit-contain", "frame--image--"+imageOrientation }
-		src={ templ.SafeURL(ImageData) }
+		src={ components.ImageSrc(ImageData) }
 		if len(tags) > 0 {
 			data-tags={ components.CreateDataTag(tags) }
 		}
