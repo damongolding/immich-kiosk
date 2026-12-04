@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.49.0 (2026-12-04)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 🚀 New Features
+* feat: image URLs by @damongolding in https://github.com/damongolding/immich-kiosk/pull/979
+### ⚡ Fixes
+* fix: history processing by @damongolding in https://github.com/damongolding/immich-kiosk/pull/974
+* fix: splitview landscape more info overlay by @damongolding in https://github.com/damongolding/immich-kiosk/pull/977
+* fix: pwd start url by @damongolding in https://github.com/damongolding/immich-kiosk/pull/981
+### 🔨 Maintenance
+* task: stale by @damongolding in https://github.com/damongolding/immich-kiosk/pull/976
+
+
+**Full Changelog**: https://github.com/damongolding/immich-kiosk/compare/v0.48.1...v0.49.0
+
 ## 0.48.1 (2026-11-30)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
