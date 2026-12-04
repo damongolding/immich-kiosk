@@ -28,6 +28,7 @@ import {
     triggerNewAsset,
     videoHandler,
 } from "./polling";
+import { initFramePreload, isSwapDeferred } from "./preload";
 import { tryRecoveryMode } from "./recovery";
 import { sleepMode } from "./sleep";
 import { preventSleep } from "./wakelock";
@@ -37,6 +38,7 @@ import { weatherRotationPosition } from "./weather";
 
 interface HTMXEvent extends Event {
     detail: {
+        xhr?: XMLHttpRequest;
         successful: boolean;
         parameters: FormData;
         method: string;
@@ -231,6 +233,8 @@ async function init(): Promise<void> {
         handleRedirectsKeyPress,
     );
 
+    initFramePreload(restartPollingForAssetRequest);
+
     addEventListeners();
 
     if (kioskData.livePhotos) livePhoto(kioskData.livePhotoLoopDelay);
@@ -422,12 +426,11 @@ function addEventListeners(): void {
 
     htmx.on("htmx:afterRequest", (event: Event) => {
         const e = event as HTMXEvent;
-        const path = e.detail?.pathInfo?.requestPath || "";
 
-        // Only restart polling for asset endpoints (new|offlie|previous)
-        if (/^\/asset\/(new|offline|previous)$/.test(path)) {
-            startPolling();
-        }
+        // Deferred swaps restart polling via initFramePreload instead.
+        if (isSwapDeferred(e.detail?.xhr)) return;
+
+        restartPollingForAssetRequest(e.detail?.pathInfo?.requestPath || "");
     });
 
     htmx.on("htmx:timeout", (event: Event) => {
@@ -561,6 +564,16 @@ async function cleanupFrames(): Promise<void> {
         } catch (error) {
             console.error("Failed to remove frame:", error);
         }
+    }
+}
+
+/**
+ * Restarts polling if the path is an asset request (new|offline|previous).
+ * @param {string} path Request path of the completed request
+ */
+function restartPollingForAssetRequest(path: string): void {
+    if (/^\/asset\/(new|offline|previous)$/.test(path)) {
+        startPolling();
     }
 }
 
