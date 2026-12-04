@@ -43,7 +43,7 @@ This section is used to generate the UnRaid template.
 | background_blur                   | KIOSK_BACKGROUND_BLUR   | bool                       | true        | Display a blurred version of the image as a background.                                    |
 | background_blur_amount            | KIOSK_BACKGROUND_BLUR_AMOUNT | int                   | 10          | The amount of blur to apply to the background image (sigma).                               |
 | theme                             | KIOSK_THEME             | fade \| solid \| bubble    | fade        | Which theme to use. |
-| layout                            | KIOSK_LAYOUT            | single \| portrait \| landscape \| splitview \| splitview-landscape | single | Which layout to use.                         |
+| layout                            | KIOSK_LAYOUT            | single \| portrait \| landscape \| splitview \| splitview-landscape \| collage | single | Which layout to use.                         |
 | sleep_start                       | KIOSK_SLEEP_START       | string                     | ""          | Time (in 24hr format) to start sleep mode. |
 | sleep_end                         | KIOSK_SLEEP_END         | string                     | ""          | Time (in 24hr format) to end sleep mode. |
 | sleep_icon                        | KIOSK_SLEEP_ICON        | string                     | ""          | Display icon during sleep mode. |

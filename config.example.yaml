@@ -75,12 +75,12 @@ font_size: 100 # the base font size as a percentage. OMIT the % character
 background_blur: true # display a blurred version of image as background
 background_blur_amount: 10 # amount of blur to apply to background image (sigma)
 theme: fade # which theme to use. fade or solid
-layout: single # which layout to use. single | splitview | splitview-landscape | portrait | landscape
+layout: single # which layout to use. single | splitview | collage | portrait | landscape
 
 ## Sleep mode
 # sleep_start: 22 # sleep mode start time
 # sleep_end: 7 # sleep mode end time
-# sleep_dim_screen: false # dim screen when sleep mode is active (only works with Fully Kiosk Browser)
+# sleep_dim_screen: false # dim screen when sleep mode is active (only works with Fully Kiosk Browser and the ImmichFrame app)
 sleep_icon: true
 
 ## Transition options
