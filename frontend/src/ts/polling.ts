@@ -24,6 +24,9 @@ class PollingController {
     // True only for pauses the user asked for, not the pause held while an
     // asset request is in flight.
     private pausedByUser: boolean = false;
+    // Number of user pauses so far, so callers can tell whether the user
+    // paused since a given moment.
+    private userPauseCount: number = 0;
     private pollInterval: number = 0;
     private kioskElement: HTMLElement | null = null;
     private menuElement: HTMLElement | null = null;
@@ -175,6 +178,7 @@ class PollingController {
             this.menuElement?.classList.remove("navigation-hidden");
             document.body.classList.add("polling-paused");
             this.pausedByUser = true;
+            this.userPauseCount += 1;
         }
 
         this.isPaused = true;
@@ -378,6 +382,11 @@ class PollingController {
     isPausedByUser = () => this.pausedByUser;
 
     /**
+     * Returns the number of user pauses so far
+     */
+    getUserPauseCount = () => this.userPauseCount;
+
+    /**
      * Advances to the next asset
      */
     nextAsset = () => {
@@ -403,6 +412,7 @@ export const resumePolling = (hideOverlay?: boolean) =>
 export const togglePolling = (hideOverlay?: boolean) =>
     pollingController.togglePolling(hideOverlay);
 export const isPollingPausedByUser = () => pollingController.isPausedByUser();
+export const getUserPauseCount = () => pollingController.getUserPauseCount();
 export const videoHandler = (id: string) => pollingController.videoHandler(id);
 export const muteVideo = () => pollingController.muteVideo();
 export const unmuteVideo = () => pollingController.unmuteVideo();

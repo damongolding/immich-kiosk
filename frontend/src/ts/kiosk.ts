@@ -19,6 +19,7 @@ import {
 } from "./menu";
 import { registerVideoMuteApi, toggleMute } from "./mute";
 import {
+    getUserPauseCount,
     initPolling,
     isPollingPausedByUser,
     pausePolling,
@@ -137,8 +138,8 @@ const linksButton = htmx.find(".navigation--links") as HTMLElement | null;
 const offlineSVG = htmx.find("#offline") as HTMLElement | null;
 
 let requestInFlight = false;
-// Whether the user had paused when the pending deferred swap's request ended.
-let pausedByUserBeforeDeferredSwap = false;
+// User pause count when the current asset request began.
+let userPausesAtRequestStart = 0;
 
 let burnInTimerId: number | null = null;
 
@@ -429,14 +430,19 @@ function addEventListeners(): void {
 
     htmx.on("htmx:afterRequest", (event: Event) => {
         const e = event as HTMXEvent;
+        const path = e.detail?.pathInfo?.requestPath || "";
 
-        // Deferred swaps restart polling via initFramePreload instead.
-        if (isSwapDeferred(e.detail?.xhr)) {
-            pausedByUserBeforeDeferredSwap = isPollingPausedByUser();
-            return;
+        // Timeouts, aborts and error responses never swap, so after-swap
+        // won't release the lock. Successful responses keep it until their
+        // (possibly deferred) swap.
+        if (!e.detail?.successful && isAssetRequestPath(path)) {
+            releaseRequestLock();
         }
 
-        restartPollingForAssetRequest(e.detail?.pathInfo?.requestPath || "");
+        // Deferred swaps restart polling via initFramePreload instead.
+        if (isSwapDeferred(e.detail?.xhr)) return;
+
+        restartPollingForAssetRequest(path);
     });
 
     htmx.on("htmx:timeout", (event: Event) => {
@@ -574,12 +580,15 @@ async function cleanupFrames(): Promise<void> {
 }
 
 /**
- * Restarts polling after a deferred swap, unless the user paused while the
- * swap was waiting for its images.
+ * Restarts polling after a deferred swap, unless the user paused after the
+ * request began and is still paused.
  * @param {string} path Request path of the completed request
  */
 function restartPollingAfterDeferredSwap(path: string): void {
-    if (isPollingPausedByUser() && !pausedByUserBeforeDeferredSwap) return;
+    const pausedSinceRequestStart =
+        getUserPauseCount() !== userPausesAtRequestStart;
+
+    if (isPollingPausedByUser() && pausedSinceRequestStart) return;
 
     restartPollingForAssetRequest(path);
 }
@@ -589,9 +598,17 @@ function restartPollingAfterDeferredSwap(path: string): void {
  * @param {string} path Request path of the completed request
  */
 function restartPollingForAssetRequest(path: string): void {
-    if (/^\/asset\/(new|offline|previous)$/.test(path)) {
+    if (isAssetRequestPath(path)) {
         startPolling();
     }
+}
+
+/**
+ * Returns whether the path is an asset request (new|offline|previous).
+ * @param {string} path Request path
+ */
+function isAssetRequestPath(path: string): boolean {
+    return /^\/asset\/(new|offline|previous)$/.test(path);
 }
 
 /**
@@ -608,7 +625,7 @@ function setRequestLock(e: HTMXEvent): void {
     const path = e.detail?.pathInfo?.requestPath || "";
 
     // Do not lock for non-asset requests (new|offline|previous)
-    if (!/^\/asset\/(new|offline|previous)$/.test(path)) {
+    if (!isAssetRequestPath(path)) {
         return;
     }
 
@@ -616,6 +633,8 @@ function setRequestLock(e: HTMXEvent): void {
         e.preventDefault();
         return;
     }
+
+    userPausesAtRequestStart = getUserPauseCount();
 
     pausePolling(false);
 
