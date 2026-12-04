@@ -30,3 +30,16 @@
     background-color: rgba(0, 0, 0, 0.6);
     border-radius: 0 0 0 2rem;
 }
+
+/* Collage tiles on the right of a row of two */
+@media (orientation: landscape) {
+    .collage-end-landscape:not(.has-weather .collage-under-weather) .asset--metadata--theme-solid {
+        border-radius: 2rem 0 0 0;
+    }
+}
+
+@media (orientation: portrait) {
+    .collage-end-portrait .asset--metadata--theme-solid {
+        border-radius: 2rem 0 0 0;
+    }
+}

@@ -74,3 +74,26 @@
         var(--fade-gradient)
     );
 }
+
+/* Collage tiles on the right of a row of two */
+@media (orientation: landscape) {
+    .collage-end-landscape:not(.has-weather .collage-under-weather) .asset--metadata--theme-fade::before {
+        right: -1rem;
+        left: unset;
+        background-image: radial-gradient(
+            100% 100% at 100% 100%,
+            var(--fade-gradient)
+        );
+    }
+}
+
+@media (orientation: portrait) {
+    .collage-end-portrait .asset--metadata--theme-fade::before {
+        right: -1rem;
+        left: unset;
+        background-image: radial-gradient(
+            100% 100% at 100% 100%,
+            var(--fade-gradient)
+        );
+    }
+}

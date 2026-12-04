@@ -81,3 +81,36 @@
         transparent 100%
     );
 }
+
+/* Collage tiles on the right of a row of two */
+@media (orientation: landscape) {
+    .collage-end-landscape:not(.has-weather .collage-under-weather) .asset--metadata--theme-blur::before {
+        right: -1rem;
+        left: unset;
+        background-image: radial-gradient(
+            100% 100% at 100% 100%,
+            var(--fade-gradient)
+        );
+        mask-image: radial-gradient(
+            100% 100% at 100% 100%,
+            black 60%,
+            transparent 100%
+        );
+    }
+}
+
+@media (orientation: portrait) {
+    .collage-end-portrait .asset--metadata--theme-blur::before {
+        right: -1rem;
+        left: unset;
+        background-image: radial-gradient(
+            100% 100% at 100% 100%,
+            var(--fade-gradient)
+        );
+        mask-image: radial-gradient(
+            100% 100% at 100% 100%,
+            black 60%,
+            transparent 100%
+        );
+    }
+}
