@@ -685,3 +685,55 @@ func TestCheckTimelines(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckImageDelivery(t *testing.T) {
+	tests := []struct {
+		in   string
+		want string
+	}{
+		{in: "inline", want: kiosk.ImageDeliveryInline},
+		{in: "url", want: kiosk.ImageDeliveryURL},
+		{in: " URL ", want: kiosk.ImageDeliveryURL},
+		{in: " INLINE ", want: kiosk.ImageDeliveryInline},
+		{in: "", want: kiosk.ImageDeliveryURL},
+		{in: "base64", want: kiosk.ImageDeliveryURL},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.in, func(t *testing.T) {
+			c := New()
+			c.ImageDelivery = tt.in
+			c.checkImageDelivery()
+			if c.ImageDelivery != tt.want {
+				t.Errorf("checkImageDelivery(%q) = %q, want %q", tt.in, c.ImageDelivery, tt.want)
+			}
+		})
+	}
+}
+
+func TestImageDeliveryQueryOverride(t *testing.T) {
+	tests := []struct {
+		query string
+		want  string
+	}{
+		{query: "url", want: kiosk.ImageDeliveryURL},
+		{query: "inline", want: kiosk.ImageDeliveryInline},
+		{query: "nonsense", want: kiosk.ImageDeliveryURL},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.query, func(t *testing.T) {
+			c := New()
+
+			req := httptest.NewRequest(http.MethodGet, "/?image_delivery="+url.QueryEscape(tt.query), nil)
+			ctx := echo.New().NewContext(req, httptest.NewRecorder())
+
+			if err := c.ConfigWithOverrides(ctx.QueryParams(), ctx); err != nil {
+				t.Fatalf("ConfigWithOverrides error: %v", err)
+			}
+			if c.ImageDelivery != tt.want {
+				t.Errorf("image_delivery = %q, want %q", c.ImageDelivery, tt.want)
+			}
+		})
+	}
+}

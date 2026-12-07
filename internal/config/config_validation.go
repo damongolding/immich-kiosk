@@ -586,6 +586,19 @@ func checkSchema(config map[string]any, level string) bool {
 	return true
 }
 
+// checkImageDelivery normalises image_delivery to one of the supported modes,
+// falling back to url for unknown values.
+func (c *Config) checkImageDelivery() {
+	c.ImageDelivery = strings.ToLower(strings.TrimSpace(c.ImageDelivery))
+
+	switch c.ImageDelivery {
+	case kiosk.ImageDeliveryInline, kiosk.ImageDeliveryURL:
+	default:
+		log.Warn("Invalid image_delivery value, using default", "value", c.ImageDelivery, "default", kiosk.ImageDeliveryURL)
+		c.ImageDelivery = kiosk.ImageDeliveryURL
+	}
+}
+
 // checkBurnIn validates burn-in prevention configuration values
 func (c *Config) checkBurnIn() {
 	if c.BurnInOpacity < 0 || c.BurnInOpacity > 100 {
