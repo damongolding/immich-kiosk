@@ -6,18 +6,21 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/a-h/templ"
 	"github.com/damongolding/immich-kiosk/internal/common"
 	"github.com/damongolding/immich-kiosk/internal/imagestore"
 	"github.com/damongolding/immich-kiosk/internal/immich"
+	"github.com/damongolding/immich-kiosk/internal/kiosk"
 	"github.com/damongolding/immich-kiosk/internal/utils"
 )
 
-// ImageSrc returns the <img> src for imageData. A base64 data URI is
-// published to the imagestore and replaced with its URL; any other value is
-// returned as-is.
-func ImageSrc(imageData string) templ.SafeURL {
-	return templ.SafeURL(imagestore.Publish(imageData))
+// ImageSrc returns the <img> src for imageData. With inline delivery it is
+// returned as-is. Otherwise a base64 data URI is published to the imagestore
+// and replaced with its URL; any other value is returned as-is.
+func ImageSrc(delivery, imageData string) string {
+	if delivery == kiosk.ImageDeliveryInline {
+		return imageData
+	}
+	return imagestore.Publish(imageData)
 }
 
 // Collage arrangements. Each is a CSS grid template; the slots it uses are

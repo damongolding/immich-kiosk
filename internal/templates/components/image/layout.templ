@@ -98,7 +98,7 @@ templ layoutCollage(viewData common.ViewData) {
 templ renderImageBackground(viewData common.ViewData, imageData common.ViewImageData) {
 	if viewData.BackgroundBlur && !strings.EqualFold(viewData.ImageFit, "cover") && len(imageData.ImageBlurData) > 0 {
 		<div class="frame--background">
-			<img src={ components.ImageSrc(imageData.ImageBlurData) } alt="Blurred image background"/>
+			<img src={ templ.SafeURL(components.ImageSrc(viewData.ImageDelivery, imageData.ImageBlurData)) } alt="Blurred image background"/>
 		</div>
 	}
 }
@@ -118,19 +118,20 @@ templ renderImage(viewData common.ViewData, imageData common.ViewImageData, tags
 		if imageData.ImmichAsset.IsPortrait {
 			imageOrientation = kiosk.PortraitOrientation
 		}
+		src := components.ImageSrc(viewData.ImageDelivery, imageData.ImageData)
 	}}
 	switch viewData.ImageEffect {
 		case "zoom":
 			@frameWithZoom(viewData.Duration, viewData.ImageEffect, imageData.ImmichAsset) {
-				@renderImageFit(imageData.ImmichAsset, imageData.ImageData, viewData.ImageFit, viewData.ImageEffect, imageOrientation, tags...)
+				@renderImageFit(imageData.ImmichAsset, src, viewData.ImageFit, viewData.ImageEffect, imageOrientation, tags...)
 			}
 		case "smart-zoom":
 			@frameWithZoom(viewData.Duration, viewData.ImageEffect, imageData.ImmichAsset) {
-				@RenderImageWithCoverFit(imageData.ImageData, imageOrientation, tags...)
+				@RenderImageWithCoverFit(src, imageOrientation, tags...)
 			}
 		default:
 			@frame() {
-				@renderImageFit(imageData.ImmichAsset, imageData.ImageData, viewData.ImageFit, viewData.ImageEffect, imageOrientation, tags...)
+				@renderImageFit(imageData.ImmichAsset, src, viewData.ImageFit, viewData.ImageEffect, imageOrientation, tags...)
 			}
 	}
 }
@@ -217,7 +218,7 @@ templ RenderImageWithCoverFit(ImageData, imageOrientation string, tags ...immich
 		if len(tags) > 0 {
 			data-tags={ components.CreateDataTag(tags) }
 		}
-		src={ components.ImageSrc(ImageData) }
+		src={ templ.SafeURL(ImageData) }
 		alt="Main image"
 	/>
 }
@@ -229,7 +230,7 @@ templ RenderImageWithSmartCoverFit(asset immich.Asset, imageData, imageOrientati
 		if len(tags) > 0 {
 			data-tags={ components.CreateDataTag(tags) }
 		}
-		src={ components.ImageSrc(imageData) }
+		src={ templ.SafeURL(imageData) }
 		alt="Main image"
 	/>
 }
@@ -245,7 +246,7 @@ templ RenderImageWithoutFit(ImageData, imageOrientation string, tags ...immich.T
 		if len(tags) > 0 {
 			data-tags={ components.CreateDataTag(tags) }
 		}
-		src={ components.ImageSrc(ImageData) }
+		src={ templ.SafeURL(ImageData) }
 		alt="Main image"
 	/>
 }
@@ -258,7 +259,7 @@ templ RenderImageWithoutFit(ImageData, imageOrientation string, tags ...immich.T
 templ RenderImageWithContainFit(ImageData, imageOrientation string, tags ...immich.Tag) {
 	<img
 		class={ "frame--image-fit-contain", "frame--image--"+imageOrientation }
-		src={ components.ImageSrc(ImageData) }
+		src={ templ.SafeURL(ImageData) }
 		if len(tags) > 0 {
 			data-tags={ components.CreateDataTag(tags) }
 		}

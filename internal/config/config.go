@@ -348,6 +348,9 @@ type Config struct {
 	MenuPosition string `json:"menuPosition" yaml:"menu_position" mapstructure:"menu_position" query:"menu_position" form:"menu_position" default:"top"`
 	// OptimizeImages tells Kiosk to optimize images
 	OptimizeImages bool `json:"optimize_images" yaml:"optimize_images" mapstructure:"optimize_images" query:"optimize_images" form:"optimize_images" default:"false"`
+	// ImageDelivery how images reach the browser: "inline" embeds them in the page as data URIs,
+	// "url" serves them from short-lived URLs that are loaded before the slide is shown
+	ImageDelivery string `json:"imageDelivery" yaml:"image_delivery" mapstructure:"image_delivery" query:"image_delivery" form:"image_delivery" default:"url" lowercase:"true"`
 	// UseGpu tells Kiosk to use GPU where possible
 	UseGpu bool `json:"useGpu" yaml:"use_gpu" mapstructure:"use_gpu" query:"use_gpu" form:"use_gpu" default:"true"`
 	// BurnInInterval specifies (in minutes) the interval between burn-in cycles. 0 disables.
@@ -770,6 +773,7 @@ func (c *Config) Load() error {
 	c.checkRedirects()
 	c.checkOffline()
 	c.checkBurnIn()
+	c.checkImageDelivery()
 	c.checkFilterNewest()
 
 	return nil
@@ -865,6 +869,7 @@ func (c *Config) ConfigWithOverrides(queries url.Values, e *echo.Context) error 
 	c.checkFilterNewest()
 	c.checkExcludedAlbums()
 	c.checkTimelines()
+	c.checkImageDelivery()
 
 	// Disabled features in demo mode
 	if c.Kiosk.DemoMode {

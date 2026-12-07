@@ -49,6 +49,11 @@
     "optimize_images": {
       "type": "boolean"
     },
+    "image_delivery": {
+      "type": "string",
+      "enum": ["inline", "url"],
+      "default": "url"
+    },
     "use_gpu": {
       "type": "boolean"
     },
