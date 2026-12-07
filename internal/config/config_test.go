@@ -783,3 +783,35 @@ func TestCheckSchemaCaseInsensitive(t *testing.T) {
 		})
 	}
 }
+
+// TestVideoCacheDuration checks the default, the env var and the minimum.
+func TestVideoCacheDuration(t *testing.T) {
+	tests := []struct {
+		name string
+		env  string
+		want int
+	}{
+		{name: "default", env: "", want: kiosk.DefaultVideoCacheDuration},
+		{name: "env", env: "1440", want: 1440},
+		{name: "zero uses default", env: "0", want: kiosk.DefaultVideoCacheDuration},
+		{name: "negative uses default", env: "-5", want: kiosk.DefaultVideoCacheDuration},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("KIOSK_IMMICH_URL", "http://immich.local")
+			t.Setenv("KIOSK_IMMICH_API_KEY", "12345")
+			if tt.env != "" {
+				t.Setenv("KIOSK_VIDEO_CACHE_DURATION", tt.env)
+			}
+
+			c := New()
+			if err := c.Load(); err != nil {
+				t.Fatalf("Load() error = %v", err)
+			}
+			if c.Kiosk.VideoCacheDuration != tt.want {
+				t.Errorf("VideoCacheDuration = %d, want %d", c.Kiosk.VideoCacheDuration, tt.want)
+			}
+		})
+	}
+}

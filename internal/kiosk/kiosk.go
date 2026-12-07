@@ -41,6 +41,8 @@ const (
 	ImageDeliveryInline string = "inline"
 	ImageDeliveryURL    string = "url"
 
+	DefaultVideoCacheDuration int = 10
+
 	PortraitOrientation  string = LayoutPortrait
 	LandscapeOrientation string = LayoutLandscape
 	SquareOrientation    string = "square"
