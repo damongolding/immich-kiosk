@@ -734,8 +734,10 @@ func setupImmichAsset(ctx context.Context, config config.Config, orientation imm
 
 // handleRelativeAssetConfig updates the config buckets based on the relative asset options.
 // Resets existing buckets and configures the appropriate bucket based on the asset source type.
+// The rating filter is kept only when the asset came from the rating bucket.
 // A missing raw filter ID leaves a single zero-value filter in the config.
 func handleRelativeAssetConfig(c *config.Config, options common.ViewImageDataOptions) {
+	rating := c.Rating
 	c.ResetBuckets()
 	c.Memories = false
 
@@ -760,6 +762,8 @@ func handleRelativeAssetConfig(c *config.Config, options common.ViewImageDataOpt
 			log.Error("handleRelativeAssetConfig", "err", err)
 		}
 		c.RawFilters = config.RawFilters{f}
+	case kiosk.SourceRating:
+		c.Rating = rating
 	case kiosk.SourceMemories:
 		c.Memories = true
 		c.MemoriesOnly = true
