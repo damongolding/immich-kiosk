@@ -396,6 +396,19 @@ func (c *Config) checkFetchedAssetsSize() {
 	}
 }
 
+// checkVideoCacheDuration makes sure downloaded videos are kept for at least
+// a minute, and for no longer than a time.Duration can hold.
+func (c *Config) checkVideoCacheDuration() {
+	switch {
+	case c.Kiosk.VideoCacheDuration < 1:
+		log.Warn("video_cache_duration must be at least 1 minute, using default", "value", c.Kiosk.VideoCacheDuration, "default", kiosk.DefaultVideoCacheDuration)
+		c.Kiosk.VideoCacheDuration = kiosk.DefaultVideoCacheDuration
+	case c.Kiosk.VideoCacheDuration > kiosk.MaxVideoCacheDuration:
+		log.Warn("video_cache_duration too large, setting to maximum value", "value", c.Kiosk.VideoCacheDuration, "max", kiosk.MaxVideoCacheDuration)
+		c.Kiosk.VideoCacheDuration = kiosk.MaxVideoCacheDuration
+	}
+}
+
 // checkRedirects validates and processes the configured redirects in the Config.
 // It performs several checks and validations:
 // - Skips redirects with empty names or URLs

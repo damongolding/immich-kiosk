@@ -138,6 +138,9 @@ type KioskSettings struct {
 	// HTTPTimeout time in seconds before an http request will timeout
 	HTTPTimeout int `json:"httpTimeout" yaml:"http_timeout" mapstructure:"http_timeout" default:"20"`
 
+	// VideoCacheDuration minutes a downloaded video is kept after it was last used
+	VideoCacheDuration int `json:"videoCacheDuration" yaml:"video_cache_duration" mapstructure:"video_cache_duration" default:"10"`
+
 	// BehindProxy specifies whether the kiosk is behind a proxy
 	BehindProxy bool `json:"behindProxy" yaml:"behind_proxy" mapstructure:"behind_proxy" default:"false"`
 
@@ -608,6 +611,7 @@ func bindEnvironmentVariables(v *viper.Viper) error {
 		{"kiosk.enable_url_builder", "KIOSK_ENABLE_URL_BUILDER"},
 		{"kiosk.fetched_assets_size", "KIOSK_FETCHED_ASSETS_SIZE"},
 		{"kiosk.http_timeout", "KIOSK_HTTP_TIMEOUT"},
+		{"kiosk.video_cache_duration", "KIOSK_VIDEO_CACHE_DURATION"},
 		{"kiosk.password", "KIOSK_PASSWORD"},
 		{"kiosk.cache", "KIOSK_CACHE"},
 		{"kiosk.prefetch", "KIOSK_PREFETCH"},
@@ -770,6 +774,7 @@ func (c *Config) Load() error {
 	c.checkWeatherRotationInterval()
 	c.checkDebuging()
 	c.checkFetchedAssetsSize()
+	c.checkVideoCacheDuration()
 	c.checkRedirects()
 	c.checkOffline()
 	c.checkBurnIn()

@@ -142,8 +142,12 @@ func main() {
 	if videoManagerErr != nil {
 		log.Error("Failed to initialize video manager; videos will be skipped and live photos shown as stills", "err", videoManagerErr)
 	} else {
-		videoManager.MaxAge = time.Minute * 10
+		videoManager.SetMaxAge(time.Duration(baseConfig.Kiosk.VideoCacheDuration) * time.Minute)
 		routes.VideoManager = videoManager
+		postConfigReloadFuncs = append(postConfigReloadFuncs, func(newCfg config.Config) error {
+			videoManager.SetMaxAge(time.Duration(newCfg.Kiosk.VideoCacheDuration) * time.Minute)
+			return nil
+		})
 	}
 
 	maintenance := &routes.MaintenanceHolder{}
