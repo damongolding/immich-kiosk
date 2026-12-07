@@ -2,14 +2,17 @@ package config
 
 import (
 	"bytes"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"charm.land/log/v2"
 
@@ -784,6 +787,31 @@ func TestCheckSchemaCaseInsensitive(t *testing.T) {
 	}
 }
 
+// TestCheckSchemaVideoCacheDuration checks that schema validation lets values
+// below 1 through to checkVideoCacheDuration's fallback.
+func TestCheckSchemaVideoCacheDuration(t *testing.T) {
+	schema, err := os.ReadFile("../../config.schema.json")
+	if err != nil {
+		t.Fatalf("reading schema: %v", err)
+	}
+	prev := SchemaJSON
+	SchemaJSON = string(schema)
+	t.Cleanup(func() { SchemaJSON = prev })
+
+	for _, value := range []any{1440, 10, 0, -5, 9000000000000000000, "0", "-5", "1440", "9000000000000000000"} {
+		t.Run(fmt.Sprintf("%T %v", value, value), func(t *testing.T) {
+			settings := map[string]any{
+				"immich_api_key": "key",
+				"immich_url":     "http://immich.local",
+				"kiosk":          map[string]any{"video_cache_duration": value},
+			}
+			if !checkSchema(settings, kiosk.ConfigValidationError) {
+				t.Errorf("checkSchema(video_cache_duration=%v) = false, want true", value)
+			}
+		})
+	}
+}
+
 // TestVideoCacheDuration checks the default, the env var and the minimum.
 func TestVideoCacheDuration(t *testing.T) {
 	tests := []struct {
@@ -795,6 +823,9 @@ func TestVideoCacheDuration(t *testing.T) {
 		{name: "env", env: "1440", want: 1440},
 		{name: "zero uses default", env: "0", want: kiosk.DefaultVideoCacheDuration},
 		{name: "negative uses default", env: "-5", want: kiosk.DefaultVideoCacheDuration},
+		{name: "maximum", env: strconv.Itoa(kiosk.MaxVideoCacheDuration), want: kiosk.MaxVideoCacheDuration},
+		{name: "too large is clamped", env: strconv.Itoa(kiosk.MaxVideoCacheDuration + 1), want: kiosk.MaxVideoCacheDuration},
+		{name: "huge is clamped", env: "9000000000000000000", want: kiosk.MaxVideoCacheDuration},
 	}
 
 	for _, tt := range tests {
@@ -811,6 +842,9 @@ func TestVideoCacheDuration(t *testing.T) {
 			}
 			if c.Kiosk.VideoCacheDuration != tt.want {
 				t.Errorf("VideoCacheDuration = %d, want %d", c.Kiosk.VideoCacheDuration, tt.want)
+			}
+			if d := time.Duration(c.Kiosk.VideoCacheDuration) * time.Minute; d <= 0 {
+				t.Errorf("VideoCacheDuration %d overflows time.Duration to %v", c.Kiosk.VideoCacheDuration, d)
 			}
 		})
 	}

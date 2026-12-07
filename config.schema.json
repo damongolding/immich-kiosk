@@ -694,9 +694,8 @@
         },
         "video_cache_duration": {
           "type": "integer",
-          "minimum": 1,
           "default": 10,
-          "description": "Minutes a downloaded video is kept after it was last used."
+          "description": "Minutes a downloaded video is kept after it was last used. Values below 1 use the default."
         },
         "password": {
           "type": "string"
