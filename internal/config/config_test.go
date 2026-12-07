@@ -798,7 +798,7 @@ func TestCheckSchemaVideoCacheDuration(t *testing.T) {
 	SchemaJSON = string(schema)
 	t.Cleanup(func() { SchemaJSON = prev })
 
-	for _, value := range []any{1440, 10, 0, -5, 9000000000000000000, "0", "-5", "1440", "9000000000000000000"} {
+	for _, value := range []any{1440, 10, 0, -5, int64(9000000000000000000), "0", "-5", "1440", "9000000000000000000"} {
 		t.Run(fmt.Sprintf("%T %v", value, value), func(t *testing.T) {
 			settings := map[string]any{
 				"immich_api_key": "key",

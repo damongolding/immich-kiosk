@@ -47,7 +47,7 @@ const (
 	ImageDeliveryURL    string = "url"
 
 	DefaultVideoCacheDuration int = 10
-	MaxVideoCacheDuration     int = math.MaxInt64 / int(time.Minute)
+	MaxVideoCacheDuration     int = int(math.MaxInt64 / int64(time.Minute))
 
 	PortraitOrientation  string = LayoutPortrait
 	LandscapeOrientation string = LayoutLandscape
