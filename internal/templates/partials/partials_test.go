@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/damongolding/immich-kiosk/internal/common"
-	"github.com/damongolding/immich-kiosk/internal/config"
 	"github.com/damongolding/immich-kiosk/internal/i18n"
 	"github.com/damongolding/immich-kiosk/internal/immich"
 )
@@ -139,7 +138,7 @@ func TestRenderMoreInfo_HasLayoutClass(t *testing.T) {
 
 	viewData := common.ViewData{
 		Assets: []common.ViewImageData{{}, {}},
-		Config: config.Config{Layout: "splitview-landscape"},
+		Layout: "splitview-landscape",
 	}
 
 	var buf bytes.Buffer

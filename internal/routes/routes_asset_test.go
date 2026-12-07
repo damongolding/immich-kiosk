@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/damongolding/immich-kiosk/internal/imagestore"
+	"github.com/damongolding/immich-kiosk/internal/kiosk"
 	"github.com/labstack/echo/v5"
 )
 
@@ -75,6 +76,10 @@ func TestImage_ServesRandomAssetAsJPEG(t *testing.T) {
 
 func TestNewAsset_RendersRandomImage(t *testing.T) {
 	rt := newRouteTest(t)
+
+	if rt.cfg.ImageDelivery != kiosk.ImageDeliveryURL {
+		t.Fatalf("default image_delivery = %q, want %q", rt.cfg.ImageDelivery, kiosk.ImageDeliveryURL)
+	}
 	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+imageAssetJSON("img-1", 4, 3)+"]"))
 	rt.immich.Handle("GET /api/assets/img-1/thumbnail", respondPNG(t, 4, 3))
 
@@ -113,6 +118,46 @@ func TestNewAsset_RendersRandomImage(t *testing.T) {
 	}
 	if n := len(rt.immich.RequestsTo(http.MethodGet, "/api/assets/img-1/thumbnail")); n != 1 {
 		t.Errorf("thumbnail requests = %d, want 1", n)
+	}
+}
+
+// TestNewAsset_InlineDelivery checks that inline delivery embeds the image in
+// the page and does not hand out frame image URLs.
+func TestNewAsset_InlineDelivery(t *testing.T) {
+	rt := newRouteTest(t)
+	rt.cfg.ImageDelivery = kiosk.ImageDeliveryInline
+	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+imageAssetJSON("img-1", 4, 3)+"]"))
+	rt.immich.Handle("GET /api/assets/img-1/thumbnail", respondPNG(t, 4, 3))
+
+	rec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", url.Values{})
+	if err != nil {
+		t.Fatalf("NewAsset() error = %v", err)
+	}
+
+	body := rec.Body.String()
+	if src := mainImageSrc(t, body); !strings.HasPrefix(src, "data:image/jpeg;base64,") {
+		t.Errorf("main image src = %.40s…, want a base64 data URI", src)
+	}
+	if strings.Contains(body, imagestore.RoutePrefix) {
+		t.Errorf("inline delivery rendered a %s URL", imagestore.RoutePrefix)
+	}
+}
+
+// TestNewAsset_ImageDeliveryParam checks that image_delivery can be chosen
+// per device. The page's URL queries reach asset requests as form fields.
+func TestNewAsset_ImageDeliveryParam(t *testing.T) {
+	rt := newRouteTest(t)
+	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+imageAssetJSON("img-1", 4, 3)+"]"))
+	rt.immich.Handle("GET /api/assets/img-1/thumbnail", respondPNG(t, 4, 3))
+
+	form := url.Values{"image_delivery": {"inline"}}
+	rec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", form)
+	if err != nil {
+		t.Fatalf("NewAsset() error = %v", err)
+	}
+
+	if src := mainImageSrc(t, rec.Body.String()); !strings.HasPrefix(src, "data:image/jpeg;base64,") {
+		t.Errorf("main image src = %.40s…, want a base64 data URI", src)
 	}
 }
 

@@ -38,6 +38,9 @@ const (
 	SplitviewSourceSame   string = "same"
 	SplitviewSourceRandom string = "random"
 
+	ImageDeliveryInline string = "inline"
+	ImageDeliveryURL    string = "url"
+
 	PortraitOrientation  string = LayoutPortrait
 	LandscapeOrientation string = LayoutLandscape
 	SquareOrientation    string = "square"
