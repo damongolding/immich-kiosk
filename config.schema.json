@@ -692,6 +692,11 @@
         "http_timeout": {
           "type": "integer"
         },
+        "video_cache_duration": {
+          "type": "integer",
+          "default": 10,
+          "description": "Minutes a downloaded video is kept after it was last used. Values below 1 use the default."
+        },
         "password": {
           "type": "string"
         },

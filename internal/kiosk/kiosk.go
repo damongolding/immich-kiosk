@@ -1,7 +1,12 @@
 // kiosk constants
 package kiosk
 
-import "charm.land/lipgloss/v2"
+import (
+	"math"
+	"time"
+
+	"charm.land/lipgloss/v2"
+)
 
 type Source string
 
@@ -41,6 +46,9 @@ const (
 
 	ImageDeliveryInline string = "inline"
 	ImageDeliveryURL    string = "url"
+
+	DefaultVideoCacheDuration int = 10
+	MaxVideoCacheDuration     int = int(math.MaxInt64 / int64(time.Minute))
 
 	PortraitOrientation  string = LayoutPortrait
 	LandscapeOrientation string = LayoutLandscape

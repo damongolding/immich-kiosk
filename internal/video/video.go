@@ -36,7 +36,7 @@ type Manager struct {
 	DownloadQueue []string
 
 	Videos []Video
-	MaxAge time.Duration
+	maxAge time.Duration
 	mu     sync.RWMutex
 }
 
@@ -46,7 +46,7 @@ func New(ctx context.Context) (*Manager, error) {
 		return nil, err
 	}
 
-	v := &Manager{}
+	v := &Manager{maxAge: time.Duration(kiosk.DefaultVideoCacheDuration) * time.Minute}
 	go v.VideoCleanup(ctx)
 
 	return v, nil
@@ -64,6 +64,14 @@ func initialise() error {
 	log.Info("Created video tmp dir", "path", customTempVideoDir)
 
 	return nil
+}
+
+// SetMaxAge sets how long a downloaded video is kept after it was last used.
+func (v *Manager) SetMaxAge(maxAge time.Duration) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+
+	v.maxAge = maxAge
 }
 
 // VideoCleanup runs periodic cleanup of old video files
@@ -124,7 +132,7 @@ func (v *Manager) cleanup() {
 	now := time.Now()
 
 	for _, v0 := range slices.Backward(v.Videos) {
-		if now.Sub(v0.LastAccessed) > v.MaxAge {
+		if now.Sub(v0.LastAccessed) > v.maxAge {
 			v.RemoveVideo(v0.ID)
 		}
 	}
@@ -152,10 +160,10 @@ func (v *Manager) GetVideo(id string) (Video, error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 
-	for _, video := range v.Videos {
-		if video.ID == id {
-			video.LastAccessed = time.Now()
-			return video, nil
+	for i := range v.Videos {
+		if v.Videos[i].ID == id {
+			v.Videos[i].LastAccessed = time.Now()
+			return v.Videos[i], nil
 		}
 	}
 
