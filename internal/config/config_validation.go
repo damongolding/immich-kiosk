@@ -73,8 +73,7 @@ func (c *Config) checkLowercaseTaggedFields() {
 		field := val.Field(i)
 		fieldType := typ.Field(i)
 
-		// Check if the field has the `lowercase` tag set to "true"
-		if fieldType.Tag.Get("lowercase") == "true" && field.CanSet() {
+		if hasLowercaseTag(fieldType) && field.CanSet() {
 			switch field.Kind() {
 			case reflect.String:
 				field.SetString(strings.ToLower(field.String()))
@@ -89,6 +88,11 @@ func (c *Config) checkLowercaseTaggedFields() {
 			}
 		}
 	}
+}
+
+// hasLowercaseTag reports whether a config field is tagged `lowercase:"true"`.
+func hasLowercaseTag(field reflect.StructField) bool {
+	return field.Tag.Get("lowercase") == "true"
 }
 
 // loadSecretFromFile attempts to read and return a secret from the specified file
@@ -556,6 +560,11 @@ func checkSchema(config map[string]any, level string) bool {
 		}
 	}
 
+	// checkImageDelivery also trims surrounding spaces.
+	if v, ok := typed["image_delivery"].(string); ok {
+		typed["image_delivery"] = strings.TrimSpace(v)
+	}
+
 	// Load JSON Schema from file
 	schemaLoader := gojsonschema.NewStringLoader(SchemaJSON)
 	docLoader := gojsonschema.NewGoLoader(typed)
@@ -691,6 +700,9 @@ func convertConfigTypes(typ reflect.Type, settings map[string]any) map[string]an
 			}
 		case reflect.String:
 			if s, ok := raw.(string); ok {
+				if hasLowercaseTag(field) {
+					s = strings.ToLower(s)
+				}
 				result[tag] = s
 			}
 		default:

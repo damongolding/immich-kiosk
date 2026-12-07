@@ -737,3 +737,49 @@ func TestImageDeliveryQueryOverride(t *testing.T) {
 		})
 	}
 }
+
+// TestCheckSchemaCaseInsensitive checks that schema validation accepts the
+// casing Kiosk accepts for lowercase-tagged fields, and still rejects
+// values that are not in the enum.
+func TestCheckSchemaCaseInsensitive(t *testing.T) {
+	schema, err := os.ReadFile("../../config.schema.json")
+	if err != nil {
+		t.Fatalf("reading schema: %v", err)
+	}
+	prev := SchemaJSON
+	SchemaJSON = string(schema)
+	t.Cleanup(func() { SchemaJSON = prev })
+
+	tests := []struct {
+		name  string
+		key   string
+		value any
+		want  bool
+	}{
+		{name: "image_delivery url", key: "image_delivery", value: "url", want: true},
+		{name: "image_delivery inline", key: "image_delivery", value: "inline", want: true},
+		{name: "image_delivery padded upper", key: "image_delivery", value: " URL ", want: true},
+		{name: "image_delivery mixed case", key: "image_delivery", value: "Inline", want: true},
+		{name: "image_delivery invalid", key: "image_delivery", value: "base64", want: false},
+		{name: "splitview_source mixed case", key: "splitview_source", value: "Same", want: true},
+		{name: "splitview_source upper", key: "splitview_source", value: "RANDOM", want: true},
+		{name: "splitview_source invalid", key: "splitview_source", value: "other", want: false},
+		{name: "up_arrow_action mixed case", key: "up_arrow_action", value: "More-Info", want: true},
+		{name: "up_arrow_action invalid", key: "up_arrow_action", value: "jump", want: false},
+		{name: "config_validation_level mixed case", key: "kiosk", value: map[string]any{"config_validation_level": "Warning"}, want: true},
+		{name: "config_validation_level invalid", key: "kiosk", value: map[string]any{"config_validation_level": "loud"}, want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			settings := map[string]any{
+				"immich_api_key": "key",
+				"immich_url":     "http://immich.local",
+				tt.key:           tt.value,
+			}
+			if got := checkSchema(settings, kiosk.ConfigValidationError); got != tt.want {
+				t.Errorf("checkSchema(%s=%v) = %v, want %v", tt.key, tt.value, got, tt.want)
+			}
+		})
+	}
+}
