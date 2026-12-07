@@ -203,16 +203,137 @@ func TestNewAsset_CollageSameSourceKeepsUser(t *testing.T) {
 	}
 }
 
-// TestNewAsset_CollagePortraitOnlyFallsBackToPair checks that a source with
-// no landscape images still gets a collage: two portraits side by side.
-func TestNewAsset_CollagePortraitOnlyFallsBackToPair(t *testing.T) {
+// collageSlides requests n collage slides in a row, sending back the history
+// the way the browser does, and returns each slide's tiles as asset IDs.
+func collageSlides(t *testing.T, rt *routeTest, n int) [][]string {
+	t.Helper()
+
+	var history, slides [][]string
+	for range n {
+		form := url.Values{
+			"client_width":  {"1600"},
+			"client_height": {"900"},
+			"layout":        {"collage"},
+		}
+		for i, tiles := range history {
+			entry := strings.Join(tiles, ",")
+			if i == len(history)-1 {
+				entry = "*" + entry
+			}
+			form.Add("history", entry)
+		}
+
+		rec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", form)
+		if err != nil {
+			t.Fatalf("NewAsset() error = %v", err)
+		}
+
+		entries := historyEntryPattern.FindAllStringSubmatch(rec.Body.String(), -1)
+		if len(entries) == 0 {
+			t.Fatalf("slide %d: no history entry rendered", len(slides))
+		}
+		tiles := strings.Split(entries[len(entries)-1][1], ",")
+		history = append(history, tiles)
+
+		ids := make([]string, len(tiles))
+		for i, tile := range tiles {
+			ids[i], _, _ = strings.Cut(tile, ":")
+		}
+		slides = append(slides, ids)
+	}
+	return slides
+}
+
+// TestNewAsset_CollagePortraitOnlyMakesPairs checks that a source with no
+// landscape images gets a | b pairs of portraits, and works through its
+// assets without repeating them.
+func TestNewAsset_CollagePortraitOnlyMakesPairs(t *testing.T) {
 	rt := newRouteTest(t)
 
-	ids := []string{"p-1", "p-2", "p-3", "p-4", "p-5", "p-6"}
-	assets := make([]string, len(ids))
-	for i, id := range ids {
+	assets := make([]string, 12)
+	for i := range assets {
+		id := fmt.Sprintf("p-%02d", i)
 		assets[i] = imageAssetJSON(id, 300, 400)
 		rt.immich.Handle("GET /api/assets/"+id+"/thumbnail", respondPNG(t, 300, 400))
+	}
+	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+strings.Join(assets, ",")+"]"))
+
+	seen := map[string]bool{}
+	for i, slide := range collageSlides(t, rt, 6) {
+		if len(slide) != 2 {
+			t.Errorf("slide %d has tiles %v, want an a | b pair", i, slide)
+		}
+		for _, id := range slide {
+			if seen[id] {
+				t.Errorf("slide %d repeats %s before all 12 assets were shown", i, id)
+			}
+			seen[id] = true
+		}
+	}
+
+	if n := len(rt.immich.RequestsTo(http.MethodPost, "/api/search/random")); n > 6 {
+		t.Errorf("random searches = %d for 6 slides, want at most 6", n)
+	}
+}
+
+// TestNewAsset_CollagePortraitThenLandscape checks that a collage starting
+// with a portrait still becomes a three-tile collage when its second tile is
+// landscape.
+func TestNewAsset_CollagePortraitThenLandscape(t *testing.T) {
+	rt := newRouteTest(t)
+
+	assets := []string{imageAssetJSON("p-1", 300, 400)}
+	rt.immich.Handle("GET /api/assets/p-1/thumbnail", respondPNG(t, 300, 400))
+	for i := range 5 {
+		id := fmt.Sprintf("l-%d", i)
+		assets = append(assets, imageAssetJSON(id, 400, 300))
+		rt.immich.Handle("GET /api/assets/"+id+"/thumbnail", respondPNG(t, 400, 300))
+	}
+	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+strings.Join(assets, ",")+"]"))
+
+	slides := collageSlides(t, rt, 1)
+	if got := fmt.Sprint(slides[0]); got != "[p-1 l-0 l-1]" {
+		t.Errorf("tiles = %s, want [p-1 l-0 l-1]", got)
+	}
+}
+
+// imageAssetWithChecksumJSON is imageAssetJSON with a file checksum, so
+// tests can store the same file under two asset IDs.
+func imageAssetWithChecksumJSON(id, checksum string, width, height int) string {
+	return fmt.Sprintf(`{"id":%q,"checksum":%q,"type":"IMAGE","visibility":"timeline","originalMimeType":"image/jpeg",`+
+		`"exifInfo":{"exifImageWidth":%d,"exifImageHeight":%d}}`, id, checksum, width, height)
+}
+
+// TestNewAsset_CollageSkipsSameFile checks that a file stored twice in Immich
+// under different asset IDs is not shown twice on one slide.
+func TestNewAsset_CollageSkipsSameFile(t *testing.T) {
+	rt := newRouteTest(t)
+
+	assets := []string{
+		imageAssetWithChecksumJSON("p-1", "file-a", 300, 400),
+		imageAssetWithChecksumJSON("p-1-copy", "file-a", 300, 400),
+		imageAssetWithChecksumJSON("p-2", "file-b", 300, 400),
+	}
+	for _, id := range []string{"p-1", "p-1-copy", "p-2"} {
+		rt.immich.Handle("GET /api/assets/"+id+"/thumbnail", respondPNG(t, 300, 400))
+	}
+	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+strings.Join(assets, ",")+"]"))
+
+	slides := collageSlides(t, rt, 1)
+	if got := fmt.Sprint(slides[0]); got != "[p-1 p-2]" {
+		t.Errorf("tiles = %s, want [p-1 p-2] without the copy of p-1", got)
+	}
+}
+
+// TestNewAsset_CollageFallsBackToSingle checks that when a collage can't be
+// filled with different assets, the slide shows the first asset on its own
+// instead of a partial collage or a repeat.
+func TestNewAsset_CollageFallsBackToSingle(t *testing.T) {
+	rt := newRouteTest(t)
+
+	assets := []string{imageAssetJSON("l-1", 400, 300), imageAssetJSON("l-2", 400, 300)}
+	for _, id := range []string{"l-1", "l-2"} {
+		rt.immich.Handle("GET /api/assets/"+id+"/thumbnail", respondPNG(t, 400, 300))
 	}
 	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+strings.Join(assets, ",")+"]"))
 
@@ -221,26 +342,20 @@ func TestNewAsset_CollagePortraitOnlyFallsBackToPair(t *testing.T) {
 		"client_height": {"900"},
 		"layout":        {"collage"},
 	}
-
 	rec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", form)
 	if err != nil {
 		t.Fatalf("NewAsset() error = %v", err)
 	}
 	body := rec.Body.String()
 
-	frame := collageFramePattern.FindStringSubmatch(body)
-	if frame == nil || frame[1] != "pair" {
-		t.Fatalf("arrangement = %v, want pair; body starts: %.300s", frame, body)
+	if frame := collageFramePattern.FindString(body); frame != "" {
+		t.Errorf("rendered a collage (%s) from 2 landscape assets, want the single layout", frame)
 	}
-	if tiles := len(collageSlotPattern.FindAllString(body, -1)); tiles != 2 {
-		t.Errorf("pair collage has %d tiles, want 2", tiles)
-	}
-
 	entry := historyEntryPattern.FindStringSubmatch(body)
-	if entry == nil {
-		t.Fatalf("no history entry rendered")
+	if entry == nil || entry[1] != "l-1:" {
+		t.Errorf("history entry = %v, want only l-1", entry)
 	}
-	if tiles := strings.Split(entry[1], ","); len(tiles) != 2 || tiles[0] == tiles[1] {
-		t.Errorf("history tiles = %v, want two different assets", tiles)
+	if n := strings.Count(body, `alt="Main image"`); n != 1 {
+		t.Errorf("main images = %d, want 1", n)
 	}
 }

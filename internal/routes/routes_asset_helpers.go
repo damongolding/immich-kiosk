@@ -1010,9 +1010,13 @@ func generateViewData(requestConfig config.Config, c common.ContextCopy, request
 			ImageOrientation:      immich.LandscapeOrientation,
 		}
 
-		if collageErr := fetchCollageAssets(&viewData, collageAssetCount(viewDataFirst), requestConfig, c, isPrefetch, options); collageErr != nil {
+		complete, collageErr := fetchCollageAssets(&viewData, collageAssetCount(viewDataFirst), requestConfig, c, isPrefetch, options)
+		if collageErr != nil {
 			log.Error("retrieving collage assets", "err", collageErr)
-			return viewData, nil
+		}
+		if !complete {
+			// Not enough different assets: show the first on its own.
+			viewData.Assets = viewData.Assets[:1]
 		}
 
 	default:
@@ -1027,7 +1031,8 @@ func generateViewData(requestConfig config.Config, c common.ContextCopy, request
 }
 
 // collageAssetCount returns how many assets a collage starting with first
-// should hold: 3 if first is portrait, otherwise 3 or 4 at random.
+// should hold: 3 if first is portrait, otherwise 3 or 4 at random. A portrait
+// collage ends at 2 if its second tile is also portrait
 func collageAssetCount(first common.ViewImageData) int {
 	if first.ImmichAsset.IsPortrait {
 		return 3
@@ -1035,13 +1040,10 @@ func collageAssetCount(first common.ViewImageData) int {
 	return 3 + rand.IntN(2)
 }
 
-// canFallBackToPortraitPair reports whether a failed landscape lookup can be
-// replaced with a portrait one: only while the collage holds just its portrait
-// first asset, so the result is an a | b pair of portraits.
-func canFallBackToPortraitPair(assets []common.ViewImageData, options common.ViewImageDataOptions) bool {
-	return len(assets) == 1 &&
-		assets[0].ImmichAsset.IsPortrait &&
-		options.ImageOrientation == immich.LandscapeOrientation
+// isPortraitPairSlot reports whether the next tile is the second tile of a
+// collage that starts with a portrait, which can be a portrait or landscape.
+func isPortraitPairSlot(assets []common.ViewImageData) bool {
+	return len(assets) == 1 && assets[0].ImmichAsset.IsPortrait
 }
 
 // pinUser makes lookups made with requestConfig use user's library. Asset IDs
@@ -1057,14 +1059,8 @@ func pinUser(requestConfig *config.Config, user string) {
 }
 
 // fetchCollageAssets appends images to viewData.Assets until it holds total
-// assets. Videos and duplicates are skipped. When options.RelativeAssetWanted
-// is set (collage_source: same), assets from a different bucket or user than
-// the first are skipped too. It stops early after maxAttempts lookups,
-// leaving fewer assets than total.
-//
-// If the first asset is portrait and no landscape asset can be found to go
-// with it, it falls back to one more portrait asset, giving an a | b collage.
-func fetchCollageAssets(viewData *common.ViewData, total int, requestConfig config.Config, c common.ContextCopy, isPrefetch bool, options common.ViewImageDataOptions) error {
+// assets, and reports whether it got them all.
+func fetchCollageAssets(viewData *common.ViewData, total int, requestConfig config.Config, c common.ContextCopy, isPrefetch bool, options common.ViewImageDataOptions) (bool, error) {
 	maxAttempts := total * 3
 
 	firstUser := viewData.Assets[0].User
@@ -1074,17 +1070,19 @@ func fetchCollageAssets(viewData *common.ViewData, total int, requestConfig conf
 
 	for range maxAttempts {
 		if len(viewData.Assets) >= total {
-			return nil
+			return true, nil
 		}
 
-		candidate, err := ProcessViewImageDataWithOptions(requestConfig, c, isPrefetch, options)
+		pairable := isPortraitPairSlot(viewData.Assets)
+
+		tileOptions := options
+		if pairable {
+			tileOptions.ImageOrientation = ""
+		}
+
+		candidate, err := ProcessViewImageDataWithOptions(requestConfig, c, isPrefetch, tileOptions)
 		if err != nil {
-			if canFallBackToPortraitPair(viewData.Assets, options) {
-				options.ImageOrientation = immich.PortraitOrientation
-				total = 2
-				continue
-			}
-			return err
+			return false, err
 		}
 
 		if candidate.ImmichAsset.Type != immich.ImageType {
@@ -1096,14 +1094,24 @@ func fetchCollageAssets(viewData *common.ViewData, total int, requestConfig conf
 		}
 
 		isDuplicate := slices.ContainsFunc(viewData.Assets, func(a common.ViewImageData) bool {
-			return a.ImmichAsset.ID == candidate.ImmichAsset.ID
+			return isSameAsset(a.ImmichAsset, candidate.ImmichAsset)
 		})
 		if isDuplicate {
 			continue
 		}
 
 		viewData.Assets = append(viewData.Assets, candidate)
+
+		if pairable && candidate.ImmichAsset.IsPortrait {
+			return true, nil
+		}
 	}
 
-	return nil
+	return len(viewData.Assets) >= total, nil
+}
+
+// isSameAsset reports whether a and b are the same image: the same asset, or
+// the same file stored twice in Immich (e.g. uploaded by two users).
+func isSameAsset(a, b immich.Asset) bool {
+	return a.ID == b.ID || (a.Checksum != "" && a.Checksum == b.Checksum)
 }
