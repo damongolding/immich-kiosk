@@ -245,6 +245,12 @@
       "default": "same",
       "description": "Controls where the second asset in the splitview layout is picked from. 'same' (default) picks both assets from the same source, e.g. the same album, person or date range. 'random' picks the second asset independently of the first asset's source. Only applies when layout is 'splitview'."
     },
+    "collage_source": {
+      "type": "string",
+      "enum": ["same", "random"],
+      "default": "same",
+      "description": "Controls where the other tiles in the collage layout are picked from. 'same' (default) picks every tile from the first tile's source and user, e.g. the same album, person or date range. 'random' picks each tile independently, so tiles can come from different sources and users. Only applies when layout is 'collage'."
+    },
     "sleep_start": {
       "type": ["string", "integer"]
     },

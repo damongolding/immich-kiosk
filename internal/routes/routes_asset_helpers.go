@@ -1004,7 +1004,7 @@ func generateViewData(requestConfig config.Config, c common.ContextCopy, request
 		}
 
 		options := common.ViewImageDataOptions{
-			RelativeAssetWanted:   requestConfig.SplitviewSource == kiosk.SplitviewSourceSame,
+			RelativeAssetWanted:   requestConfig.CollageSource == kiosk.CollageSourceSame,
 			RelativeAssetBucket:   viewDataFirst.ImmichAsset.Bucket,
 			RelativeAssetBucketID: viewDataFirst.ImmichAsset.BucketID,
 			ImageOrientation:      immich.LandscapeOrientation,
@@ -1035,15 +1035,42 @@ func collageAssetCount(first common.ViewImageData) int {
 	return 3 + rand.IntN(2)
 }
 
+// canFallBackToPortraitPair reports whether a failed landscape lookup can be
+// replaced with a portrait one: only while the collage holds just its portrait
+// first asset, so the result is an a | b pair of portraits.
+func canFallBackToPortraitPair(assets []common.ViewImageData, options common.ViewImageDataOptions) bool {
+	return len(assets) == 1 &&
+		assets[0].ImmichAsset.IsPortrait &&
+		options.ImageOrientation == immich.LandscapeOrientation
+}
+
+// pinUser makes lookups made with requestConfig use user's library. Asset IDs
+// without a user suffix otherwise go to a random URL user, or the default
+// user. An empty user is the default user.
+func pinUser(requestConfig *config.Config, user string) {
+	requestConfig.SelectedUser = user
+	if user == "" {
+		requestConfig.URLParamUsers = nil
+		return
+	}
+	requestConfig.URLParamUsers = []string{user}
+}
+
 // fetchCollageAssets appends images to viewData.Assets until it holds total
-// assets. Videos, duplicates and, when options.RelativeAssetWanted is set,
-// assets from a different bucket are skipped. It stops early after
-// maxAttempts lookups, leaving fewer assets than total.
+// assets. Videos and duplicates are skipped. When options.RelativeAssetWanted
+// is set (collage_source: same), assets from a different bucket or user than
+// the first are skipped too. It stops early after maxAttempts lookups,
+// leaving fewer assets than total.
+//
+// If the first asset is portrait and no landscape asset can be found to go
+// with it, it falls back to one more portrait asset, giving an a | b collage.
 func fetchCollageAssets(viewData *common.ViewData, total int, requestConfig config.Config, c common.ContextCopy, isPrefetch bool, options common.ViewImageDataOptions) error {
 	maxAttempts := total * 3
 
-	// Keep all collage assets from the same user as the first
-	requestConfig.SelectedUser = viewData.Assets[0].User
+	firstUser := viewData.Assets[0].User
+	if options.RelativeAssetWanted {
+		pinUser(&requestConfig, firstUser)
+	}
 
 	for range maxAttempts {
 		if len(viewData.Assets) >= total {
@@ -1052,6 +1079,11 @@ func fetchCollageAssets(viewData *common.ViewData, total int, requestConfig conf
 
 		candidate, err := ProcessViewImageDataWithOptions(requestConfig, c, isPrefetch, options)
 		if err != nil {
+			if canFallBackToPortraitPair(viewData.Assets, options) {
+				options.ImageOrientation = immich.PortraitOrientation
+				total = 2
+				continue
+			}
 			return err
 		}
 
@@ -1059,7 +1091,7 @@ func fetchCollageAssets(viewData *common.ViewData, total int, requestConfig conf
 			continue
 		}
 
-		if options.RelativeAssetWanted && candidate.ImmichAsset.Bucket != options.RelativeAssetBucket {
+		if options.RelativeAssetWanted && (candidate.ImmichAsset.Bucket != options.RelativeAssetBucket || candidate.User != firstUser) {
 			continue
 		}
 

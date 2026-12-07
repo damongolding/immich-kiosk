@@ -44,6 +44,9 @@ const (
 	SplitviewSourceSame   string = "same"
 	SplitviewSourceRandom string = "random"
 
+	CollageSourceSame   string = "same"
+	CollageSourceRandom string = "random"
+
 	ImageDeliveryInline string = "inline"
 	ImageDeliveryURL    string = "url"
 

@@ -62,9 +62,9 @@ func (c *Config) checkURLScheme() {
 }
 
 // checkLowercaseTaggedFields processes struct fields tagged with `lowercase:"true"`.
-// It uses reflection to identify string fields with this tag and converts their
-// values to lowercase. This ensures consistent casing for configuration values
-// that should be case-insensitive.
+// It uses reflection to identify string fields with this tag, lowercases them
+// and trims surrounding spaces. String slices are lowercased only. This lets
+// case-insensitive values like layout or theme be written in any case.
 func (c *Config) checkLowercaseTaggedFields() {
 	val := reflect.ValueOf(c).Elem()
 	typ := val.Type()
@@ -76,7 +76,7 @@ func (c *Config) checkLowercaseTaggedFields() {
 		if hasLowercaseTag(fieldType) && field.CanSet() {
 			switch field.Kind() {
 			case reflect.String:
-				field.SetString(strings.ToLower(field.String()))
+				field.SetString(normaliseLowercaseValue(field.String()))
 
 			case reflect.Slice:
 				if field.Type().Elem().Kind() == reflect.String {
@@ -88,6 +88,11 @@ func (c *Config) checkLowercaseTaggedFields() {
 			}
 		}
 	}
+}
+
+// normaliseLowercaseValue is how a `lowercase:"true"` string field is stored.
+func normaliseLowercaseValue(s string) string {
+	return strings.ToLower(strings.TrimSpace(s))
 }
 
 // hasLowercaseTag reports whether a config field is tagged `lowercase:"true"`.
@@ -573,11 +578,6 @@ func checkSchema(config map[string]any, level string) bool {
 		}
 	}
 
-	// checkImageDelivery also trims surrounding spaces.
-	if v, ok := typed["image_delivery"].(string); ok {
-		typed["image_delivery"] = strings.TrimSpace(v)
-	}
-
 	// Load JSON Schema from file
 	schemaLoader := gojsonschema.NewStringLoader(SchemaJSON)
 	docLoader := gojsonschema.NewGoLoader(typed)
@@ -611,13 +611,25 @@ func checkSchema(config map[string]any, level string) bool {
 // checkImageDelivery normalises image_delivery to one of the supported modes,
 // falling back to url for unknown values.
 func (c *Config) checkImageDelivery() {
-	c.ImageDelivery = strings.ToLower(strings.TrimSpace(c.ImageDelivery))
+	c.ImageDelivery = normaliseLowercaseValue(c.ImageDelivery)
 
 	switch c.ImageDelivery {
 	case kiosk.ImageDeliveryInline, kiosk.ImageDeliveryURL:
 	default:
 		log.Warn("Invalid image_delivery value, using default", "value", c.ImageDelivery, "default", kiosk.ImageDeliveryURL)
 		c.ImageDelivery = kiosk.ImageDeliveryURL
+	}
+}
+
+// checkCollageSource falls back to same-source collages for unknown values.
+func (c *Config) checkCollageSource() {
+	c.CollageSource = normaliseLowercaseValue(c.CollageSource)
+
+	switch c.CollageSource {
+	case kiosk.CollageSourceSame, kiosk.CollageSourceRandom:
+	default:
+		log.Warn("Invalid collage_source value, using default", "value", c.CollageSource, "default", kiosk.CollageSourceSame)
+		c.CollageSource = kiosk.CollageSourceSame
 	}
 }
 
@@ -714,7 +726,7 @@ func convertConfigTypes(typ reflect.Type, settings map[string]any) map[string]an
 		case reflect.String:
 			if s, ok := raw.(string); ok {
 				if hasLowercaseTag(field) {
-					s = strings.ToLower(s)
+					s = normaliseLowercaseValue(s)
 				}
 				result[tag] = s
 			}

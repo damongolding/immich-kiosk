@@ -435,6 +435,7 @@ type Config struct {
 	Layout string `json:"layout" yaml:"layout" mapstructure:"layout" query:"layout" form:"layout" default:"single" lowercase:"true"`
 
 	SplitviewSource string `json:"splitviewSource" yaml:"splitview_source" mapstructure:"splitview_source" query:"splitview_source" form:"splitview_source" default:"same" lowercase:"true"`
+	CollageSource   string `json:"collageSource" yaml:"collage_source" mapstructure:"collage_source" query:"collage_source" form:"collage_source" default:"same" lowercase:"true"`
 
 	// UpArrowAction action to perform when up arrow is pressed
 	UpArrowAction string `json:"upArrowAction" yaml:"up_arrow_action" mapstructure:"up_arrow_action" query:"up_arrow_action" form:"up_arrow_action" default:"" lowercase:"true"`
@@ -779,6 +780,7 @@ func (c *Config) Load() error {
 	c.checkOffline()
 	c.checkBurnIn()
 	c.checkImageDelivery()
+	c.checkCollageSource()
 	c.checkFilterNewest()
 
 	return nil
@@ -875,6 +877,7 @@ func (c *Config) ConfigWithOverrides(queries url.Values, e *echo.Context) error 
 	c.checkExcludedAlbums()
 	c.checkTimelines()
 	c.checkImageDelivery()
+	c.checkCollageSource()
 
 	// Disabled features in demo mode
 	if c.Kiosk.DemoMode {
