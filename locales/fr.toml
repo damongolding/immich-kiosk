@@ -9,6 +9,7 @@ error_message_assets = "Est-ce que ces sources de données contiennent des resso
 error_message_filters = "Avez-vous ajouté trop de filtres?"
 error_message_full_error = "Erreur complète"
 error_message_immich = "Immich est-il en ligne?"
+error_message_no_source_assets = ""
 error_message_sources = "Est-ce que les identifiants de vos sources de données sont corrects (albumID, personID)?"
 expiration = ""
 extended_options = "Voir les options avancées"
