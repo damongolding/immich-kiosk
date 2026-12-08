@@ -15,6 +15,7 @@ import (
 	"github.com/damongolding/immich-kiosk/internal/cache"
 	"github.com/damongolding/immich-kiosk/internal/common"
 	"github.com/damongolding/immich-kiosk/internal/config"
+	"github.com/damongolding/immich-kiosk/internal/i18n"
 	"github.com/damongolding/immich-kiosk/internal/immich"
 	"github.com/damongolding/immich-kiosk/internal/kiosk"
 	imageComponent "github.com/damongolding/immich-kiosk/internal/templates/components/image"
@@ -106,12 +107,41 @@ func gatherAssetBuckets(immichAsset *immich.Asset, requestConfig config.Config, 
 		}
 	}
 
+	sourcesEmpty := len(assets) == 0 && hasConfiguredSources(requestConfig)
+
 	// Memories bucket
 	if requestConfig.Memories {
-		getMemoriesAssetsCount(immichAsset, requestConfig, requestID, deviceID, &assets)
+		memoriesConfig := requestConfig
+		if sourcesEmpty {
+			// Don't fall back to the whole library
+			memoriesConfig.MemoriesOnly = true
+		}
+		getMemoriesAssetsCount(immichAsset, memoriesConfig, requestID, deviceID, &assets)
+	}
+
+	if sourcesEmpty && len(assets) == 0 {
+		return nil, errors.New(i18n.T()("error_message_no_source_assets"))
 	}
 
 	return assets, nil
+}
+
+// hasConfiguredSources reports whether any asset source other than memories is set.
+func hasConfiguredSources(c config.Config) bool {
+	if hasSourceIDs(c.People) || hasSourceIDs(c.Albums) || hasSourceIDs(c.Dates) ||
+		hasSourceIDs(c.Tags) || len(c.Timelines) > 0 || c.Rating > -1 {
+		return true
+	}
+	return slices.ContainsFunc(c.RawFilters, func(rf config.RawFilter) bool {
+		return !rf.QueryOnly
+	})
+}
+
+// hasSourceIDs reports whether ids has an entry other than "" or "none".
+func hasSourceIDs(ids []string) bool {
+	return slices.ContainsFunc(ids, func(id string) bool {
+		return id != "" && !strings.EqualFold(id, "none")
+	})
 }
 
 func gatherPeopleAlbums(d *gatherData, config gatherPeopleAlbumsConfig) error {
