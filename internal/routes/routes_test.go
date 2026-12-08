@@ -3,6 +3,8 @@ package routes
 import (
 	"bytes"
 	"encoding/json"
+	"net/http"
+	"net/url"
 	"os"
 	"reflect"
 	"regexp"
@@ -231,4 +233,30 @@ func workerString(t *testing.T, worker, name string) string {
 		t.Fatalf("%s is not a valid JavaScript string: %v", name, err)
 	}
 	return value
+}
+
+func TestNewAsset_SkipsStackedNonPrimary(t *testing.T) {
+	rt := newRouteTest(t)
+
+	const stack = `"stack":{"id":"stack-1","primaryAssetId":"cover","assetCount":2}`
+	member := imageAssetJSON("member", 400, 300)
+	cover := imageAssetJSON("cover", 400, 300)
+
+	// Search results carry no stack info
+	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+member+","+cover+"]"))
+	rt.immich.Handle("GET /api/assets/member", respondJSON(http.StatusOK, strings.TrimSuffix(member, "}")+","+stack+"}"))
+	rt.immich.Handle("GET /api/assets/cover", respondJSON(http.StatusOK, strings.TrimSuffix(cover, "}")+","+stack+"}"))
+	rt.immich.Handle("GET /api/assets/member/thumbnail", respondPNG(t, 400, 300))
+	rt.immich.Handle("GET /api/assets/cover/thumbnail", respondPNG(t, 400, 300))
+
+	if _, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", url.Values{}); err != nil {
+		t.Fatalf("NewAsset() error = %v", err)
+	}
+
+	if n := len(rt.immich.RequestsTo(http.MethodGet, "/api/assets/member/thumbnail")); n != 0 {
+		t.Errorf("stacked non-primary thumbnail requests = %d, want 0", n)
+	}
+	if n := len(rt.immich.RequestsTo(http.MethodGet, "/api/assets/cover/thumbnail")); n != 1 {
+		t.Errorf("stack primary thumbnail requests = %d, want 1", n)
+	}
 }

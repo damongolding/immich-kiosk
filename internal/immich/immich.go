@@ -96,6 +96,12 @@ type ErrorResponse struct {
 	Errors  []Error `json:"errors"`
 }
 
+type AssetStack struct {
+	ID             string `json:"id"`
+	PrimaryAssetID string `json:"primaryAssetId"`
+	AssetCount     int    `json:"assetCount"`
+}
+
 type Owner struct {
 	ID    string `json:"id"`
 	Email string `json:"email"`
@@ -212,6 +218,7 @@ type Asset struct {
 	Owner            Owner           `json:"owner"`
 	OwnerID          string          `json:"ownerId"`
 	People           []Person        `json:"people"`
+	Stack            *AssetStack     `json:"stack"`
 	StackCount       any             `json:"-"` // `json:"stackCount"`
 	Tags             Tags            `json:"tags"`
 	Thumbhash        string          `json:"-"` // `json:"thumbhash"`

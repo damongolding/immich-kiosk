@@ -1,7 +1,7 @@
 version: "3"
 
 env:
-  VERSION: image-urls
+  VERSION: 0.49.0-beta.2
 
 silent: true
 
