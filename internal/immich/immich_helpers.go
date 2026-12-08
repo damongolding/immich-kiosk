@@ -654,7 +654,14 @@ func (a *Asset) isValidAsset(requestID, deviceID string, allowedTypes []AssetTyp
 		a.hasValidFilterExcludeFaces(requestID, deviceID) &&
 		a.hasValidAlbums(requestID, deviceID) &&
 		a.hasValidPeople(requestID, deviceID) &&
-		a.hasValidTags(requestID, deviceID)
+		a.hasValidTags(requestID, deviceID) &&
+		a.isStackPrimary()
+}
+
+// isStackPrimary reports whether the asset is unstacked or its stack's primary.
+// Needs AssetInfo, as search results don't include stacks.
+func (a *Asset) isStackPrimary() bool {
+	return a.Stack == nil || a.Stack.PrimaryAssetID == a.ID
 }
 
 // hasValidBasicProperties checks basic asset properties including type,
