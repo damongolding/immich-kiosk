@@ -918,13 +918,17 @@ func renderCachedViewData(c *echo.Context, viewDataToRender common.ViewData, req
 func fetchSecondSplitViewAsset(viewData *common.ViewData, viewDataSplitView common.ViewImageData, requestConfig config.Config, c common.ContextCopy, isPrefetch bool, options common.ViewImageDataOptions) error {
 	const maxImageRetrievalAttempts = 3
 
-	// This stops second splitview assets being from a different user
-	requestConfig.SelectedUser = viewDataSplitView.User
+	requestConfig.SelectedUser = viewDataSplitView.User // use same user
+	requestConfig.ShowVideos = false
 
 	for range maxImageRetrievalAttempts {
 		viewDataSplitViewSecond, err := ProcessViewImageDataWithOptions(requestConfig, c, isPrefetch, options)
 		if err != nil {
 			return err
+		}
+
+		if viewDataSplitViewSecond.ImmichAsset.Type != immich.ImageType {
+			continue
 		}
 
 		if options.RelativeAssetWanted && viewDataSplitViewSecond.ImmichAsset.Bucket != options.RelativeAssetBucket {
@@ -1092,6 +1096,7 @@ func pinUser(requestConfig *config.Config, user string) {
 // assets, and reports whether it got them all.
 func fetchCollageAssets(viewData *common.ViewData, total int, requestConfig config.Config, c common.ContextCopy, isPrefetch bool, options common.ViewImageDataOptions) (bool, error) {
 	maxAttempts := total * 3
+	requestConfig.ShowVideos = false
 
 	firstUser := viewData.Assets[0].User
 	if options.RelativeAssetWanted {

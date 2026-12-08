@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/damongolding/immich-kiosk/internal/video"
 )
 
 var (
@@ -357,5 +359,65 @@ func TestNewAsset_CollageFallsBackToSingle(t *testing.T) {
 	}
 	if n := strings.Count(body, `alt="Main image"`); n != 1 {
 		t.Errorf("main images = %d, want 1", n)
+	}
+}
+
+// extraTileSearches serves images of the given size, renders one slide in
+// layout with videos on, and returns how many random searches asked for
+// videos and how many didn't.
+func extraTileSearches(t *testing.T, layout string, width, height int) (int, int) {
+	t.Helper()
+
+	rt := newRouteTest(t)
+	VideoManager = &video.Manager{}
+	rt.cfg.ShowVideos = true
+
+	assets := make([]string, 8)
+	for i := range assets {
+		id := fmt.Sprintf("img-%d", i)
+		assets[i] = imageAssetJSON(id, width, height)
+		rt.immich.Handle("GET /api/assets/"+id+"/thumbnail", respondPNG(t, width, height))
+	}
+	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+strings.Join(assets, ",")+"]"))
+
+	form := url.Values{
+		"client_width":  {"1600"},
+		"client_height": {"900"},
+		"layout":        {layout},
+	}
+	if _, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", form); err != nil {
+		t.Fatalf("NewAsset() error = %v", err)
+	}
+
+	var withVideos, imageOnly int
+	for _, req := range rt.immich.RequestsTo(http.MethodPost, "/api/search/random") {
+		if strings.Contains(string(req.Body), `"VIDEO"`) {
+			withVideos++
+		} else {
+			imageOnly++
+		}
+	}
+	return withVideos, imageOnly
+}
+
+func TestNewAsset_ExtraTilesAreImageOnly(t *testing.T) {
+	tests := []struct {
+		layout        string
+		width, height int
+	}{
+		{layout: "collage", width: 400, height: 300},
+		{layout: "splitview", width: 300, height: 400},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.layout, func(t *testing.T) {
+			withVideos, imageOnly := extraTileSearches(t, tt.layout, tt.width, tt.height)
+			if withVideos != 1 {
+				t.Errorf("searches including videos = %d, want 1 (the first tile)", withVideos)
+			}
+			if imageOnly == 0 {
+				t.Error("no image-only search for the extra tiles")
+			}
+		})
 	}
 }
