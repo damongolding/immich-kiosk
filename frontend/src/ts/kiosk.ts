@@ -19,6 +19,7 @@ import {
 } from "./menu";
 import { registerVideoMuteApi, toggleMute } from "./mute";
 import {
+    assetRequestStarted,
     getUserPauseCount,
     initPolling,
     isPollingPausedByUser,
@@ -426,6 +427,13 @@ function addEventListeners(): void {
                 consecutiveFailedRequests = 0;
                 tryRecoveryMode();
             }
+        }
+    });
+
+    htmx.on("htmx:beforeSend", (event: Event) => {
+        const e = event as HTMXEvent;
+        if (isAssetRequestPath(e.detail?.pathInfo?.requestPath || "")) {
+            assetRequestStarted();
         }
     });
 
