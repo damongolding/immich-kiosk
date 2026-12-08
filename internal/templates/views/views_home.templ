@@ -218,7 +218,7 @@ func triggers(c config.Config) string {
 		`, throttle, throttle, throttle)
 	}
 	b.WriteString(`
-		kiosk-new-asset throttle:1s,
+		kiosk-new-asset queue:none,
 		kiosk-new-offline-asset from:body
 	`)
 
