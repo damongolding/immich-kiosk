@@ -13,6 +13,8 @@ interface ProgressSource {
     element?: HTMLVideoElement;
 }
 
+const TRIGGER_RETRY_MS = 2000;
+
 class PollingController {
     private static instance: PollingController;
 
@@ -35,6 +37,7 @@ class PollingController {
     private playTimeout!: number | null;
     // True while a video is waiting for the user to resume before it starts.
     private videoStartPending: boolean = false;
+    private triggerRetryTimeout: number | null = null;
 
     private constructor() {
         // Private constructor to enforce singleton pattern
@@ -112,13 +115,34 @@ class PollingController {
         this.animationFrameId = requestAnimationFrame(this.updateProgress);
     };
 
-    /**
-     * Triggers a new image to be loaded
-     */
+
     triggerNewAsset = () => {
         this.stopPolling();
         this.lastPollTime = performance.now();
+        this.scheduleTriggerRetry();
         htmx.trigger(this.kioskElement as HTMLElement, "kiosk-new-asset");
+    };
+
+    // Retry if the trigger was dropped or cancelled
+    private scheduleTriggerRetry = () => {
+        this.clearTriggerRetry();
+        this.triggerRetryTimeout = window.setTimeout(() => {
+            this.triggerRetryTimeout = null;
+            if (this.animationFrameId !== null || this.pausedByUser) return;
+            console.warn("New asset request did not start, retrying");
+            this.triggerNewAsset();
+        }, TRIGGER_RETRY_MS);
+    };
+
+    private clearTriggerRetry = () => {
+        if (this.triggerRetryTimeout !== null) {
+            clearTimeout(this.triggerRetryTimeout);
+            this.triggerRetryTimeout = null;
+        }
+    };
+
+    assetRequestStarted = () => {
+        this.clearTriggerRetry();
     };
 
     /**
@@ -469,3 +493,5 @@ export const videoHandler = (id: string) => pollingController.videoHandler(id);
 export const muteVideo = () => pollingController.muteVideo();
 export const unmuteVideo = () => pollingController.unmuteVideo();
 export const triggerNewAsset = () => pollingController.triggerNewAsset();
+export const assetRequestStarted = () =>
+    pollingController.assetRequestStarted();
