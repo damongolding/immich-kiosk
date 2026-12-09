@@ -135,7 +135,6 @@ func (e AssetJobName) Valid() bool {
 // Defines values for AssetMediaSize.
 const (
 	AssetMediaSizeFullsize  AssetMediaSize = "fullsize"
-	AssetMediaSizeOriginal  AssetMediaSize = "original"
 	AssetMediaSizePreview   AssetMediaSize = "preview"
 	AssetMediaSizeThumbnail AssetMediaSize = "thumbnail"
 )
@@ -144,8 +143,6 @@ const (
 func (e AssetMediaSize) Valid() bool {
 	switch e {
 	case AssetMediaSizeFullsize:
-		return true
-	case AssetMediaSizeOriginal:
 		return true
 	case AssetMediaSizePreview:
 		return true
@@ -402,6 +399,30 @@ func (e Colorspace) Valid() bool {
 	}
 }
 
+// Defines values for ConfigSource.
+const (
+	Database ConfigSource = "database"
+	Default  ConfigSource = "default"
+	Env      ConfigSource = "env"
+	File     ConfigSource = "file"
+)
+
+// Valid indicates whether the value is a known member of the ConfigSource enum.
+func (e ConfigSource) Valid() bool {
+	switch e {
+	case Database:
+		return true
+	case Default:
+		return true
+	case Env:
+		return true
+	case File:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EmailTemplate.
 const (
 	EmailTemplateAlbumInvite   EmailTemplate = "album-invite"
@@ -560,9 +581,7 @@ const (
 	JobNameLibraryDelete                   JobName = "LibraryDelete"
 	JobNameLibraryDeleteCheck              JobName = "LibraryDeleteCheck"
 	JobNameLibraryRemoveAsset              JobName = "LibraryRemoveAsset"
-	JobNameLibraryScanAssetsQueueAll       JobName = "LibraryScanAssetsQueueAll"
 	JobNameLibraryScanQueueAll             JobName = "LibraryScanQueueAll"
-	JobNameLibrarySyncAssets               JobName = "LibrarySyncAssets"
 	JobNameLibrarySyncFiles                JobName = "LibrarySyncFiles"
 	JobNameLibrarySyncFilesQueueAll        JobName = "LibrarySyncFilesQueueAll"
 	JobNameMemoryCleanup                   JobName = "MemoryCleanup"
@@ -576,6 +595,7 @@ const (
 	JobNamePersonCleanup                   JobName = "PersonCleanup"
 	JobNamePersonFileMigration             JobName = "PersonFileMigration"
 	JobNamePersonGenerateThumbnail         JobName = "PersonGenerateThumbnail"
+	JobNameSendApprise                     JobName = "SendApprise"
 	JobNameSendMail                        JobName = "SendMail"
 	JobNameSessionCleanup                  JobName = "SessionCleanup"
 	JobNameSidecarCheck                    JobName = "SidecarCheck"
@@ -668,11 +688,7 @@ func (e JobName) Valid() bool {
 		return true
 	case JobNameLibraryRemoveAsset:
 		return true
-	case JobNameLibraryScanAssetsQueueAll:
-		return true
 	case JobNameLibraryScanQueueAll:
-		return true
-	case JobNameLibrarySyncAssets:
 		return true
 	case JobNameLibrarySyncFiles:
 		return true
@@ -699,6 +715,8 @@ func (e JobName) Valid() bool {
 	case JobNamePersonFileMigration:
 		return true
 	case JobNamePersonGenerateThumbnail:
+		return true
+	case JobNameSendApprise:
 		return true
 	case JobNameSendMail:
 		return true
@@ -1919,6 +1937,7 @@ const (
 	SyncEntityTypeAlbumUserV1                SyncEntityType = "AlbumUserV1"
 	SyncEntityTypeAlbumV1                    SyncEntityType = "AlbumV1"
 	SyncEntityTypeAlbumV2                    SyncEntityType = "AlbumV2"
+	SyncEntityTypeAlbumV3                    SyncEntityType = "AlbumV3"
 	SyncEntityTypeAssetDeleteV1              SyncEntityType = "AssetDeleteV1"
 	SyncEntityTypeAssetEditDeleteV1          SyncEntityType = "AssetEditDeleteV1"
 	SyncEntityTypeAssetEditV1                SyncEntityType = "AssetEditV1"
@@ -1959,6 +1978,7 @@ const (
 	SyncEntityTypeStackV1                    SyncEntityType = "StackV1"
 	SyncEntityTypeSyncAckV1                  SyncEntityType = "SyncAckV1"
 	SyncEntityTypeSyncCompleteV1             SyncEntityType = "SyncCompleteV1"
+	SyncEntityTypeSyncPendingResetV1         SyncEntityType = "SyncPendingResetV1"
 	SyncEntityTypeSyncResetV1                SyncEntityType = "SyncResetV1"
 	SyncEntityTypeUserDeleteV1               SyncEntityType = "UserDeleteV1"
 	SyncEntityTypeUserMetadataDeleteV1       SyncEntityType = "UserMetadataDeleteV1"
@@ -2004,6 +2024,8 @@ func (e SyncEntityType) Valid() bool {
 	case SyncEntityTypeAlbumV1:
 		return true
 	case SyncEntityTypeAlbumV2:
+		return true
+	case SyncEntityTypeAlbumV3:
 		return true
 	case SyncEntityTypeAssetDeleteV1:
 		return true
@@ -2085,6 +2107,8 @@ func (e SyncEntityType) Valid() bool {
 		return true
 	case SyncEntityTypeSyncCompleteV1:
 		return true
+	case SyncEntityTypeSyncPendingResetV1:
+		return true
 	case SyncEntityTypeSyncResetV1:
 		return true
 	case SyncEntityTypeUserDeleteV1:
@@ -2103,20 +2127,17 @@ func (e SyncEntityType) Valid() bool {
 // Defines values for SyncRequestType.
 const (
 	SyncRequestTypeAlbumAssetExifsV1   SyncRequestType = "AlbumAssetExifsV1"
-	SyncRequestTypeAlbumAssetsV1       SyncRequestType = "AlbumAssetsV1"
 	SyncRequestTypeAlbumAssetsV2       SyncRequestType = "AlbumAssetsV2"
 	SyncRequestTypeAlbumToAssetsV1     SyncRequestType = "AlbumToAssetsV1"
 	SyncRequestTypeAlbumUsersV1        SyncRequestType = "AlbumUsersV1"
-	SyncRequestTypeAlbumsV1            SyncRequestType = "AlbumsV1"
 	SyncRequestTypeAlbumsV2            SyncRequestType = "AlbumsV2"
+	SyncRequestTypeAlbumsV3            SyncRequestType = "AlbumsV3"
 	SyncRequestTypeAssetEditsV1        SyncRequestType = "AssetEditsV1"
 	SyncRequestTypeAssetExifsV1        SyncRequestType = "AssetExifsV1"
-	SyncRequestTypeAssetFacesV1        SyncRequestType = "AssetFacesV1"
 	SyncRequestTypeAssetFacesV2        SyncRequestType = "AssetFacesV2"
 	SyncRequestTypeAssetFacesV3        SyncRequestType = "AssetFacesV3"
 	SyncRequestTypeAssetMetadataV1     SyncRequestType = "AssetMetadataV1"
 	SyncRequestTypeAssetOcrV1          SyncRequestType = "AssetOcrV1"
-	SyncRequestTypeAssetsV1            SyncRequestType = "AssetsV1"
 	SyncRequestTypeAssetsV2            SyncRequestType = "AssetsV2"
 	SyncRequestTypeAuthUsersV1         SyncRequestType = "AuthUsersV1"
 	SyncRequestTypeAuthUsersV2         SyncRequestType = "AuthUsersV2"
@@ -2125,10 +2146,10 @@ const (
 	SyncRequestTypeMemoryToAssetsV1    SyncRequestType = "MemoryToAssetsV1"
 	SyncRequestTypeMemoryToAssetsV2    SyncRequestType = "MemoryToAssetsV2"
 	SyncRequestTypePartnerAssetExifsV1 SyncRequestType = "PartnerAssetExifsV1"
-	SyncRequestTypePartnerAssetsV1     SyncRequestType = "PartnerAssetsV1"
 	SyncRequestTypePartnerAssetsV2     SyncRequestType = "PartnerAssetsV2"
 	SyncRequestTypePartnerStacksV1     SyncRequestType = "PartnerStacksV1"
 	SyncRequestTypePartnersV1          SyncRequestType = "PartnersV1"
+	SyncRequestTypePendingResetV1      SyncRequestType = "PendingResetV1"
 	SyncRequestTypePeopleV1            SyncRequestType = "PeopleV1"
 	SyncRequestTypeStacksV1            SyncRequestType = "StacksV1"
 	SyncRequestTypeUserMetadataV1      SyncRequestType = "UserMetadataV1"
@@ -2140,23 +2161,19 @@ func (e SyncRequestType) Valid() bool {
 	switch e {
 	case SyncRequestTypeAlbumAssetExifsV1:
 		return true
-	case SyncRequestTypeAlbumAssetsV1:
-		return true
 	case SyncRequestTypeAlbumAssetsV2:
 		return true
 	case SyncRequestTypeAlbumToAssetsV1:
 		return true
 	case SyncRequestTypeAlbumUsersV1:
 		return true
-	case SyncRequestTypeAlbumsV1:
-		return true
 	case SyncRequestTypeAlbumsV2:
+		return true
+	case SyncRequestTypeAlbumsV3:
 		return true
 	case SyncRequestTypeAssetEditsV1:
 		return true
 	case SyncRequestTypeAssetExifsV1:
-		return true
-	case SyncRequestTypeAssetFacesV1:
 		return true
 	case SyncRequestTypeAssetFacesV2:
 		return true
@@ -2165,8 +2182,6 @@ func (e SyncRequestType) Valid() bool {
 	case SyncRequestTypeAssetMetadataV1:
 		return true
 	case SyncRequestTypeAssetOcrV1:
-		return true
-	case SyncRequestTypeAssetsV1:
 		return true
 	case SyncRequestTypeAssetsV2:
 		return true
@@ -2184,13 +2199,13 @@ func (e SyncRequestType) Valid() bool {
 		return true
 	case SyncRequestTypePartnerAssetExifsV1:
 		return true
-	case SyncRequestTypePartnerAssetsV1:
-		return true
 	case SyncRequestTypePartnerAssetsV2:
 		return true
 	case SyncRequestTypePartnerStacksV1:
 		return true
 	case SyncRequestTypePartnersV1:
+		return true
+	case SyncRequestTypePendingResetV1:
 		return true
 	case SyncRequestTypePeopleV1:
 		return true
@@ -2503,10 +2518,29 @@ type AddUsersDto struct {
 	AlbumUsers []AlbumUserAddDto `json:"albumUsers"`
 }
 
+// AdminConfigAppriseDto defines model for AdminConfigAppriseDto.
+type AdminConfigAppriseDto struct {
+	// ConfigId Apprise configuration ID the username and password belong to
+	ConfigId string `json:"configId"`
+
+	// Enabled Whether Apprise notifications are enabled
+	Enabled bool `json:"enabled"`
+
+	// Password Apprise API password
+	Password string `json:"password"`
+
+	// Timeout Request timeout in seconds
+	Timeout int `json:"timeout"`
+
+	// Url Apprise API server URL
+	Url string `json:"url"`
+
+	// Username Apprise API username
+	Username string `json:"username"`
+}
+
 // AdminConfigBackupsDto defines model for AdminConfigBackupsDto.
 type AdminConfigBackupsDto struct {
-	// Beta Whether the backups feature is enabled
-	Beta     *bool                        `json:"beta,omitempty"`
 	Database AdminConfigDatabaseBackupDto `json:"database"`
 }
 
@@ -2670,6 +2704,33 @@ type AdminConfigFacialRecognitionDto struct {
 
 	// ModelName Name of the model to use
 	ModelName string `json:"modelName"`
+}
+
+// AdminConfigFieldDto Resolution details of a configuration property
+type AdminConfigFieldDto struct {
+	// EnvName Environment variable that overrides the property
+	EnvName string `json:"envName"`
+
+	// IsEditable Whether the value can be changed, which is false when the config file or an environment variable sets it
+	IsEditable bool `json:"isEditable"`
+
+	// Key Dotted path of the property, for example "ffmpeg.crf"
+	Key string `json:"key"`
+
+	// Sources Every source that defines the property, lowest priority first
+	Sources []AdminConfigFieldSourceDto `json:"sources"`
+
+	// Value Effective value
+	Value interface{} `json:"value"`
+}
+
+// AdminConfigFieldSourceDto Value of a configuration property from one source
+type AdminConfigFieldSourceDto struct {
+	// Source Where a configuration value comes from
+	Source ConfigSource `json:"source"`
+
+	// Value Value defined by this source
+	Value interface{} `json:"value"`
 }
 
 // AdminConfigGeneratedFullsizeImageDto defines model for AdminConfigGeneratedFullsizeImageDto.
@@ -2883,7 +2944,8 @@ type AdminConfigNightlyTasksDto struct {
 
 // AdminConfigNotificationsDto defines model for AdminConfigNotificationsDto.
 type AdminConfigNotificationsDto struct {
-	Smtp AdminConfigSmtpDto `json:"smtp"`
+	Apprise AdminConfigAppriseDto `json:"apprise"`
+	Smtp    AdminConfigSmtpDto    `json:"smtp"`
 }
 
 // AdminConfigOAuthDto defines model for AdminConfigOAuthDto.
@@ -3118,7 +3180,7 @@ type AlbumResponseDto struct {
 	CreatedAt time.Time `json:"createdAt"`
 
 	// Description Album description
-	Description string `json:"description"`
+	Description *string `json:"description"`
 
 	// EndDate UTC representation of (local) end date (latest asset)
 	EndDate *time.Time `json:"endDate,omitempty"`
@@ -3131,6 +3193,9 @@ type AlbumResponseDto struct {
 
 	// IsActivityEnabled Activity feed enabled
 	IsActivityEnabled bool `json:"isActivityEnabled"`
+
+	// IsPinned Is album pinned
+	IsPinned bool `json:"isPinned"`
 
 	// LastModifiedAssetTimestamp Last modified asset timestamp
 	LastModifiedAssetTimestamp *time.Time `json:"lastModifiedAssetTimestamp,omitempty"`
@@ -3275,6 +3340,57 @@ type ApiKeyUpdateDto struct {
 
 	// Permissions List of permissions
 	Permissions *[]Permission `json:"permissions,omitempty"`
+}
+
+// AppriseNotificationsResponse defines model for AppriseNotificationsResponse.
+type AppriseNotificationsResponse struct {
+	// AlbumInvite Whether to receive Apprise notifications for album invites
+	AlbumInvite bool `json:"albumInvite"`
+
+	// AlbumUpdate Whether to receive Apprise notifications for album updates
+	AlbumUpdate bool `json:"albumUpdate"`
+
+	// Enabled Whether Apprise notifications are enabled
+	Enabled bool `json:"enabled"`
+
+	// Tag Tag to notify in that configuration
+	Tag string `json:"tag"`
+
+	// Urls Apprise URLs to notify
+	Urls []string `json:"urls"`
+
+	// UseServerConfig Whether to notify through the Apprise configuration set by the administrator instead of the URLs
+	UseServerConfig bool `json:"useServerConfig"`
+}
+
+// AppriseNotificationsUpdate defines model for AppriseNotificationsUpdate.
+type AppriseNotificationsUpdate struct {
+	// AlbumInvite Whether to receive Apprise notifications for album invites
+	AlbumInvite *bool `json:"albumInvite,omitempty"`
+
+	// AlbumUpdate Whether to receive Apprise notifications for album updates
+	AlbumUpdate *bool `json:"albumUpdate,omitempty"`
+
+	// Enabled Whether Apprise notifications are enabled
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// Tag Tag to notify in that configuration
+	Tag *string `json:"tag,omitempty"`
+
+	// Urls Apprise URLs to notify
+	Urls *[]string `json:"urls,omitempty"`
+
+	// UseServerConfig Whether to notify through the Apprise configuration set by the administrator instead of the URLs
+	UseServerConfig *bool `json:"useServerConfig,omitempty"`
+}
+
+// AppriseTagsResponseDto defines model for AppriseTagsResponseDto.
+type AppriseTagsResponseDto struct {
+	// Enabled Whether the Apprise configuration set by the administrator can be used
+	Enabled bool `json:"enabled"`
+
+	// Tags Tags in that configuration
+	Tags []string `json:"tags"`
 }
 
 // AssetBulkDeleteDto defines model for AssetBulkDeleteDto.
@@ -3817,11 +3933,8 @@ type AssetResponseDto struct {
 	Owner        *UserResponseDto `json:"owner,omitempty"`
 
 	// OwnerId Owner user ID
-	OwnerId openapi_types.UUID   `json:"ownerId"`
-	People  *[]PersonResponseDto `json:"people,omitempty"`
-
-	// Resized Is resized
-	Resized *bool                  `json:"resized,omitempty"`
+	OwnerId openapi_types.UUID     `json:"ownerId"`
+	People  *[]PersonResponseDto   `json:"people,omitempty"`
 	Stack   *AssetStackResponseDto `json:"stack,omitempty"`
 	Tags    *[]TagResponseDto      `json:"tags,omitempty"`
 
@@ -3876,6 +3989,27 @@ type AssetVisibility string
 
 // AudioCodec Target audio codec
 type AudioCodec string
+
+// AuthCodeCreateDto defines model for AuthCodeCreateDto.
+type AuthCodeCreateDto struct {
+	// CodeChallenge PKCE code challenge (S256, base64url)
+	CodeChallenge string `json:"codeChallenge"`
+}
+
+// AuthCodeExchangeDto defines model for AuthCodeExchangeDto.
+type AuthCodeExchangeDto struct {
+	// Code One-time code
+	Code string `json:"code"`
+
+	// CodeVerifier PKCE code verifier (base64url)
+	CodeVerifier string `json:"codeVerifier"`
+}
+
+// AuthCodeResponseDto defines model for AuthCodeResponseDto.
+type AuthCodeResponseDto struct {
+	// Code One-time code
+	Code string `json:"code"`
+}
 
 // AuthStatusResponseDto defines model for AuthStatusResponseDto.
 type AuthStatusResponseDto struct {
@@ -4000,6 +4134,9 @@ type ClusterGroupRequestResponseDto struct {
 
 // Colorspace Colorspace
 type Colorspace string
+
+// ConfigSource Where a configuration value comes from
+type ConfigSource string
 
 // ContributorCountResponseDto defines model for ContributorCountResponseDto.
 type ContributorCountResponseDto struct {
@@ -4500,10 +4637,10 @@ type LoginResponseDto struct {
 	IsOnboarded bool `json:"isOnboarded"`
 
 	// Name User name
-	Name string `json:"name"`
+	Name *string `json:"name"`
 
 	// ProfileImagePath Profile image path
-	ProfileImagePath string `json:"profileImagePath"`
+	ProfileImagePath *string `json:"profileImagePath"`
 
 	// ShouldChangePassword Should change password
 	ShouldChangePassword bool `json:"shouldChangePassword"`
@@ -5096,13 +5233,13 @@ type PartnerResponseDto struct {
 	InTimeline *bool `json:"inTimeline,omitempty"`
 
 	// Name User name
-	Name string `json:"name"`
+	Name *string `json:"name"`
 
 	// ProfileChangedAt Profile change date
 	ProfileChangedAt time.Time `json:"profileChangedAt"`
 
 	// ProfileImagePath Profile image path
-	ProfileImagePath string `json:"profileImagePath"`
+	ProfileImagePath *string `json:"profileImagePath"`
 }
 
 // PartnerUpdateDto defines model for PartnerUpdateDto.
@@ -5266,13 +5403,13 @@ type PeopleUserResponseDto struct {
 	Id openapi_types.UUID `json:"id"`
 
 	// Name User name
-	Name string `json:"name"`
+	Name *string `json:"name"`
 
 	// ProfileChangedAt Profile change date
 	ProfileChangedAt time.Time `json:"profileChangedAt"`
 
 	// ProfileImagePath Profile image path
-	ProfileImagePath string `json:"profileImagePath"`
+	ProfileImagePath *string `json:"profileImagePath"`
 
 	// Role Access role
 	Role PersonUserRole `json:"role"`
@@ -5325,7 +5462,7 @@ type PersonDeleteDto struct {
 // PersonOtherResponseDto defines model for PersonOtherResponseDto.
 type PersonOtherResponseDto struct {
 	BirthDate *string `json:"birthDate"`
-	Name      string  `json:"name"`
+	Name      *string `json:"name"`
 
 	// Role Levels of access for managing people resources on behalf of another user.
 	Role       PersonUserRole     `json:"role"`
@@ -5350,7 +5487,7 @@ type PersonResponseDto struct {
 	IsHidden bool `json:"isHidden"`
 
 	// Name Person name
-	Name        string                   `json:"name"`
+	Name        *string                  `json:"name"`
 	OtherPeople []PersonOtherResponseDto `json:"otherPeople"`
 
 	// SharedBy Users that gave the current user access to this person
@@ -5360,7 +5497,7 @@ type PersonResponseDto struct {
 	SharedWith []PeopleUserResponseDto `json:"sharedWith"`
 
 	// ThumbnailPath Thumbnail path
-	ThumbnailPath string `json:"thumbnailPath"`
+	ThumbnailPath *string `json:"thumbnailPath"`
 
 	// UpdatedAt Last update date
 	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
@@ -5458,7 +5595,7 @@ type PinCodeResetDto struct {
 
 // PinCodeSetupDto defines model for PinCodeSetupDto.
 type PinCodeSetupDto struct {
-	// PinCode PIN code (4-6 digits)
+	// PinCode PIN code (6 digits)
 	PinCode string `json:"pinCode"`
 }
 
@@ -5937,23 +6074,11 @@ type RotateParameters struct {
 	Angle int `json:"angle"`
 }
 
-// SearchAlbumResponseDto defines model for SearchAlbumResponseDto.
-type SearchAlbumResponseDto struct {
-	// Count Number of albums in this page
-	Count  int                      `json:"count"`
-	Facets []SearchFacetResponseDto `json:"facets"`
-	Items  []AlbumResponseDto       `json:"items"`
-
-	// Total Total number of matching albums
-	Total int `json:"total"`
-}
-
 // SearchAssetResponseDto defines model for SearchAssetResponseDto.
 type SearchAssetResponseDto struct {
 	// Count Number of assets in this page
-	Count  int                      `json:"count"`
-	Facets []SearchFacetResponseDto `json:"facets"`
-	Items  []AssetResponseDto       `json:"items"`
+	Count int                `json:"count"`
+	Items []AssetResponseDto `json:"items"`
 
 	// NextCursor Cursor for the next page of results
 	NextCursor *string `json:"nextCursor"`
@@ -5961,9 +6086,6 @@ type SearchAssetResponseDto struct {
 	// NextPage Next page token
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	NextPage *string `json:"nextPage"`
-
-	// Total Total number of matching assets
-	Total int `json:"total"`
 }
 
 // SearchExploreItem defines model for SearchExploreItem.
@@ -5979,23 +6101,6 @@ type SearchExploreResponseDto struct {
 	// FieldName Explore field name
 	FieldName string              `json:"fieldName"`
 	Items     []SearchExploreItem `json:"items"`
-}
-
-// SearchFacetCountResponseDto defines model for SearchFacetCountResponseDto.
-type SearchFacetCountResponseDto struct {
-	// Count Number of assets with this facet value
-	Count int `json:"count"`
-
-	// Value Facet value
-	Value string `json:"value"`
-}
-
-// SearchFacetResponseDto defines model for SearchFacetResponseDto.
-type SearchFacetResponseDto struct {
-	Counts []SearchFacetCountResponseDto `json:"counts"`
-
-	// FieldName Facet field name
-	FieldName string `json:"fieldName"`
 }
 
 // SearchFilter defines model for SearchFilter.
@@ -6083,7 +6188,6 @@ type SearchOrderField string
 
 // SearchResponseDto defines model for SearchResponseDto.
 type SearchResponseDto struct {
-	Albums SearchAlbumResponseDto `json:"albums"`
 	Assets SearchAssetResponseDto `json:"assets"`
 }
 
@@ -6221,9 +6325,6 @@ type ServerConfigDto struct {
 
 // ServerFeaturesDto defines model for ServerFeaturesDto.
 type ServerFeaturesDto struct {
-	// Backups Whether the backups feature is enabled
-	Backups bool `json:"backups"`
-
 	// ConfigFile Whether config file is available
 	ConfigFile bool `json:"configFile"`
 
@@ -6389,10 +6490,10 @@ type SessionCreateResponseDto struct {
 	Current bool `json:"current"`
 
 	// DeviceOS Device OS
-	DeviceOS string `json:"deviceOS"`
+	DeviceOS *string `json:"deviceOS"`
 
 	// DeviceType Device type
-	DeviceType string `json:"deviceType"`
+	DeviceType *string `json:"deviceType"`
 
 	// ExpiresAt Expiration date
 	ExpiresAt *string `json:"expiresAt,omitempty"`
@@ -6422,10 +6523,10 @@ type SessionResponseDto struct {
 	Current bool `json:"current"`
 
 	// DeviceOS Device OS
-	DeviceOS string `json:"deviceOS"`
+	DeviceOS *string `json:"deviceOS"`
 
 	// DeviceType Device type
-	DeviceType string `json:"deviceType"`
+	DeviceType *string `json:"deviceType"`
 
 	// ExpiresAt Expiration date
 	ExpiresAt *string `json:"expiresAt,omitempty"`
@@ -6605,7 +6706,7 @@ type SignUpDto struct {
 	Email openapi_types.Email `json:"email"`
 
 	// Name User name
-	Name string `json:"name"`
+	Name *string `json:"name"`
 
 	// Password User password
 	Password string `json:"password"`
@@ -6631,8 +6732,11 @@ type SmartSearchDto struct {
 
 	// CreatedBefore Filter by creation date (before)
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	CreatedBefore *time.Time    `json:"createdBefore,omitempty"`
-	Filter        *SearchFilter `json:"filter,omitempty"`
+	CreatedBefore *time.Time `json:"createdBefore,omitempty"`
+
+	// Cursor Cursor for the next page of results
+	Cursor *string       `json:"cursor,omitempty"`
+	Filter *SearchFilter `json:"filter,omitempty"`
 
 	// IsEncoded Filter by encoded status
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
@@ -7046,7 +7150,7 @@ type TagBulkAssetsDto struct {
 
 // TagBulkAssetsResponseDto defines model for TagBulkAssetsResponseDto.
 type TagBulkAssetsResponseDto struct {
-	// Count Number of assets tagged
+	// Count Number of assets tagged/untagged
 	Count int `json:"count"`
 }
 
@@ -7099,6 +7203,21 @@ type TagUpdateDto struct {
 type TagUpsertDto struct {
 	// Tags Tag names to upsert
 	Tags []string `json:"tags"`
+}
+
+// TagsForAssetsDto defines model for TagsForAssetsDto.
+type TagsForAssetsDto struct {
+	// AssetIds Asset IDs to retrieve tags for
+	AssetIds []openapi_types.UUID `json:"assetIds"`
+}
+
+// TagsForAssetsResponseDto defines model for TagsForAssetsResponseDto.
+type TagsForAssetsResponseDto struct {
+	// AssetIds Asset IDs associated with the tag
+	AssetIds *[]openapi_types.UUID `json:"assetIds,omitempty"`
+
+	// TagId Tag ID
+	TagId openapi_types.UUID `json:"tagId"`
 }
 
 // TagsResponse defines model for TagsResponse.
@@ -7238,6 +7357,9 @@ type UpdateAlbumDto struct {
 	// IsActivityEnabled Enable activity feed
 	IsActivityEnabled *bool `json:"isActivityEnabled,omitempty"`
 
+	// IsPinned Is album pinned
+	IsPinned *bool `json:"isPinned,omitempty"`
+
 	// Order Asset sort order
 	Order *AssetOrder `json:"order,omitempty"`
 }
@@ -7325,13 +7447,13 @@ type UserAdminCreateDto struct {
 	IsAdmin *bool `json:"isAdmin,omitempty"`
 
 	// Name User name
-	Name string `json:"name"`
+	Name *string `json:"name"`
 
 	// Notify Send notification email
 	Notify *bool `json:"notify,omitempty"`
 
-	// Password User password
-	Password string `json:"password"`
+	// Password User password (required unless OAuth is enabled)
+	Password *string `json:"password,omitempty"`
 
 	// PinCode PIN code
 	PinCode *string `json:"pinCode,omitempty"`
@@ -7377,16 +7499,16 @@ type UserAdminResponseDto struct {
 	License *UserLicense `json:"license"`
 
 	// Name User name
-	Name string `json:"name"`
+	Name *string `json:"name"`
 
 	// OauthId OAuth ID
-	OauthId string `json:"oauthId"`
+	OauthId *string `json:"oauthId"`
 
 	// ProfileChangedAt Profile change date
 	ProfileChangedAt time.Time `json:"profileChangedAt"`
 
 	// ProfileImagePath Profile image path
-	ProfileImagePath string `json:"profileImagePath"`
+	ProfileImagePath *string `json:"profileImagePath"`
 
 	// QuotaSizeInBytes Storage quota in bytes
 	QuotaSizeInBytes *int `json:"quotaSizeInBytes"`
@@ -7438,6 +7560,12 @@ type UserAdminUpdateDto struct {
 
 // UserAvatarColor User avatar color
 type UserAvatarColor string
+
+// UserConfigAppriseDto defines model for UserConfigAppriseDto.
+type UserConfigAppriseDto struct {
+	// Enabled Whether Apprise notifications are enabled
+	Enabled bool `json:"enabled"`
+}
 
 // UserConfigClipDto defines model for UserConfigClipDto.
 type UserConfigClipDto struct {
@@ -7537,7 +7665,8 @@ type UserConfigMapDto struct {
 
 // UserConfigNotificationsDto defines model for UserConfigNotificationsDto.
 type UserConfigNotificationsDto struct {
-	Smtp UserConfigSmtpDto `json:"smtp"`
+	Apprise UserConfigAppriseDto `json:"apprise"`
+	Smtp    UserConfigSmtpDto    `json:"smtp"`
 }
 
 // UserConfigOAuthDto defines model for UserConfigOAuthDto.
@@ -7626,36 +7755,38 @@ type UserLicense struct {
 
 // UserPreferencesResponseDto defines model for UserPreferencesResponseDto.
 type UserPreferencesResponseDto struct {
-	Albums             AlbumsResponse             `json:"albums"`
-	Cast               CastResponse               `json:"cast"`
-	Download           DownloadResponse           `json:"download"`
-	EmailNotifications EmailNotificationsResponse `json:"emailNotifications"`
-	Folders            FoldersResponse            `json:"folders"`
-	Memories           MemoriesResponse           `json:"memories"`
-	People             PeopleResponse             `json:"people"`
-	Purchase           PurchaseResponse           `json:"purchase"`
-	Ratings            RatingsResponse            `json:"ratings"`
-	RecentlyAdded      RecentlyAddedResponse      `json:"recentlyAdded"`
-	SharedLinks        SharedLinksResponse        `json:"sharedLinks"`
-	Tags               TagsResponse               `json:"tags"`
+	Albums               AlbumsResponse               `json:"albums"`
+	AppriseNotifications AppriseNotificationsResponse `json:"appriseNotifications"`
+	Cast                 CastResponse                 `json:"cast"`
+	Download             DownloadResponse             `json:"download"`
+	EmailNotifications   EmailNotificationsResponse   `json:"emailNotifications"`
+	Folders              FoldersResponse              `json:"folders"`
+	Memories             MemoriesResponse             `json:"memories"`
+	People               PeopleResponse               `json:"people"`
+	Purchase             PurchaseResponse             `json:"purchase"`
+	Ratings              RatingsResponse              `json:"ratings"`
+	RecentlyAdded        RecentlyAddedResponse        `json:"recentlyAdded"`
+	SharedLinks          SharedLinksResponse          `json:"sharedLinks"`
+	Tags                 TagsResponse                 `json:"tags"`
 }
 
 // UserPreferencesUpdateDto defines model for UserPreferencesUpdateDto.
 type UserPreferencesUpdateDto struct {
 	// Albums Album preferences
-	Albums             *AlbumsUpdate             `json:"albums,omitempty"`
-	Avatar             *AvatarUpdate             `json:"avatar,omitempty"`
-	Cast               *CastUpdate               `json:"cast,omitempty"`
-	Download           *DownloadUpdate           `json:"download,omitempty"`
-	EmailNotifications *EmailNotificationsUpdate `json:"emailNotifications,omitempty"`
-	Folders            *FoldersUpdate            `json:"folders,omitempty"`
-	Memories           *MemoriesUpdate           `json:"memories,omitempty"`
-	People             *PeopleUpdate             `json:"people,omitempty"`
-	Purchase           *PurchaseUpdate           `json:"purchase,omitempty"`
-	Ratings            *RatingsUpdate            `json:"ratings,omitempty"`
-	RecentlyAdded      *RecentlyAddedUpdate      `json:"recentlyAdded,omitempty"`
-	SharedLinks        *SharedLinksUpdate        `json:"sharedLinks,omitempty"`
-	Tags               *TagsUpdate               `json:"tags,omitempty"`
+	Albums               *AlbumsUpdate               `json:"albums,omitempty"`
+	AppriseNotifications *AppriseNotificationsUpdate `json:"appriseNotifications,omitempty"`
+	Avatar               *AvatarUpdate               `json:"avatar,omitempty"`
+	Cast                 *CastUpdate                 `json:"cast,omitempty"`
+	Download             *DownloadUpdate             `json:"download,omitempty"`
+	EmailNotifications   *EmailNotificationsUpdate   `json:"emailNotifications,omitempty"`
+	Folders              *FoldersUpdate              `json:"folders,omitempty"`
+	Memories             *MemoriesUpdate             `json:"memories,omitempty"`
+	People               *PeopleUpdate               `json:"people,omitempty"`
+	Purchase             *PurchaseUpdate             `json:"purchase,omitempty"`
+	Ratings              *RatingsUpdate              `json:"ratings,omitempty"`
+	RecentlyAdded        *RecentlyAddedUpdate        `json:"recentlyAdded,omitempty"`
+	SharedLinks          *SharedLinksUpdate          `json:"sharedLinks,omitempty"`
+	Tags                 *TagsUpdate                 `json:"tags,omitempty"`
 }
 
 // UserResponseDto defines model for UserResponseDto.
@@ -7670,13 +7801,13 @@ type UserResponseDto struct {
 	Id openapi_types.UUID `json:"id"`
 
 	// Name User name
-	Name string `json:"name"`
+	Name *string `json:"name"`
 
 	// ProfileChangedAt Profile change date
 	ProfileChangedAt time.Time `json:"profileChangedAt"`
 
 	// ProfileImagePath Profile image path
-	ProfileImagePath string `json:"profileImagePath"`
+	ProfileImagePath *string `json:"profileImagePath"`
 }
 
 // UserStatus User status
@@ -8489,6 +8620,9 @@ type GetTimeBucketParams struct {
 	// Bbox Bounding box coordinates as west,south,east,north (WGS84)
 	Bbox *string `form:"bbox,omitempty" json:"bbox,omitempty"`
 
+	// HasCoordinates Filter by GPS coordinates (true for assets with coordinates only, false for assets without)
+	HasCoordinates *bool `form:"hasCoordinates,omitempty" json:"hasCoordinates,omitempty"`
+
 	// IsFavorite Filter by favorite status (true for favorites only, false for non-favorites only)
 	IsFavorite *bool `form:"isFavorite,omitempty" json:"isFavorite,omitempty"`
 
@@ -8535,6 +8669,9 @@ type GetTimeBucketsParams struct {
 
 	// Bbox Bounding box coordinates as west,south,east,north (WGS84)
 	Bbox *string `form:"bbox,omitempty" json:"bbox,omitempty"`
+
+	// HasCoordinates Filter by GPS coordinates (true for assets with coordinates only, false for assets without)
+	HasCoordinates *bool `form:"hasCoordinates,omitempty" json:"hasCoordinates,omitempty"`
 
 	// IsFavorite Filter by favorite status (true for favorites only, false for non-favorites only)
 	IsFavorite *bool `form:"isFavorite,omitempty" json:"isFavorite,omitempty"`
@@ -8652,6 +8789,9 @@ type GetNotificationTemplateAdminJSONRequestBody = TemplateDto
 // PreviewNotificationTemplateAdminJSONRequestBody defines body for PreviewNotificationTemplateAdmin for application/json ContentType.
 type PreviewNotificationTemplateAdminJSONRequestBody = TemplateDto
 
+// SendTestAppriseAdminJSONRequestBody defines body for SendTestAppriseAdmin for application/json ContentType.
+type SendTestAppriseAdminJSONRequestBody = AdminConfigAppriseDto
+
 // SendTestEmailAdminJSONRequestBody defines body for SendTestEmailAdmin for application/json ContentType.
 type SendTestEmailAdminJSONRequestBody = AdminConfigSmtpDto
 
@@ -8697,11 +8837,11 @@ type UpdateApiKeyJSONRequestBody = ApiKeyUpdateDto
 // DeleteAssetsJSONRequestBody defines body for DeleteAssets for application/json ContentType.
 type DeleteAssetsJSONRequestBody = AssetBulkDeleteDto
 
-// UploadAssetMultipartRequestBody defines body for UploadAsset for multipart/form-data ContentType.
-type UploadAssetMultipartRequestBody = AssetMediaCreateDto
-
 // UpdateAssetsJSONRequestBody defines body for UpdateAssets for application/json ContentType.
 type UpdateAssetsJSONRequestBody = AssetBulkUpdateDto
+
+// UploadAssetMultipartRequestBody defines body for UploadAsset for multipart/form-data ContentType.
+type UploadAssetMultipartRequestBody = AssetMediaCreateDto
 
 // CheckBulkUploadJSONRequestBody defines body for CheckBulkUpload for application/json ContentType.
 type CheckBulkUploadJSONRequestBody = AssetBulkUploadCheckDto
@@ -8732,6 +8872,12 @@ type SignUpAdminJSONRequestBody = SignUpDto
 
 // ChangePasswordJSONRequestBody defines body for ChangePassword for application/json ContentType.
 type ChangePasswordJSONRequestBody = ChangePasswordDto
+
+// CreateAuthCodeJSONRequestBody defines body for CreateAuthCode for application/json ContentType.
+type CreateAuthCodeJSONRequestBody = AuthCodeCreateDto
+
+// ExchangeAuthCodeJSONRequestBody defines body for ExchangeAuthCode for application/json ContentType.
+type ExchangeAuthCodeJSONRequestBody = AuthCodeExchangeDto
 
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = LoginCredentialDto
@@ -8943,8 +9089,14 @@ type CreateTagJSONRequestBody = TagCreateDto
 // UpsertTagsJSONRequestBody defines body for UpsertTags for application/json ContentType.
 type UpsertTagsJSONRequestBody = TagUpsertDto
 
+// BulkUntagAssetsJSONRequestBody defines body for BulkUntagAssets for application/json ContentType.
+type BulkUntagAssetsJSONRequestBody = TagBulkAssetsDto
+
 // BulkTagAssetsJSONRequestBody defines body for BulkTagAssets for application/json ContentType.
 type BulkTagAssetsJSONRequestBody = TagBulkAssetsDto
+
+// QueryTagsForAssetsJSONRequestBody defines body for QueryTagsForAssets for application/json ContentType.
+type QueryTagsForAssetsJSONRequestBody = TagsForAssetsDto
 
 // UpdateTagJSONRequestBody defines body for UpdateTag for application/json ContentType.
 type UpdateTagJSONRequestBody = TagUpdateDto
@@ -9454,6 +9606,13 @@ type ClientInterface interface {
 	// Corresponds with GET /admin/config/defaults (the `GetAdminConfigDefaults` operationId).
 	GetAdminConfigDefaults(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetAdminConfigFields Get the admin configuration fields
+	//
+	// Retrieve, for every configuration property, the effective value, every source that sets it (default, database, config file, or environment variable), and whether it can be changed.
+	//
+	// Corresponds with GET /admin/config/fields (the `GetAdminConfigFields` operationId).
+	GetAdminConfigFields(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetAdminStorageTemplateOptions Get storage template options
 	//
 	// Retrieve the storage template variables and the preset templates, each with an example path.
@@ -9670,6 +9829,24 @@ type ClientInterface interface {
 	// Corresponds with POST /admin/notifications/templates/{name}/preview (the `PreviewNotificationTemplateAdmin` operationId).
 	PreviewNotificationTemplateAdmin(ctx context.Context, name EmailTemplate, body PreviewNotificationTemplateAdminJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// SendTestAppriseAdminWithBody Test Apprise connection
+	//
+	// Check that the Apprise API server can be reached with the provided login, without sending anything.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /admin/notifications/test-apprise (the `SendTestAppriseAdmin` operationId).
+	SendTestAppriseAdminWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SendTestAppriseAdmin Test Apprise connection
+	//
+	// Check that the Apprise API server can be reached with the provided login, without sending anything.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /admin/notifications/test-apprise (the `SendTestAppriseAdmin` operationId).
+	SendTestAppriseAdmin(ctx context.Context, body SendTestAppriseAdminJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SendTestEmailAdminWithBody Send test email
 	//
 	// Send a test email using the provided SMTP configuration.
@@ -9744,7 +9921,7 @@ type ClientInterface interface {
 	//
 	// Takes any type of body and a specified content type.
 	//
-	// Corresponds with PUT /admin/users/{id} (the `UpdateUserAdmin` operationId).
+	// Corresponds with PATCH /admin/users/{id} (the `UpdateUserAdmin` operationId).
 	UpdateUserAdminWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateUserAdmin Update a user
@@ -9753,7 +9930,7 @@ type ClientInterface interface {
 	//
 	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with PUT /admin/users/{id} (the `UpdateUserAdmin` operationId).
+	// Corresponds with PATCH /admin/users/{id} (the `UpdateUserAdmin` operationId).
 	UpdateUserAdmin(ctx context.Context, id openapi_types.UUID, body UpdateUserAdminJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetUserCalendarHeatmapAdmin Retrieve calendar heatmap activity
@@ -9776,7 +9953,7 @@ type ClientInterface interface {
 	//
 	// Takes any type of body and a specified content type.
 	//
-	// Corresponds with PUT /admin/users/{id}/preferences (the `UpdateUserPreferencesAdmin` operationId).
+	// Corresponds with PATCH /admin/users/{id}/preferences (the `UpdateUserPreferencesAdmin` operationId).
 	UpdateUserPreferencesAdminWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateUserPreferencesAdmin Update user preferences
@@ -9785,7 +9962,7 @@ type ClientInterface interface {
 	//
 	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with PUT /admin/users/{id}/preferences (the `UpdateUserPreferencesAdmin` operationId).
+	// Corresponds with PATCH /admin/users/{id}/preferences (the `UpdateUserPreferencesAdmin` operationId).
 	UpdateUserPreferencesAdmin(ctx context.Context, id openapi_types.UUID, body UpdateUserPreferencesAdminJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RestoreUserAdmin Restore a deleted user
@@ -9939,7 +10116,7 @@ type ClientInterface interface {
 	// Remove a user from an album. Use an ID of "me" to leave a shared album.
 	//
 	// Corresponds with DELETE /albums/{id}/user/{userId} (the `RemoveUserFromAlbum` operationId).
-	RemoveUserFromAlbum(ctx context.Context, id openapi_types.UUID, userId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+	RemoveUserFromAlbum(ctx context.Context, id openapi_types.UUID, userId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateAlbumUserWithBody Update user role
 	//
@@ -9948,7 +10125,7 @@ type ClientInterface interface {
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with PUT /albums/{id}/user/{userId} (the `UpdateAlbumUser` operationId).
-	UpdateAlbumUserWithBody(ctx context.Context, id openapi_types.UUID, userId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	UpdateAlbumUserWithBody(ctx context.Context, id openapi_types.UUID, userId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateAlbumUser Update user role
 	//
@@ -9957,7 +10134,7 @@ type ClientInterface interface {
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with PUT /albums/{id}/user/{userId} (the `UpdateAlbumUser` operationId).
-	UpdateAlbumUser(ctx context.Context, id openapi_types.UUID, userId string, body UpdateAlbumUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	UpdateAlbumUser(ctx context.Context, id openapi_types.UUID, userId openapi_types.UUID, body UpdateAlbumUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// AddUsersToAlbumWithBody Share album with users
 	//
@@ -10029,7 +10206,7 @@ type ClientInterface interface {
 	//
 	// Takes any type of body and a specified content type.
 	//
-	// Corresponds with PUT /api-keys/{id} (the `UpdateApiKey` operationId).
+	// Corresponds with PATCH /api-keys/{id} (the `UpdateApiKey` operationId).
 	UpdateApiKeyWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateApiKey Update an API key
@@ -10038,7 +10215,7 @@ type ClientInterface interface {
 	//
 	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with PUT /api-keys/{id} (the `UpdateApiKey` operationId).
+	// Corresponds with PATCH /api-keys/{id} (the `UpdateApiKey` operationId).
 	UpdateApiKey(ctx context.Context, id openapi_types.UUID, body UpdateApiKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RotateApiKey Rotate an API key
@@ -10094,22 +10271,13 @@ type ClientInterface interface {
 	// Corresponds with DELETE /assets (the `DeleteAssets` operationId).
 	DeleteAssets(ctx context.Context, body DeleteAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// UploadAssetWithBody Upload asset
-	//
-	// Uploads a new asset to the server.
-	//
-	// Takes any type of body and a specified content type.
-	//
-	// Corresponds with POST /assets (the `UploadAsset` operationId).
-	UploadAssetWithBody(ctx context.Context, params *UploadAssetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
 	// UpdateAssetsWithBody Update assets
 	//
 	// Updates multiple assets at the same time.
 	//
 	// Takes any type of body and a specified content type.
 	//
-	// Corresponds with PUT /assets (the `UpdateAssets` operationId).
+	// Corresponds with PATCH /assets (the `UpdateAssets` operationId).
 	UpdateAssetsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateAssets Update assets
@@ -10118,8 +10286,17 @@ type ClientInterface interface {
 	//
 	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with PUT /assets (the `UpdateAssets` operationId).
+	// Corresponds with PATCH /assets (the `UpdateAssets` operationId).
 	UpdateAssets(ctx context.Context, body UpdateAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UploadAssetWithBody Upload asset
+	//
+	// Uploads a new asset to the server.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /assets (the `UploadAsset` operationId).
+	UploadAssetWithBody(ctx context.Context, params *UploadAssetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CheckBulkUploadWithBody Check bulk upload
 	//
@@ -10231,7 +10408,7 @@ type ClientInterface interface {
 	//
 	// Takes any type of body and a specified content type.
 	//
-	// Corresponds with PUT /assets/{id} (the `UpdateAsset` operationId).
+	// Corresponds with PATCH /assets/{id} (the `UpdateAsset` operationId).
 	UpdateAssetWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateAsset Update an asset
@@ -10240,7 +10417,7 @@ type ClientInterface interface {
 	//
 	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with PUT /assets/{id} (the `UpdateAsset` operationId).
+	// Corresponds with PATCH /assets/{id} (the `UpdateAsset` operationId).
 	UpdateAsset(ctx context.Context, id openapi_types.UUID, body UpdateAssetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RemoveAssetEdits Remove edits from an existing asset
@@ -10405,6 +10582,42 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /auth/change-password (the `ChangePassword` operationId).
 	ChangePassword(ctx context.Context, body ChangePasswordJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateAuthCodeWithBody Create app login code
+	//
+	// Create a one-time code that the mobile app exchanges for a session.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /auth/code (the `CreateAuthCode` operationId).
+	CreateAuthCodeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateAuthCode Create app login code
+	//
+	// Create a one-time code that the mobile app exchanges for a session.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /auth/code (the `CreateAuthCode` operationId).
+	CreateAuthCode(ctx context.Context, body CreateAuthCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExchangeAuthCodeWithBody Exchange app login code
+	//
+	// Exchange a one-time code and its code verifier for a session.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /auth/exchange (the `ExchangeAuthCode` operationId).
+	ExchangeAuthCodeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExchangeAuthCode Exchange app login code
+	//
+	// Exchange a one-time code and its code verifier for a session.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /auth/exchange (the `ExchangeAuthCode` operationId).
+	ExchangeAuthCode(ctx context.Context, body ExchangeAuthCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// LoginWithBody Login
 	//
@@ -10846,7 +11059,7 @@ type ClientInterface interface {
 	//
 	// Takes any type of body and a specified content type.
 	//
-	// Corresponds with PUT /libraries/{id} (the `UpdateLibrary` operationId).
+	// Corresponds with PATCH /libraries/{id} (the `UpdateLibrary` operationId).
 	UpdateLibraryWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateLibrary Update a library
@@ -10855,7 +11068,7 @@ type ClientInterface interface {
 	//
 	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with PUT /libraries/{id} (the `UpdateLibrary` operationId).
+	// Corresponds with PATCH /libraries/{id} (the `UpdateLibrary` operationId).
 	UpdateLibrary(ctx context.Context, id openapi_types.UUID, body UpdateLibraryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ScanLibrary Scan a library
@@ -10956,7 +11169,7 @@ type ClientInterface interface {
 	//
 	// Takes any type of body and a specified content type.
 	//
-	// Corresponds with PUT /memories/{id} (the `UpdateMemory` operationId).
+	// Corresponds with PATCH /memories/{id} (the `UpdateMemory` operationId).
 	UpdateMemoryWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateMemory Update a memory
@@ -10965,7 +11178,7 @@ type ClientInterface interface {
 	//
 	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with PUT /memories/{id} (the `UpdateMemory` operationId).
+	// Corresponds with PATCH /memories/{id} (the `UpdateMemory` operationId).
 	UpdateMemory(ctx context.Context, id openapi_types.UUID, body UpdateMemoryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RemoveMemoryAssetsWithBody Remove assets from a memory
@@ -11046,6 +11259,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /notifications (the `UpdateNotifications` operationId).
 	UpdateNotifications(ctx context.Context, body UpdateNotificationsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetAppriseTags Retrieve Apprise tags
+	//
+	// Retrieve the tags in the Apprise configuration set by the administrator.
+	//
+	// Corresponds with GET /notifications/apprise/tags (the `GetAppriseTags` operationId).
+	GetAppriseTags(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteNotification Delete a notification
 	//
@@ -11196,15 +11416,6 @@ type ClientInterface interface {
 	//
 	// Corresponds with DELETE /partners/{id} (the `RemovePartner` operationId).
 	RemovePartner(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// CreatePartnerDeprecated Create a partner
-	//
-	// Create a new partner to share assets with.
-	//
-	// Corresponds with POST /partners/{id} (the `CreatePartnerDeprecated` operationId).
-	//
-	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	CreatePartnerDeprecated(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdatePartnerWithBody Update a partner
 	//
@@ -11466,7 +11677,7 @@ type ClientInterface interface {
 	//
 	// Takes any type of body and a specified content type.
 	//
-	// Corresponds with PUT /people/{id} (the `UpdatePerson` operationId).
+	// Corresponds with PATCH /people/{id} (the `UpdatePerson` operationId).
 	UpdatePersonWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdatePerson Update person
@@ -11475,7 +11686,7 @@ type ClientInterface interface {
 	//
 	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with PUT /people/{id} (the `UpdatePerson` operationId).
+	// Corresponds with PATCH /people/{id} (the `UpdatePerson` operationId).
 	UpdatePerson(ctx context.Context, id openapi_types.UUID, body UpdatePersonJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// MergePersonLegacyWithBody Merge people
@@ -11905,7 +12116,7 @@ type ClientInterface interface {
 	//
 	// Takes any type of body and a specified content type.
 	//
-	// Corresponds with PUT /sessions/{id} (the `UpdateSession` operationId).
+	// Corresponds with PATCH /sessions/{id} (the `UpdateSession` operationId).
 	UpdateSessionWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateSession Update a session
@@ -11914,7 +12125,7 @@ type ClientInterface interface {
 	//
 	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with PUT /sessions/{id} (the `UpdateSession` operationId).
+	// Corresponds with PATCH /sessions/{id} (the `UpdateSession` operationId).
 	UpdateSession(ctx context.Context, id openapi_types.UUID, body UpdateSessionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// LockSession Lock a session
@@ -12105,7 +12316,7 @@ type ClientInterface interface {
 	//
 	// Takes any type of body and a specified content type.
 	//
-	// Corresponds with PUT /stacks/{id} (the `UpdateStack` operationId).
+	// Corresponds with PATCH /stacks/{id} (the `UpdateStack` operationId).
 	UpdateStackWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateStack Update a stack
@@ -12114,7 +12325,7 @@ type ClientInterface interface {
 	//
 	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with PUT /stacks/{id} (the `UpdateStack` operationId).
+	// Corresponds with PATCH /stacks/{id} (the `UpdateStack` operationId).
 	UpdateStack(ctx context.Context, id openapi_types.UUID, body UpdateStackJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RemoveAssetFromStack Remove an asset from a stack
@@ -12316,6 +12527,24 @@ type ClientInterface interface {
 	// Corresponds with PUT /tags (the `UpsertTags` operationId).
 	UpsertTags(ctx context.Context, body UpsertTagsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// BulkUntagAssetsWithBody Untag assets
+	//
+	// Remove multiple tags from multiple assets in a single request.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with DELETE /tags/assets (the `BulkUntagAssets` operationId).
+	BulkUntagAssetsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// BulkUntagAssets Untag assets
+	//
+	// Remove multiple tags from multiple assets in a single request.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with DELETE /tags/assets (the `BulkUntagAssets` operationId).
+	BulkUntagAssets(ctx context.Context, body BulkUntagAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// BulkTagAssetsWithBody Tag assets
 	//
 	// Add multiple tags to multiple assets in a single request.
@@ -12333,6 +12562,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /tags/assets (the `BulkTagAssets` operationId).
 	BulkTagAssets(ctx context.Context, body BulkTagAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// QueryTagsForAssetsWithBody Retrieve tags for assets
+	//
+	// Retrieve all tags associated with the specified assets.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /tags/assets/search (the `QueryTagsForAssets` operationId).
+	QueryTagsForAssetsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// QueryTagsForAssets Retrieve tags for assets
+	//
+	// Retrieve all tags associated with the specified assets.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /tags/assets/search (the `QueryTagsForAssets` operationId).
+	QueryTagsForAssets(ctx context.Context, body QueryTagsForAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteTag Delete a tag
 	//
@@ -12354,7 +12601,7 @@ type ClientInterface interface {
 	//
 	// Takes any type of body and a specified content type.
 	//
-	// Corresponds with PUT /tags/{id} (the `UpdateTag` operationId).
+	// Corresponds with PATCH /tags/{id} (the `UpdateTag` operationId).
 	UpdateTagWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateTag Update a tag
@@ -12363,7 +12610,7 @@ type ClientInterface interface {
 	//
 	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with PUT /tags/{id} (the `UpdateTag` operationId).
+	// Corresponds with PATCH /tags/{id} (the `UpdateTag` operationId).
 	UpdateTag(ctx context.Context, id openapi_types.UUID, body UpdateTagJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UntagAssetsWithBody Untag assets
@@ -12468,7 +12715,7 @@ type ClientInterface interface {
 	//
 	// Takes any type of body and a specified content type.
 	//
-	// Corresponds with PUT /users/me (the `UpdateMyUser` operationId).
+	// Corresponds with PATCH /users/me (the `UpdateMyUser` operationId).
 	UpdateMyUserWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateMyUser Update current user
@@ -12477,7 +12724,7 @@ type ClientInterface interface {
 	//
 	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with PUT /users/me (the `UpdateMyUser` operationId).
+	// Corresponds with PATCH /users/me (the `UpdateMyUser` operationId).
 	UpdateMyUser(ctx context.Context, body UpdateMyUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetMyCalendarHeatmap Retrieve calendar heatmap activity
@@ -12564,7 +12811,7 @@ type ClientInterface interface {
 	//
 	// Takes any type of body and a specified content type.
 	//
-	// Corresponds with PUT /users/me/preferences (the `UpdateMyPreferences` operationId).
+	// Corresponds with PATCH /users/me/preferences (the `UpdateMyPreferences` operationId).
 	UpdateMyPreferencesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateMyPreferences Update my preferences
@@ -12573,7 +12820,7 @@ type ClientInterface interface {
 	//
 	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with PUT /users/me/preferences (the `UpdateMyPreferences` operationId).
+	// Corresponds with PATCH /users/me/preferences (the `UpdateMyPreferences` operationId).
 	UpdateMyPreferences(ctx context.Context, body UpdateMyPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteProfileImage Delete user profile image
@@ -12672,7 +12919,7 @@ type ClientInterface interface {
 	//
 	// Takes any type of body and a specified content type.
 	//
-	// Corresponds with PUT /workflows/{id} (the `UpdateWorkflow` operationId).
+	// Corresponds with PATCH /workflows/{id} (the `UpdateWorkflow` operationId).
 	UpdateWorkflowWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateWorkflow Update a workflow
@@ -12681,7 +12928,7 @@ type ClientInterface interface {
 	//
 	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with PUT /workflows/{id} (the `UpdateWorkflow` operationId).
+	// Corresponds with PATCH /workflows/{id} (the `UpdateWorkflow` operationId).
 	UpdateWorkflow(ctx context.Context, id openapi_types.UUID, body UpdateWorkflowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetWorkflowLogs Retrieve workflow logs
@@ -12867,6 +13114,23 @@ func (c *Client) UpdateAdminConfig(ctx context.Context, body UpdateAdminConfigJS
 // Corresponds with GET /admin/config/defaults (the `GetAdminConfigDefaults` operationId).
 func (c *Client) GetAdminConfigDefaults(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetAdminConfigDefaultsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetAdminConfigFields Get the admin configuration fields
+//
+// Retrieve, for every configuration property, the effective value, every source that sets it (default, database, config file, or environment variable), and whether it can be changed.
+//
+// Corresponds with GET /admin/config/fields (the `GetAdminConfigFields` operationId).
+func (c *Client) GetAdminConfigFields(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAdminConfigFieldsRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -13351,6 +13615,44 @@ func (c *Client) PreviewNotificationTemplateAdmin(ctx context.Context, name Emai
 	return c.Client.Do(req)
 }
 
+// SendTestAppriseAdminWithBody Test Apprise connection
+//
+// Check that the Apprise API server can be reached with the provided login, without sending anything.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /admin/notifications/test-apprise (the `SendTestAppriseAdmin` operationId).
+func (c *Client) SendTestAppriseAdminWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSendTestAppriseAdminRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SendTestAppriseAdmin Test Apprise connection
+//
+// Check that the Apprise API server can be reached with the provided login, without sending anything.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /admin/notifications/test-apprise (the `SendTestAppriseAdmin` operationId).
+func (c *Client) SendTestAppriseAdmin(ctx context.Context, body SendTestAppriseAdminJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSendTestAppriseAdminRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // SendTestEmailAdminWithBody Send test email
 //
 // Send a test email using the provided SMTP configuration.
@@ -13505,7 +13807,7 @@ func (c *Client) GetUserAdmin(ctx context.Context, id openapi_types.UUID, reqEdi
 //
 // Takes any type of body and a specified content type.
 //
-// Corresponds with PUT /admin/users/{id} (the `UpdateUserAdmin` operationId).
+// Corresponds with PATCH /admin/users/{id} (the `UpdateUserAdmin` operationId).
 func (c *Client) UpdateUserAdminWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateUserAdminRequestWithBody(c.Server, id, contentType, body)
 	if err != nil {
@@ -13524,7 +13826,7 @@ func (c *Client) UpdateUserAdminWithBody(ctx context.Context, id openapi_types.U
 //
 // Takes a body of the `application/json` content type.
 //
-// Corresponds with PUT /admin/users/{id} (the `UpdateUserAdmin` operationId).
+// Corresponds with PATCH /admin/users/{id} (the `UpdateUserAdmin` operationId).
 func (c *Client) UpdateUserAdmin(ctx context.Context, id openapi_types.UUID, body UpdateUserAdminJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateUserAdminRequest(c.Server, id, body)
 	if err != nil {
@@ -13577,7 +13879,7 @@ func (c *Client) GetUserPreferencesAdmin(ctx context.Context, id openapi_types.U
 //
 // Takes any type of body and a specified content type.
 //
-// Corresponds with PUT /admin/users/{id}/preferences (the `UpdateUserPreferencesAdmin` operationId).
+// Corresponds with PATCH /admin/users/{id}/preferences (the `UpdateUserPreferencesAdmin` operationId).
 func (c *Client) UpdateUserPreferencesAdminWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateUserPreferencesAdminRequestWithBody(c.Server, id, contentType, body)
 	if err != nil {
@@ -13596,7 +13898,7 @@ func (c *Client) UpdateUserPreferencesAdminWithBody(ctx context.Context, id open
 //
 // Takes a body of the `application/json` content type.
 //
-// Corresponds with PUT /admin/users/{id}/preferences (the `UpdateUserPreferencesAdmin` operationId).
+// Corresponds with PATCH /admin/users/{id}/preferences (the `UpdateUserPreferencesAdmin` operationId).
 func (c *Client) UpdateUserPreferencesAdmin(ctx context.Context, id openapi_types.UUID, body UpdateUserPreferencesAdminJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateUserPreferencesAdminRequest(c.Server, id, body)
 	if err != nil {
@@ -13940,7 +14242,7 @@ func (c *Client) GetAlbumMapMarkers(ctx context.Context, id openapi_types.UUID, 
 // Remove a user from an album. Use an ID of "me" to leave a shared album.
 //
 // Corresponds with DELETE /albums/{id}/user/{userId} (the `RemoveUserFromAlbum` operationId).
-func (c *Client) RemoveUserFromAlbum(ctx context.Context, id openapi_types.UUID, userId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) RemoveUserFromAlbum(ctx context.Context, id openapi_types.UUID, userId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRemoveUserFromAlbumRequest(c.Server, id, userId)
 	if err != nil {
 		return nil, err
@@ -13959,7 +14261,7 @@ func (c *Client) RemoveUserFromAlbum(ctx context.Context, id openapi_types.UUID,
 // Takes any type of body and a specified content type.
 //
 // Corresponds with PUT /albums/{id}/user/{userId} (the `UpdateAlbumUser` operationId).
-func (c *Client) UpdateAlbumUserWithBody(ctx context.Context, id openapi_types.UUID, userId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) UpdateAlbumUserWithBody(ctx context.Context, id openapi_types.UUID, userId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateAlbumUserRequestWithBody(c.Server, id, userId, contentType, body)
 	if err != nil {
 		return nil, err
@@ -13978,7 +14280,7 @@ func (c *Client) UpdateAlbumUserWithBody(ctx context.Context, id openapi_types.U
 // Takes a body of the `application/json` content type.
 //
 // Corresponds with PUT /albums/{id}/user/{userId} (the `UpdateAlbumUser` operationId).
-func (c *Client) UpdateAlbumUser(ctx context.Context, id openapi_types.UUID, userId string, body UpdateAlbumUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+func (c *Client) UpdateAlbumUser(ctx context.Context, id openapi_types.UUID, userId openapi_types.UUID, body UpdateAlbumUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateAlbumUserRequest(c.Server, id, userId, body)
 	if err != nil {
 		return nil, err
@@ -14140,7 +14442,7 @@ func (c *Client) GetApiKey(ctx context.Context, id openapi_types.UUID, reqEditor
 //
 // Takes any type of body and a specified content type.
 //
-// Corresponds with PUT /api-keys/{id} (the `UpdateApiKey` operationId).
+// Corresponds with PATCH /api-keys/{id} (the `UpdateApiKey` operationId).
 func (c *Client) UpdateApiKeyWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateApiKeyRequestWithBody(c.Server, id, contentType, body)
 	if err != nil {
@@ -14159,7 +14461,7 @@ func (c *Client) UpdateApiKeyWithBody(ctx context.Context, id openapi_types.UUID
 //
 // Takes a body of the `application/json` content type.
 //
-// Corresponds with PUT /api-keys/{id} (the `UpdateApiKey` operationId).
+// Corresponds with PATCH /api-keys/{id} (the `UpdateApiKey` operationId).
 func (c *Client) UpdateApiKey(ctx context.Context, id openapi_types.UUID, body UpdateApiKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateApiKeyRequest(c.Server, id, body)
 	if err != nil {
@@ -14295,32 +14597,13 @@ func (c *Client) DeleteAssets(ctx context.Context, body DeleteAssetsJSONRequestB
 	return c.Client.Do(req)
 }
 
-// UploadAssetWithBody Upload asset
-//
-// Uploads a new asset to the server.
-//
-// Takes any type of body and a specified content type.
-//
-// Corresponds with POST /assets (the `UploadAsset` operationId).
-func (c *Client) UploadAssetWithBody(ctx context.Context, params *UploadAssetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewUploadAssetRequestWithBody(c.Server, params, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
 // UpdateAssetsWithBody Update assets
 //
 // Updates multiple assets at the same time.
 //
 // Takes any type of body and a specified content type.
 //
-// Corresponds with PUT /assets (the `UpdateAssets` operationId).
+// Corresponds with PATCH /assets (the `UpdateAssets` operationId).
 func (c *Client) UpdateAssetsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateAssetsRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -14339,9 +14622,28 @@ func (c *Client) UpdateAssetsWithBody(ctx context.Context, contentType string, b
 //
 // Takes a body of the `application/json` content type.
 //
-// Corresponds with PUT /assets (the `UpdateAssets` operationId).
+// Corresponds with PATCH /assets (the `UpdateAssets` operationId).
 func (c *Client) UpdateAssets(ctx context.Context, body UpdateAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateAssetsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UploadAssetWithBody Upload asset
+//
+// Uploads a new asset to the server.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /assets (the `UploadAsset` operationId).
+func (c *Client) UploadAssetWithBody(ctx context.Context, params *UploadAssetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUploadAssetRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -14582,7 +14884,7 @@ func (c *Client) GetAssetInfo(ctx context.Context, id openapi_types.UUID, params
 //
 // Takes any type of body and a specified content type.
 //
-// Corresponds with PUT /assets/{id} (the `UpdateAsset` operationId).
+// Corresponds with PATCH /assets/{id} (the `UpdateAsset` operationId).
 func (c *Client) UpdateAssetWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateAssetRequestWithBody(c.Server, id, contentType, body)
 	if err != nil {
@@ -14601,7 +14903,7 @@ func (c *Client) UpdateAssetWithBody(ctx context.Context, id openapi_types.UUID,
 //
 // Takes a body of the `application/json` content type.
 //
-// Corresponds with PUT /assets/{id} (the `UpdateAsset` operationId).
+// Corresponds with PATCH /assets/{id} (the `UpdateAsset` operationId).
 func (c *Client) UpdateAsset(ctx context.Context, id openapi_types.UUID, body UpdateAssetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateAssetRequest(c.Server, id, body)
 	if err != nil {
@@ -14977,6 +15279,82 @@ func (c *Client) ChangePasswordWithBody(ctx context.Context, contentType string,
 // Corresponds with POST /auth/change-password (the `ChangePassword` operationId).
 func (c *Client) ChangePassword(ctx context.Context, body ChangePasswordJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewChangePasswordRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateAuthCodeWithBody Create app login code
+//
+// Create a one-time code that the mobile app exchanges for a session.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /auth/code (the `CreateAuthCode` operationId).
+func (c *Client) CreateAuthCodeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateAuthCodeRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateAuthCode Create app login code
+//
+// Create a one-time code that the mobile app exchanges for a session.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /auth/code (the `CreateAuthCode` operationId).
+func (c *Client) CreateAuthCode(ctx context.Context, body CreateAuthCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateAuthCodeRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExchangeAuthCodeWithBody Exchange app login code
+//
+// Exchange a one-time code and its code verifier for a session.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /auth/exchange (the `ExchangeAuthCode` operationId).
+func (c *Client) ExchangeAuthCodeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExchangeAuthCodeRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ExchangeAuthCode Exchange app login code
+//
+// Exchange a one-time code and its code verifier for a session.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /auth/exchange (the `ExchangeAuthCode` operationId).
+func (c *Client) ExchangeAuthCode(ctx context.Context, body ExchangeAuthCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExchangeAuthCodeRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -15944,7 +16322,7 @@ func (c *Client) GetLibrary(ctx context.Context, id openapi_types.UUID, reqEdito
 //
 // Takes any type of body and a specified content type.
 //
-// Corresponds with PUT /libraries/{id} (the `UpdateLibrary` operationId).
+// Corresponds with PATCH /libraries/{id} (the `UpdateLibrary` operationId).
 func (c *Client) UpdateLibraryWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateLibraryRequestWithBody(c.Server, id, contentType, body)
 	if err != nil {
@@ -15963,7 +16341,7 @@ func (c *Client) UpdateLibraryWithBody(ctx context.Context, id openapi_types.UUI
 //
 // Takes a body of the `application/json` content type.
 //
-// Corresponds with PUT /libraries/{id} (the `UpdateLibrary` operationId).
+// Corresponds with PATCH /libraries/{id} (the `UpdateLibrary` operationId).
 func (c *Client) UpdateLibrary(ctx context.Context, id openapi_types.UUID, body UpdateLibraryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateLibraryRequest(c.Server, id, body)
 	if err != nil {
@@ -16194,7 +16572,7 @@ func (c *Client) GetMemory(ctx context.Context, id openapi_types.UUID, reqEditor
 //
 // Takes any type of body and a specified content type.
 //
-// Corresponds with PUT /memories/{id} (the `UpdateMemory` operationId).
+// Corresponds with PATCH /memories/{id} (the `UpdateMemory` operationId).
 func (c *Client) UpdateMemoryWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateMemoryRequestWithBody(c.Server, id, contentType, body)
 	if err != nil {
@@ -16213,7 +16591,7 @@ func (c *Client) UpdateMemoryWithBody(ctx context.Context, id openapi_types.UUID
 //
 // Takes a body of the `application/json` content type.
 //
-// Corresponds with PUT /memories/{id} (the `UpdateMemory` operationId).
+// Corresponds with PATCH /memories/{id} (the `UpdateMemory` operationId).
 func (c *Client) UpdateMemory(ctx context.Context, id openapi_types.UUID, body UpdateMemoryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateMemoryRequest(c.Server, id, body)
 	if err != nil {
@@ -16385,6 +16763,23 @@ func (c *Client) UpdateNotificationsWithBody(ctx context.Context, contentType st
 // Corresponds with PUT /notifications (the `UpdateNotifications` operationId).
 func (c *Client) UpdateNotifications(ctx context.Context, body UpdateNotificationsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateNotificationsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetAppriseTags Retrieve Apprise tags
+//
+// Retrieve the tags in the Apprise configuration set by the administrator.
+//
+// Corresponds with GET /notifications/apprise/tags (the `GetAppriseTags` operationId).
+func (c *Client) GetAppriseTags(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAppriseTagsRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -16715,24 +17110,6 @@ func (c *Client) CreatePartner(ctx context.Context, body CreatePartnerJSONReques
 // Corresponds with DELETE /partners/{id} (the `RemovePartner` operationId).
 func (c *Client) RemovePartner(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRemovePartnerRequest(c.Server, id)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-// CreatePartnerDeprecated Create a partner
-//
-// Create a new partner to share assets with.
-//
-// Corresponds with POST /partners/{id} (the `CreatePartnerDeprecated` operationId).
-// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-func (c *Client) CreatePartnerDeprecated(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreatePartnerDeprecatedRequest(c.Server, id)
 	if err != nil {
 		return nil, err
 	}
@@ -17303,7 +17680,7 @@ func (c *Client) GetPerson(ctx context.Context, id openapi_types.UUID, reqEditor
 //
 // Takes any type of body and a specified content type.
 //
-// Corresponds with PUT /people/{id} (the `UpdatePerson` operationId).
+// Corresponds with PATCH /people/{id} (the `UpdatePerson` operationId).
 func (c *Client) UpdatePersonWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdatePersonRequestWithBody(c.Server, id, contentType, body)
 	if err != nil {
@@ -17322,7 +17699,7 @@ func (c *Client) UpdatePersonWithBody(ctx context.Context, id openapi_types.UUID
 //
 // Takes a body of the `application/json` content type.
 //
-// Corresponds with PUT /people/{id} (the `UpdatePerson` operationId).
+// Corresponds with PATCH /people/{id} (the `UpdatePerson` operationId).
 func (c *Client) UpdatePerson(ctx context.Context, id openapi_types.UUID, body UpdatePersonJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdatePersonRequest(c.Server, id, body)
 	if err != nil {
@@ -18287,7 +18664,7 @@ func (c *Client) DeleteSession(ctx context.Context, id openapi_types.UUID, reqEd
 //
 // Takes any type of body and a specified content type.
 //
-// Corresponds with PUT /sessions/{id} (the `UpdateSession` operationId).
+// Corresponds with PATCH /sessions/{id} (the `UpdateSession` operationId).
 func (c *Client) UpdateSessionWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateSessionRequestWithBody(c.Server, id, contentType, body)
 	if err != nil {
@@ -18306,7 +18683,7 @@ func (c *Client) UpdateSessionWithBody(ctx context.Context, id openapi_types.UUI
 //
 // Takes a body of the `application/json` content type.
 //
-// Corresponds with PUT /sessions/{id} (the `UpdateSession` operationId).
+// Corresponds with PATCH /sessions/{id} (the `UpdateSession` operationId).
 func (c *Client) UpdateSession(ctx context.Context, id openapi_types.UUID, body UpdateSessionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateSessionRequest(c.Server, id, body)
 	if err != nil {
@@ -18727,7 +19104,7 @@ func (c *Client) GetStack(ctx context.Context, id openapi_types.UUID, reqEditors
 //
 // Takes any type of body and a specified content type.
 //
-// Corresponds with PUT /stacks/{id} (the `UpdateStack` operationId).
+// Corresponds with PATCH /stacks/{id} (the `UpdateStack` operationId).
 func (c *Client) UpdateStackWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateStackRequestWithBody(c.Server, id, contentType, body)
 	if err != nil {
@@ -18746,7 +19123,7 @@ func (c *Client) UpdateStackWithBody(ctx context.Context, id openapi_types.UUID,
 //
 // Takes a body of the `application/json` content type.
 //
-// Corresponds with PUT /stacks/{id} (the `UpdateStack` operationId).
+// Corresponds with PATCH /stacks/{id} (the `UpdateStack` operationId).
 func (c *Client) UpdateStack(ctx context.Context, id openapi_types.UUID, body UpdateStackJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateStackRequest(c.Server, id, body)
 	if err != nil {
@@ -19183,6 +19560,44 @@ func (c *Client) UpsertTags(ctx context.Context, body UpsertTagsJSONRequestBody,
 	return c.Client.Do(req)
 }
 
+// BulkUntagAssetsWithBody Untag assets
+//
+// Remove multiple tags from multiple assets in a single request.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with DELETE /tags/assets (the `BulkUntagAssets` operationId).
+func (c *Client) BulkUntagAssetsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBulkUntagAssetsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// BulkUntagAssets Untag assets
+//
+// Remove multiple tags from multiple assets in a single request.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with DELETE /tags/assets (the `BulkUntagAssets` operationId).
+func (c *Client) BulkUntagAssets(ctx context.Context, body BulkUntagAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBulkUntagAssetsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // BulkTagAssetsWithBody Tag assets
 //
 // Add multiple tags to multiple assets in a single request.
@@ -19211,6 +19626,44 @@ func (c *Client) BulkTagAssetsWithBody(ctx context.Context, contentType string, 
 // Corresponds with PUT /tags/assets (the `BulkTagAssets` operationId).
 func (c *Client) BulkTagAssets(ctx context.Context, body BulkTagAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewBulkTagAssetsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// QueryTagsForAssetsWithBody Retrieve tags for assets
+//
+// Retrieve all tags associated with the specified assets.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /tags/assets/search (the `QueryTagsForAssets` operationId).
+func (c *Client) QueryTagsForAssetsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewQueryTagsForAssetsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// QueryTagsForAssets Retrieve tags for assets
+//
+// Retrieve all tags associated with the specified assets.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /tags/assets/search (the `QueryTagsForAssets` operationId).
+func (c *Client) QueryTagsForAssets(ctx context.Context, body QueryTagsForAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewQueryTagsForAssetsRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -19261,7 +19714,7 @@ func (c *Client) GetTagById(ctx context.Context, id openapi_types.UUID, reqEdito
 //
 // Takes any type of body and a specified content type.
 //
-// Corresponds with PUT /tags/{id} (the `UpdateTag` operationId).
+// Corresponds with PATCH /tags/{id} (the `UpdateTag` operationId).
 func (c *Client) UpdateTagWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateTagRequestWithBody(c.Server, id, contentType, body)
 	if err != nil {
@@ -19280,7 +19733,7 @@ func (c *Client) UpdateTagWithBody(ctx context.Context, id openapi_types.UUID, c
 //
 // Takes a body of the `application/json` content type.
 //
-// Corresponds with PUT /tags/{id} (the `UpdateTag` operationId).
+// Corresponds with PATCH /tags/{id} (the `UpdateTag` operationId).
 func (c *Client) UpdateTag(ctx context.Context, id openapi_types.UUID, body UpdateTagJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateTagRequest(c.Server, id, body)
 	if err != nil {
@@ -19515,7 +19968,7 @@ func (c *Client) GetMyUser(ctx context.Context, reqEditors ...RequestEditorFn) (
 //
 // Takes any type of body and a specified content type.
 //
-// Corresponds with PUT /users/me (the `UpdateMyUser` operationId).
+// Corresponds with PATCH /users/me (the `UpdateMyUser` operationId).
 func (c *Client) UpdateMyUserWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateMyUserRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -19534,7 +19987,7 @@ func (c *Client) UpdateMyUserWithBody(ctx context.Context, contentType string, b
 //
 // Takes a body of the `application/json` content type.
 //
-// Corresponds with PUT /users/me (the `UpdateMyUser` operationId).
+// Corresponds with PATCH /users/me (the `UpdateMyUser` operationId).
 func (c *Client) UpdateMyUser(ctx context.Context, body UpdateMyUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateMyUserRequest(c.Server, body)
 	if err != nil {
@@ -19731,7 +20184,7 @@ func (c *Client) GetMyPreferences(ctx context.Context, reqEditors ...RequestEdit
 //
 // Takes any type of body and a specified content type.
 //
-// Corresponds with PUT /users/me/preferences (the `UpdateMyPreferences` operationId).
+// Corresponds with PATCH /users/me/preferences (the `UpdateMyPreferences` operationId).
 func (c *Client) UpdateMyPreferencesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateMyPreferencesRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -19750,7 +20203,7 @@ func (c *Client) UpdateMyPreferencesWithBody(ctx context.Context, contentType st
 //
 // Takes a body of the `application/json` content type.
 //
-// Corresponds with PUT /users/me/preferences (the `UpdateMyPreferences` operationId).
+// Corresponds with PATCH /users/me/preferences (the `UpdateMyPreferences` operationId).
 func (c *Client) UpdateMyPreferences(ctx context.Context, body UpdateMyPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateMyPreferencesRequest(c.Server, body)
 	if err != nil {
@@ -19979,7 +20432,7 @@ func (c *Client) GetWorkflow(ctx context.Context, id openapi_types.UUID, reqEdit
 //
 // Takes any type of body and a specified content type.
 //
-// Corresponds with PUT /workflows/{id} (the `UpdateWorkflow` operationId).
+// Corresponds with PATCH /workflows/{id} (the `UpdateWorkflow` operationId).
 func (c *Client) UpdateWorkflowWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateWorkflowRequestWithBody(c.Server, id, contentType, body)
 	if err != nil {
@@ -19998,7 +20451,7 @@ func (c *Client) UpdateWorkflowWithBody(ctx context.Context, id openapi_types.UU
 //
 // Takes a body of the `application/json` content type.
 //
-// Corresponds with PUT /workflows/{id} (the `UpdateWorkflow` operationId).
+// Corresponds with PATCH /workflows/{id} (the `UpdateWorkflow` operationId).
 func (c *Client) UpdateWorkflow(ctx context.Context, id openapi_types.UUID, body UpdateWorkflowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateWorkflowRequest(c.Server, id, body)
 	if err != nil {
@@ -20383,6 +20836,33 @@ func NewGetAdminConfigDefaultsRequest(server string) (*http.Request, error) {
 	}
 
 	operationPath := fmt.Sprintf("/admin/config/defaults")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetAdminConfigFieldsRequest constructs an http.Request for the GetAdminConfigFields method
+func NewGetAdminConfigFieldsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/config/fields")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -21095,6 +21575,46 @@ func NewPreviewNotificationTemplateAdminRequestWithBody(server string, name Emai
 	return req, nil
 }
 
+// NewSendTestAppriseAdminRequest calls the generic SendTestAppriseAdmin builder with application/json body
+func NewSendTestAppriseAdminRequest(server string, body SendTestAppriseAdminJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSendTestAppriseAdminRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSendTestAppriseAdminRequestWithBody constructs an http.Request for the SendTestAppriseAdmin method, with any body, and a specified content type
+func NewSendTestAppriseAdminRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/notifications/test-apprise")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewSendTestEmailAdminRequest calls the generic SendTestEmailAdmin builder with application/json body
 func NewSendTestEmailAdminRequest(server string, body SendTestEmailAdminJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -21359,7 +21879,7 @@ func NewUpdateUserAdminRequestWithBody(server string, id openapi_types.UUID, con
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -21525,7 +22045,7 @@ func NewUpdateUserPreferencesAdminRequestWithBody(server string, id openapi_type
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -22219,7 +22739,7 @@ func NewGetAlbumMapMarkersRequest(server string, id openapi_types.UUID, params *
 }
 
 // NewRemoveUserFromAlbumRequest constructs an http.Request for the RemoveUserFromAlbum method
-func NewRemoveUserFromAlbumRequest(server string, id openapi_types.UUID, userId string) (*http.Request, error) {
+func NewRemoveUserFromAlbumRequest(server string, id openapi_types.UUID, userId openapi_types.UUID) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -22231,7 +22751,7 @@ func NewRemoveUserFromAlbumRequest(server string, id openapi_types.UUID, userId 
 
 	var pathParam1 string
 
-	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "userId", userId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "userId", userId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
 	if err != nil {
 		return nil, err
 	}
@@ -22260,7 +22780,7 @@ func NewRemoveUserFromAlbumRequest(server string, id openapi_types.UUID, userId 
 }
 
 // NewUpdateAlbumUserRequest calls the generic UpdateAlbumUser builder with application/json body
-func NewUpdateAlbumUserRequest(server string, id openapi_types.UUID, userId string, body UpdateAlbumUserJSONRequestBody) (*http.Request, error) {
+func NewUpdateAlbumUserRequest(server string, id openapi_types.UUID, userId openapi_types.UUID, body UpdateAlbumUserJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
@@ -22271,7 +22791,7 @@ func NewUpdateAlbumUserRequest(server string, id openapi_types.UUID, userId stri
 }
 
 // NewUpdateAlbumUserRequestWithBody constructs an http.Request for the UpdateAlbumUser method, with any body, and a specified content type
-func NewUpdateAlbumUserRequestWithBody(server string, id openapi_types.UUID, userId string, contentType string, body io.Reader) (*http.Request, error) {
+func NewUpdateAlbumUserRequestWithBody(server string, id openapi_types.UUID, userId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -22283,7 +22803,7 @@ func NewUpdateAlbumUserRequestWithBody(server string, id openapi_types.UUID, use
 
 	var pathParam1 string
 
-	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "userId", userId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "userId", userId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
 	if err != nil {
 		return nil, err
 	}
@@ -22559,7 +23079,7 @@ func NewUpdateApiKeyRequestWithBody(server string, id openapi_types.UUID, conten
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -22843,6 +23363,46 @@ func NewDeleteAssetsRequestWithBody(server string, contentType string, body io.R
 	return req, nil
 }
 
+// NewUpdateAssetsRequest calls the generic UpdateAssets builder with application/json body
+func NewUpdateAssetsRequest(server string, body UpdateAssetsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateAssetsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewUpdateAssetsRequestWithBody constructs an http.Request for the UpdateAssets method, with any body, and a specified content type
+func NewUpdateAssetsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/assets")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewUploadAssetRequestWithBody constructs an http.Request for the UploadAsset method, with any body, and a specified content type
 func NewUploadAssetRequestWithBody(server string, params *UploadAssetParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
@@ -22922,46 +23482,6 @@ func NewUploadAssetRequestWithBody(server string, params *UploadAssetParams, con
 		}
 
 	}
-
-	return req, nil
-}
-
-// NewUpdateAssetsRequest calls the generic UpdateAssets builder with application/json body
-func NewUpdateAssetsRequest(server string, body UpdateAssetsJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewUpdateAssetsRequestWithBody(server, "application/json", bodyReader)
-}
-
-// NewUpdateAssetsRequestWithBody constructs an http.Request for the UpdateAssets method, with any body, and a specified content type
-func NewUpdateAssetsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/assets")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -23354,7 +23874,7 @@ func NewUpdateAssetRequestWithBody(server string, id openapi_types.UUID, content
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -24356,6 +24876,86 @@ func NewChangePasswordRequestWithBody(server string, contentType string, body io
 	}
 
 	operationPath := fmt.Sprintf("/auth/change-password")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewCreateAuthCodeRequest calls the generic CreateAuthCode builder with application/json body
+func NewCreateAuthCodeRequest(server string, body CreateAuthCodeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateAuthCodeRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreateAuthCodeRequestWithBody constructs an http.Request for the CreateAuthCode method, with any body, and a specified content type
+func NewCreateAuthCodeRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/auth/code")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewExchangeAuthCodeRequest calls the generic ExchangeAuthCode builder with application/json body
+func NewExchangeAuthCodeRequest(server string, body ExchangeAuthCodeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewExchangeAuthCodeRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewExchangeAuthCodeRequestWithBody constructs an http.Request for the ExchangeAuthCode method, with any body, and a specified content type
+func NewExchangeAuthCodeRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/auth/exchange")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -25784,7 +26384,7 @@ func NewUpdateLibraryRequestWithBody(server string, id openapi_types.UUID, conte
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -26526,7 +27126,7 @@ func NewUpdateMemoryRequestWithBody(server string, id openapi_types.UUID, conten
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -26796,6 +27396,33 @@ func NewUpdateNotificationsRequestWithBody(server string, contentType string, bo
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetAppriseTagsRequest constructs an http.Request for the GetAppriseTags method
+func NewGetAppriseTagsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/notifications/apprise/tags")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -27246,40 +27873,6 @@ func NewRemovePartnerRequest(server string, id openapi_types.UUID) (*http.Reques
 	}
 
 	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
-// NewCreatePartnerDeprecatedRequest constructs an http.Request for the CreatePartnerDeprecated method
-func NewCreatePartnerDeprecatedRequest(server string, id openapi_types.UUID) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/partners/%s", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -28259,7 +28852,7 @@ func NewUpdatePersonRequestWithBody(server string, id openapi_types.UUID, conten
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -30483,7 +31076,7 @@ func NewUpdateSessionRequestWithBody(server string, id openapi_types.UUID, conte
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -31226,7 +31819,7 @@ func NewUpdateStackRequestWithBody(server string, id openapi_types.UUID, content
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -31773,6 +32366,46 @@ func NewUpsertTagsRequestWithBody(server string, contentType string, body io.Rea
 	return req, nil
 }
 
+// NewBulkUntagAssetsRequest calls the generic BulkUntagAssets builder with application/json body
+func NewBulkUntagAssetsRequest(server string, body BulkUntagAssetsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewBulkUntagAssetsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewBulkUntagAssetsRequestWithBody constructs an http.Request for the BulkUntagAssets method, with any body, and a specified content type
+func NewBulkUntagAssetsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/tags/assets")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewBulkTagAssetsRequest calls the generic BulkTagAssets builder with application/json body
 func NewBulkTagAssetsRequest(server string, body BulkTagAssetsJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -31804,6 +32437,46 @@ func NewBulkTagAssetsRequestWithBody(server string, contentType string, body io.
 	}
 
 	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewQueryTagsForAssetsRequest calls the generic QueryTagsForAssets builder with application/json body
+func NewQueryTagsForAssetsRequest(server string, body QueryTagsForAssetsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewQueryTagsForAssetsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewQueryTagsForAssetsRequestWithBody constructs an http.Request for the QueryTagsForAssets method, with any body, and a specified content type
+func NewQueryTagsForAssetsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/tags/assets/search")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -31918,7 +32591,7 @@ func NewUpdateTagRequestWithBody(server string, id openapi_types.UUID, contentTy
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -32065,6 +32738,18 @@ func NewGetTimeBucketRequest(server string, params *GetTimeBucketParams) (*http.
 		if params.Bbox != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "bbox", *params.Bbox, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.HasCoordinates != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "hasCoordinates", *params.HasCoordinates, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -32295,6 +32980,18 @@ func NewGetTimeBucketsRequest(server string, params *GetTimeBucketsParams) (*htt
 		if params.Bbox != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "bbox", *params.Bbox, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.HasCoordinates != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "hasCoordinates", *params.HasCoordinates, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -32652,7 +33349,7 @@ func NewUpdateMyUserRequestWithBody(server string, contentType string, body io.R
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -32985,7 +33682,7 @@ func NewUpdateMyPreferencesRequestWithBody(server string, contentType string, bo
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -33482,7 +34179,7 @@ func NewUpdateWorkflowRequestWithBody(server string, id openapi_types.UUID, cont
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -33745,6 +34442,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /admin/config/defaults (the `GetAdminConfigDefaults` operationId).
 	GetAdminConfigDefaultsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAdminConfigDefaultsResponse, error)
 
+	// GetAdminConfigFieldsWithResponse Get the admin configuration fields
+	//
+	// Retrieve, for every configuration property, the effective value, every source that sets it (default, database, config file, or environment variable), and whether it can be changed.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /admin/config/fields (the `GetAdminConfigFields` operationId).
+	GetAdminConfigFieldsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAdminConfigFieldsResponse, error)
+
 	// GetAdminStorageTemplateOptionsWithResponse Get storage template options
 	//
 	// Retrieve the storage template variables and the preset templates, each with an example path.
@@ -33983,6 +34689,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /admin/notifications/templates/{name}/preview (the `PreviewNotificationTemplateAdmin` operationId).
 	PreviewNotificationTemplateAdminWithResponse(ctx context.Context, name EmailTemplate, body PreviewNotificationTemplateAdminJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewNotificationTemplateAdminResponse, error)
 
+	// SendTestAppriseAdminWithBodyWithResponse Test Apprise connection
+	//
+	// Check that the Apprise API server can be reached with the provided login, without sending anything.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /admin/notifications/test-apprise (the `SendTestAppriseAdmin` operationId).
+	SendTestAppriseAdminWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SendTestAppriseAdminResponse, error)
+
+	// SendTestAppriseAdminWithResponse Test Apprise connection
+	//
+	// Check that the Apprise API server can be reached with the provided login, without sending anything.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /admin/notifications/test-apprise (the `SendTestAppriseAdmin` operationId).
+	SendTestAppriseAdminWithResponse(ctx context.Context, body SendTestAppriseAdminJSONRequestBody, reqEditors ...RequestEditorFn) (*SendTestAppriseAdminResponse, error)
+
 	// SendTestEmailAdminWithBodyWithResponse Send test email
 	//
 	// Send a test email using the provided SMTP configuration.
@@ -34061,7 +34785,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /admin/users/{id} (the `UpdateUserAdmin` operationId).
+	// Corresponds with PATCH /admin/users/{id} (the `UpdateUserAdmin` operationId).
 	UpdateUserAdminWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateUserAdminResponse, error)
 
 	// UpdateUserAdminWithResponse Update a user
@@ -34070,7 +34794,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /admin/users/{id} (the `UpdateUserAdmin` operationId).
+	// Corresponds with PATCH /admin/users/{id} (the `UpdateUserAdmin` operationId).
 	UpdateUserAdminWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateUserAdminJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateUserAdminResponse, error)
 
 	// GetUserCalendarHeatmapAdminWithResponse Retrieve calendar heatmap activity
@@ -34097,7 +34821,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /admin/users/{id}/preferences (the `UpdateUserPreferencesAdmin` operationId).
+	// Corresponds with PATCH /admin/users/{id}/preferences (the `UpdateUserPreferencesAdmin` operationId).
 	UpdateUserPreferencesAdminWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateUserPreferencesAdminResponse, error)
 
 	// UpdateUserPreferencesAdminWithResponse Update user preferences
@@ -34106,7 +34830,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /admin/users/{id}/preferences (the `UpdateUserPreferencesAdmin` operationId).
+	// Corresponds with PATCH /admin/users/{id}/preferences (the `UpdateUserPreferencesAdmin` operationId).
 	UpdateUserPreferencesAdminWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateUserPreferencesAdminJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateUserPreferencesAdminResponse, error)
 
 	// RestoreUserAdminWithResponse Restore a deleted user
@@ -34278,7 +35002,7 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /albums/{id}/user/{userId} (the `RemoveUserFromAlbum` operationId).
-	RemoveUserFromAlbumWithResponse(ctx context.Context, id openapi_types.UUID, userId string, reqEditors ...RequestEditorFn) (*RemoveUserFromAlbumResponse, error)
+	RemoveUserFromAlbumWithResponse(ctx context.Context, id openapi_types.UUID, userId openapi_types.UUID, reqEditors ...RequestEditorFn) (*RemoveUserFromAlbumResponse, error)
 
 	// UpdateAlbumUserWithBodyWithResponse Update user role
 	//
@@ -34287,7 +35011,7 @@ type ClientWithResponsesInterface interface {
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PUT /albums/{id}/user/{userId} (the `UpdateAlbumUser` operationId).
-	UpdateAlbumUserWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, userId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAlbumUserResponse, error)
+	UpdateAlbumUserWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, userId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAlbumUserResponse, error)
 
 	// UpdateAlbumUserWithResponse Update user role
 	//
@@ -34296,7 +35020,7 @@ type ClientWithResponsesInterface interface {
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PUT /albums/{id}/user/{userId} (the `UpdateAlbumUser` operationId).
-	UpdateAlbumUserWithResponse(ctx context.Context, id openapi_types.UUID, userId string, body UpdateAlbumUserJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAlbumUserResponse, error)
+	UpdateAlbumUserWithResponse(ctx context.Context, id openapi_types.UUID, userId openapi_types.UUID, body UpdateAlbumUserJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAlbumUserResponse, error)
 
 	// AddUsersToAlbumWithBodyWithResponse Share album with users
 	//
@@ -34376,7 +35100,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /api-keys/{id} (the `UpdateApiKey` operationId).
+	// Corresponds with PATCH /api-keys/{id} (the `UpdateApiKey` operationId).
 	UpdateApiKeyWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateApiKeyResponse, error)
 
 	// UpdateApiKeyWithResponse Update an API key
@@ -34385,7 +35109,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /api-keys/{id} (the `UpdateApiKey` operationId).
+	// Corresponds with PATCH /api-keys/{id} (the `UpdateApiKey` operationId).
 	UpdateApiKeyWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateApiKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateApiKeyResponse, error)
 
 	// RotateApiKeyWithResponse Rotate an API key
@@ -34451,22 +35175,13 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with DELETE /assets (the `DeleteAssets` operationId).
 	DeleteAssetsWithResponse(ctx context.Context, body DeleteAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteAssetsResponse, error)
 
-	// UploadAssetWithBodyWithResponse Upload asset
-	//
-	// Uploads a new asset to the server.
-	//
-	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /assets (the `UploadAsset` operationId).
-	UploadAssetWithBodyWithResponse(ctx context.Context, params *UploadAssetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UploadAssetResponse, error)
-
 	// UpdateAssetsWithBodyWithResponse Update assets
 	//
 	// Updates multiple assets at the same time.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /assets (the `UpdateAssets` operationId).
+	// Corresponds with PATCH /assets (the `UpdateAssets` operationId).
 	UpdateAssetsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAssetsResponse, error)
 
 	// UpdateAssetsWithResponse Update assets
@@ -34475,8 +35190,17 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /assets (the `UpdateAssets` operationId).
+	// Corresponds with PATCH /assets (the `UpdateAssets` operationId).
 	UpdateAssetsWithResponse(ctx context.Context, body UpdateAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAssetsResponse, error)
+
+	// UploadAssetWithBodyWithResponse Upload asset
+	//
+	// Uploads a new asset to the server.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /assets (the `UploadAsset` operationId).
+	UploadAssetWithBodyWithResponse(ctx context.Context, params *UploadAssetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UploadAssetResponse, error)
 
 	// CheckBulkUploadWithBodyWithResponse Check bulk upload
 	//
@@ -34592,7 +35316,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /assets/{id} (the `UpdateAsset` operationId).
+	// Corresponds with PATCH /assets/{id} (the `UpdateAsset` operationId).
 	UpdateAssetWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAssetResponse, error)
 
 	// UpdateAssetWithResponse Update an asset
@@ -34601,7 +35325,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /assets/{id} (the `UpdateAsset` operationId).
+	// Corresponds with PATCH /assets/{id} (the `UpdateAsset` operationId).
 	UpdateAssetWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateAssetJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAssetResponse, error)
 
 	// RemoveAssetEditsWithResponse Remove edits from an existing asset
@@ -34792,6 +35516,42 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /auth/change-password (the `ChangePassword` operationId).
 	ChangePasswordWithResponse(ctx context.Context, body ChangePasswordJSONRequestBody, reqEditors ...RequestEditorFn) (*ChangePasswordResponse, error)
+
+	// CreateAuthCodeWithBodyWithResponse Create app login code
+	//
+	// Create a one-time code that the mobile app exchanges for a session.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /auth/code (the `CreateAuthCode` operationId).
+	CreateAuthCodeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateAuthCodeResponse, error)
+
+	// CreateAuthCodeWithResponse Create app login code
+	//
+	// Create a one-time code that the mobile app exchanges for a session.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /auth/code (the `CreateAuthCode` operationId).
+	CreateAuthCodeWithResponse(ctx context.Context, body CreateAuthCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateAuthCodeResponse, error)
+
+	// ExchangeAuthCodeWithBodyWithResponse Exchange app login code
+	//
+	// Exchange a one-time code and its code verifier for a session.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /auth/exchange (the `ExchangeAuthCode` operationId).
+	ExchangeAuthCodeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ExchangeAuthCodeResponse, error)
+
+	// ExchangeAuthCodeWithResponse Exchange app login code
+	//
+	// Exchange a one-time code and its code verifier for a session.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /auth/exchange (the `ExchangeAuthCode` operationId).
+	ExchangeAuthCodeWithResponse(ctx context.Context, body ExchangeAuthCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*ExchangeAuthCodeResponse, error)
 
 	// LoginWithBodyWithResponse Login
 	//
@@ -35273,7 +36033,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /libraries/{id} (the `UpdateLibrary` operationId).
+	// Corresponds with PATCH /libraries/{id} (the `UpdateLibrary` operationId).
 	UpdateLibraryWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateLibraryResponse, error)
 
 	// UpdateLibraryWithResponse Update a library
@@ -35282,7 +36042,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /libraries/{id} (the `UpdateLibrary` operationId).
+	// Corresponds with PATCH /libraries/{id} (the `UpdateLibrary` operationId).
 	UpdateLibraryWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateLibraryJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateLibraryResponse, error)
 
 	// ScanLibraryWithResponse Scan a library
@@ -35399,7 +36159,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /memories/{id} (the `UpdateMemory` operationId).
+	// Corresponds with PATCH /memories/{id} (the `UpdateMemory` operationId).
 	UpdateMemoryWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateMemoryResponse, error)
 
 	// UpdateMemoryWithResponse Update a memory
@@ -35408,7 +36168,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /memories/{id} (the `UpdateMemory` operationId).
+	// Corresponds with PATCH /memories/{id} (the `UpdateMemory` operationId).
 	UpdateMemoryWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateMemoryJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateMemoryResponse, error)
 
 	// RemoveMemoryAssetsWithBodyWithResponse Remove assets from a memory
@@ -35491,6 +36251,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /notifications (the `UpdateNotifications` operationId).
 	UpdateNotificationsWithResponse(ctx context.Context, body UpdateNotificationsJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateNotificationsResponse, error)
+
+	// GetAppriseTagsWithResponse Retrieve Apprise tags
+	//
+	// Retrieve the tags in the Apprise configuration set by the administrator.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /notifications/apprise/tags (the `GetAppriseTags` operationId).
+	GetAppriseTagsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAppriseTagsResponse, error)
 
 	// DeleteNotificationWithResponse Delete a notification
 	//
@@ -35653,17 +36422,6 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with DELETE /partners/{id} (the `RemovePartner` operationId).
 	RemovePartnerWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*RemovePartnerResponse, error)
-
-	// CreatePartnerDeprecatedWithResponse Create a partner
-	//
-	// Create a new partner to share assets with.
-	//
-	// Returns a wrapper object for the known response body format(s).
-	//
-	// Corresponds with POST /partners/{id} (the `CreatePartnerDeprecated` operationId).
-	//
-	// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	CreatePartnerDeprecatedWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*CreatePartnerDeprecatedResponse, error)
 
 	// UpdatePartnerWithBodyWithResponse Update a partner
 	//
@@ -35941,7 +36699,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /people/{id} (the `UpdatePerson` operationId).
+	// Corresponds with PATCH /people/{id} (the `UpdatePerson` operationId).
 	UpdatePersonWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePersonResponse, error)
 
 	// UpdatePersonWithResponse Update person
@@ -35950,7 +36708,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /people/{id} (the `UpdatePerson` operationId).
+	// Corresponds with PATCH /people/{id} (the `UpdatePerson` operationId).
 	UpdatePersonWithResponse(ctx context.Context, id openapi_types.UUID, body UpdatePersonJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePersonResponse, error)
 
 	// MergePersonLegacyWithBodyWithResponse Merge people
@@ -36446,7 +37204,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /sessions/{id} (the `UpdateSession` operationId).
+	// Corresponds with PATCH /sessions/{id} (the `UpdateSession` operationId).
 	UpdateSessionWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateSessionResponse, error)
 
 	// UpdateSessionWithResponse Update a session
@@ -36455,7 +37213,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /sessions/{id} (the `UpdateSession` operationId).
+	// Corresponds with PATCH /sessions/{id} (the `UpdateSession` operationId).
 	UpdateSessionWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateSessionJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateSessionResponse, error)
 
 	// LockSessionWithResponse Lock a session
@@ -36662,7 +37420,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /stacks/{id} (the `UpdateStack` operationId).
+	// Corresponds with PATCH /stacks/{id} (the `UpdateStack` operationId).
 	UpdateStackWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateStackResponse, error)
 
 	// UpdateStackWithResponse Update a stack
@@ -36671,7 +37429,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /stacks/{id} (the `UpdateStack` operationId).
+	// Corresponds with PATCH /stacks/{id} (the `UpdateStack` operationId).
 	UpdateStackWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateStackJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateStackResponse, error)
 
 	// RemoveAssetFromStackWithResponse Remove an asset from a stack
@@ -36891,6 +37649,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PUT /tags (the `UpsertTags` operationId).
 	UpsertTagsWithResponse(ctx context.Context, body UpsertTagsJSONRequestBody, reqEditors ...RequestEditorFn) (*UpsertTagsResponse, error)
 
+	// BulkUntagAssetsWithBodyWithResponse Untag assets
+	//
+	// Remove multiple tags from multiple assets in a single request.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /tags/assets (the `BulkUntagAssets` operationId).
+	BulkUntagAssetsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BulkUntagAssetsResponse, error)
+
+	// BulkUntagAssetsWithResponse Untag assets
+	//
+	// Remove multiple tags from multiple assets in a single request.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /tags/assets (the `BulkUntagAssets` operationId).
+	BulkUntagAssetsWithResponse(ctx context.Context, body BulkUntagAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*BulkUntagAssetsResponse, error)
+
 	// BulkTagAssetsWithBodyWithResponse Tag assets
 	//
 	// Add multiple tags to multiple assets in a single request.
@@ -36908,6 +37684,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /tags/assets (the `BulkTagAssets` operationId).
 	BulkTagAssetsWithResponse(ctx context.Context, body BulkTagAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*BulkTagAssetsResponse, error)
+
+	// QueryTagsForAssetsWithBodyWithResponse Retrieve tags for assets
+	//
+	// Retrieve all tags associated with the specified assets.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /tags/assets/search (the `QueryTagsForAssets` operationId).
+	QueryTagsForAssetsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*QueryTagsForAssetsResponse, error)
+
+	// QueryTagsForAssetsWithResponse Retrieve tags for assets
+	//
+	// Retrieve all tags associated with the specified assets.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /tags/assets/search (the `QueryTagsForAssets` operationId).
+	QueryTagsForAssetsWithResponse(ctx context.Context, body QueryTagsForAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*QueryTagsForAssetsResponse, error)
 
 	// DeleteTagWithResponse Delete a tag
 	//
@@ -36933,7 +37727,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /tags/{id} (the `UpdateTag` operationId).
+	// Corresponds with PATCH /tags/{id} (the `UpdateTag` operationId).
 	UpdateTagWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateTagResponse, error)
 
 	// UpdateTagWithResponse Update a tag
@@ -36942,7 +37736,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /tags/{id} (the `UpdateTag` operationId).
+	// Corresponds with PATCH /tags/{id} (the `UpdateTag` operationId).
 	UpdateTagWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateTagJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateTagResponse, error)
 
 	// UntagAssetsWithBodyWithResponse Untag assets
@@ -37059,7 +37853,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /users/me (the `UpdateMyUser` operationId).
+	// Corresponds with PATCH /users/me (the `UpdateMyUser` operationId).
 	UpdateMyUserWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateMyUserResponse, error)
 
 	// UpdateMyUserWithResponse Update current user
@@ -37068,7 +37862,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /users/me (the `UpdateMyUser` operationId).
+	// Corresponds with PATCH /users/me (the `UpdateMyUser` operationId).
 	UpdateMyUserWithResponse(ctx context.Context, body UpdateMyUserJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateMyUserResponse, error)
 
 	// GetMyCalendarHeatmapWithResponse Retrieve calendar heatmap activity
@@ -37167,7 +37961,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /users/me/preferences (the `UpdateMyPreferences` operationId).
+	// Corresponds with PATCH /users/me/preferences (the `UpdateMyPreferences` operationId).
 	UpdateMyPreferencesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateMyPreferencesResponse, error)
 
 	// UpdateMyPreferencesWithResponse Update my preferences
@@ -37176,7 +37970,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /users/me/preferences (the `UpdateMyPreferences` operationId).
+	// Corresponds with PATCH /users/me/preferences (the `UpdateMyPreferences` operationId).
 	UpdateMyPreferencesWithResponse(ctx context.Context, body UpdateMyPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateMyPreferencesResponse, error)
 
 	// DeleteProfileImageWithResponse Delete user profile image
@@ -37293,7 +38087,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /workflows/{id} (the `UpdateWorkflow` operationId).
+	// Corresponds with PATCH /workflows/{id} (the `UpdateWorkflow` operationId).
 	UpdateWorkflowWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateWorkflowResponse, error)
 
 	// UpdateWorkflowWithResponse Update a workflow
@@ -37302,7 +38096,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with PUT /workflows/{id} (the `UpdateWorkflow` operationId).
+	// Corresponds with PATCH /workflows/{id} (the `UpdateWorkflow` operationId).
 	UpdateWorkflowWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateWorkflowJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateWorkflowResponse, error)
 
 	// GetWorkflowLogsWithResponse Retrieve workflow logs
@@ -37632,6 +38426,47 @@ func (r GetAdminConfigDefaultsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetAdminConfigDefaultsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetAdminConfigFieldsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *[]AdminConfigFieldDto
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetAdminConfigFieldsResponse) GetJSON200() *[]AdminConfigFieldDto {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetAdminConfigFieldsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAdminConfigFieldsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAdminConfigFieldsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetAdminConfigFieldsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -38348,6 +39183,40 @@ func (r PreviewNotificationTemplateAdminResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PreviewNotificationTemplateAdminResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SendTestAppriseAdminResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r SendTestAppriseAdminResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SendTestAppriseAdminResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SendTestAppriseAdminResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SendTestAppriseAdminResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -39822,6 +40691,40 @@ func (r DeleteAssetsResponse) ContentType() string {
 	return ""
 }
 
+type UpdateAssetsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateAssetsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateAssetsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateAssetsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateAssetsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type UploadAssetResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -39864,40 +40767,6 @@ func (r UploadAssetResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UploadAssetResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type UpdateAssetsResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-}
-
-// GetBody returns the raw response body bytes
-func (r UpdateAssetsResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r UpdateAssetsResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r UpdateAssetsResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r UpdateAssetsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -40839,6 +41708,88 @@ func (r ChangePasswordResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ChangePasswordResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateAuthCodeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *AuthCodeResponseDto
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateAuthCodeResponse) GetJSON201() *AuthCodeResponseDto {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateAuthCodeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateAuthCodeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateAuthCodeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateAuthCodeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ExchangeAuthCodeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *LoginResponseDto
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r ExchangeAuthCodeResponse) GetJSON201() *LoginResponseDto {
+	return r.JSON201
+}
+
+// GetBody returns the raw response body bytes
+func (r ExchangeAuthCodeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ExchangeAuthCodeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExchangeAuthCodeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ExchangeAuthCodeResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -42878,6 +43829,47 @@ func (r UpdateNotificationsResponse) ContentType() string {
 	return ""
 }
 
+type GetAppriseTagsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AppriseTagsResponseDto
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetAppriseTagsResponse) GetJSON200() *AppriseTagsResponseDto {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetAppriseTagsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAppriseTagsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAppriseTagsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetAppriseTagsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type DeleteNotificationResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -43336,47 +44328,6 @@ func (r RemovePartnerResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RemovePartnerResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type CreatePartnerDeprecatedResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	// JSON201 the response for an HTTP 201 `application/json` response
-	JSON201 *PartnerResponseDto
-}
-
-// GetJSON201 returns the response for an HTTP 201 `application/json` response
-func (r CreatePartnerDeprecatedResponse) GetJSON201() *PartnerResponseDto {
-	return r.JSON201
-}
-
-// GetBody returns the raw response body bytes
-func (r CreatePartnerDeprecatedResponse) GetBody() []byte {
-	return r.Body
-}
-
-// Status returns HTTPResponse.Status
-func (r CreatePartnerDeprecatedResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r CreatePartnerDeprecatedResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r CreatePartnerDeprecatedResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -47186,6 +48137,47 @@ func (r UpsertTagsResponse) ContentType() string {
 	return ""
 }
 
+type BulkUntagAssetsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *TagBulkAssetsResponseDto
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r BulkUntagAssetsResponse) GetJSON200() *TagBulkAssetsResponseDto {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r BulkUntagAssetsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r BulkUntagAssetsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BulkUntagAssetsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r BulkUntagAssetsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type BulkTagAssetsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -47221,6 +48213,47 @@ func (r BulkTagAssetsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r BulkTagAssetsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type QueryTagsForAssetsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *[]TagsForAssetsResponseDto
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r QueryTagsForAssetsResponse) GetJSON200() *[]TagsForAssetsResponseDto {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r QueryTagsForAssetsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r QueryTagsForAssetsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r QueryTagsForAssetsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r QueryTagsForAssetsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -48811,6 +49844,21 @@ func (c *ClientWithResponses) GetAdminConfigDefaultsWithResponse(ctx context.Con
 	return ParseGetAdminConfigDefaultsResponse(rsp)
 }
 
+// GetAdminConfigFieldsWithResponse Get the admin configuration fields
+//
+// Retrieve, for every configuration property, the effective value, every source that sets it (default, database, config file, or environment variable), and whether it can be changed.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /admin/config/fields (the `GetAdminConfigFields` operationId).
+func (c *ClientWithResponses) GetAdminConfigFieldsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAdminConfigFieldsResponse, error) {
+	rsp, err := c.GetAdminConfigFields(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAdminConfigFieldsResponse(rsp)
+}
+
 // GetAdminStorageTemplateOptionsWithResponse Get storage template options
 //
 // Retrieve the storage template variables and the preset templates, each with an example path.
@@ -49204,6 +50252,36 @@ func (c *ClientWithResponses) PreviewNotificationTemplateAdminWithResponse(ctx c
 	return ParsePreviewNotificationTemplateAdminResponse(rsp)
 }
 
+// SendTestAppriseAdminWithBodyWithResponse Test Apprise connection
+//
+// Check that the Apprise API server can be reached with the provided login, without sending anything.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /admin/notifications/test-apprise (the `SendTestAppriseAdmin` operationId).
+func (c *ClientWithResponses) SendTestAppriseAdminWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SendTestAppriseAdminResponse, error) {
+	rsp, err := c.SendTestAppriseAdminWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSendTestAppriseAdminResponse(rsp)
+}
+
+// SendTestAppriseAdminWithResponse Test Apprise connection
+//
+// Check that the Apprise API server can be reached with the provided login, without sending anything.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /admin/notifications/test-apprise (the `SendTestAppriseAdmin` operationId).
+func (c *ClientWithResponses) SendTestAppriseAdminWithResponse(ctx context.Context, body SendTestAppriseAdminJSONRequestBody, reqEditors ...RequestEditorFn) (*SendTestAppriseAdminResponse, error) {
+	rsp, err := c.SendTestAppriseAdmin(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSendTestAppriseAdminResponse(rsp)
+}
+
 // SendTestEmailAdminWithBodyWithResponse Send test email
 //
 // Send a test email using the provided SMTP configuration.
@@ -49330,7 +50408,7 @@ func (c *ClientWithResponses) GetUserAdminWithResponse(ctx context.Context, id o
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /admin/users/{id} (the `UpdateUserAdmin` operationId).
+// Corresponds with PATCH /admin/users/{id} (the `UpdateUserAdmin` operationId).
 func (c *ClientWithResponses) UpdateUserAdminWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateUserAdminResponse, error) {
 	rsp, err := c.UpdateUserAdminWithBody(ctx, id, contentType, body, reqEditors...)
 	if err != nil {
@@ -49345,7 +50423,7 @@ func (c *ClientWithResponses) UpdateUserAdminWithBodyWithResponse(ctx context.Co
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /admin/users/{id} (the `UpdateUserAdmin` operationId).
+// Corresponds with PATCH /admin/users/{id} (the `UpdateUserAdmin` operationId).
 func (c *ClientWithResponses) UpdateUserAdminWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateUserAdminJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateUserAdminResponse, error) {
 	rsp, err := c.UpdateUserAdmin(ctx, id, body, reqEditors...)
 	if err != nil {
@@ -49390,7 +50468,7 @@ func (c *ClientWithResponses) GetUserPreferencesAdminWithResponse(ctx context.Co
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /admin/users/{id}/preferences (the `UpdateUserPreferencesAdmin` operationId).
+// Corresponds with PATCH /admin/users/{id}/preferences (the `UpdateUserPreferencesAdmin` operationId).
 func (c *ClientWithResponses) UpdateUserPreferencesAdminWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateUserPreferencesAdminResponse, error) {
 	rsp, err := c.UpdateUserPreferencesAdminWithBody(ctx, id, contentType, body, reqEditors...)
 	if err != nil {
@@ -49405,7 +50483,7 @@ func (c *ClientWithResponses) UpdateUserPreferencesAdminWithBodyWithResponse(ctx
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /admin/users/{id}/preferences (the `UpdateUserPreferencesAdmin` operationId).
+// Corresponds with PATCH /admin/users/{id}/preferences (the `UpdateUserPreferencesAdmin` operationId).
 func (c *ClientWithResponses) UpdateUserPreferencesAdminWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateUserPreferencesAdminJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateUserPreferencesAdminResponse, error) {
 	rsp, err := c.UpdateUserPreferencesAdmin(ctx, id, body, reqEditors...)
 	if err != nil {
@@ -49691,7 +50769,7 @@ func (c *ClientWithResponses) GetAlbumMapMarkersWithResponse(ctx context.Context
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with DELETE /albums/{id}/user/{userId} (the `RemoveUserFromAlbum` operationId).
-func (c *ClientWithResponses) RemoveUserFromAlbumWithResponse(ctx context.Context, id openapi_types.UUID, userId string, reqEditors ...RequestEditorFn) (*RemoveUserFromAlbumResponse, error) {
+func (c *ClientWithResponses) RemoveUserFromAlbumWithResponse(ctx context.Context, id openapi_types.UUID, userId openapi_types.UUID, reqEditors ...RequestEditorFn) (*RemoveUserFromAlbumResponse, error) {
 	rsp, err := c.RemoveUserFromAlbum(ctx, id, userId, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -49706,7 +50784,7 @@ func (c *ClientWithResponses) RemoveUserFromAlbumWithResponse(ctx context.Contex
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with PUT /albums/{id}/user/{userId} (the `UpdateAlbumUser` operationId).
-func (c *ClientWithResponses) UpdateAlbumUserWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, userId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAlbumUserResponse, error) {
+func (c *ClientWithResponses) UpdateAlbumUserWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, userId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAlbumUserResponse, error) {
 	rsp, err := c.UpdateAlbumUserWithBody(ctx, id, userId, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -49721,7 +50799,7 @@ func (c *ClientWithResponses) UpdateAlbumUserWithBodyWithResponse(ctx context.Co
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with PUT /albums/{id}/user/{userId} (the `UpdateAlbumUser` operationId).
-func (c *ClientWithResponses) UpdateAlbumUserWithResponse(ctx context.Context, id openapi_types.UUID, userId string, body UpdateAlbumUserJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAlbumUserResponse, error) {
+func (c *ClientWithResponses) UpdateAlbumUserWithResponse(ctx context.Context, id openapi_types.UUID, userId openapi_types.UUID, body UpdateAlbumUserJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAlbumUserResponse, error) {
 	rsp, err := c.UpdateAlbumUser(ctx, id, userId, body, reqEditors...)
 	if err != nil {
 		return nil, err
@@ -49855,7 +50933,7 @@ func (c *ClientWithResponses) GetApiKeyWithResponse(ctx context.Context, id open
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /api-keys/{id} (the `UpdateApiKey` operationId).
+// Corresponds with PATCH /api-keys/{id} (the `UpdateApiKey` operationId).
 func (c *ClientWithResponses) UpdateApiKeyWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateApiKeyResponse, error) {
 	rsp, err := c.UpdateApiKeyWithBody(ctx, id, contentType, body, reqEditors...)
 	if err != nil {
@@ -49870,7 +50948,7 @@ func (c *ClientWithResponses) UpdateApiKeyWithBodyWithResponse(ctx context.Conte
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /api-keys/{id} (the `UpdateApiKey` operationId).
+// Corresponds with PATCH /api-keys/{id} (the `UpdateApiKey` operationId).
 func (c *ClientWithResponses) UpdateApiKeyWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateApiKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateApiKeyResponse, error) {
 	rsp, err := c.UpdateApiKey(ctx, id, body, reqEditors...)
 	if err != nil {
@@ -49984,28 +51062,13 @@ func (c *ClientWithResponses) DeleteAssetsWithResponse(ctx context.Context, body
 	return ParseDeleteAssetsResponse(rsp)
 }
 
-// UploadAssetWithBodyWithResponse Upload asset
-//
-// Uploads a new asset to the server.
-//
-// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /assets (the `UploadAsset` operationId).
-func (c *ClientWithResponses) UploadAssetWithBodyWithResponse(ctx context.Context, params *UploadAssetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UploadAssetResponse, error) {
-	rsp, err := c.UploadAssetWithBody(ctx, params, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseUploadAssetResponse(rsp)
-}
-
 // UpdateAssetsWithBodyWithResponse Update assets
 //
 // Updates multiple assets at the same time.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /assets (the `UpdateAssets` operationId).
+// Corresponds with PATCH /assets (the `UpdateAssets` operationId).
 func (c *ClientWithResponses) UpdateAssetsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAssetsResponse, error) {
 	rsp, err := c.UpdateAssetsWithBody(ctx, contentType, body, reqEditors...)
 	if err != nil {
@@ -50020,13 +51083,28 @@ func (c *ClientWithResponses) UpdateAssetsWithBodyWithResponse(ctx context.Conte
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /assets (the `UpdateAssets` operationId).
+// Corresponds with PATCH /assets (the `UpdateAssets` operationId).
 func (c *ClientWithResponses) UpdateAssetsWithResponse(ctx context.Context, body UpdateAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAssetsResponse, error) {
 	rsp, err := c.UpdateAssets(ctx, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
 	return ParseUpdateAssetsResponse(rsp)
+}
+
+// UploadAssetWithBodyWithResponse Upload asset
+//
+// Uploads a new asset to the server.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /assets (the `UploadAsset` operationId).
+func (c *ClientWithResponses) UploadAssetWithBodyWithResponse(ctx context.Context, params *UploadAssetParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UploadAssetResponse, error) {
+	rsp, err := c.UploadAssetWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUploadAssetResponse(rsp)
 }
 
 // CheckBulkUploadWithBodyWithResponse Check bulk upload
@@ -50215,7 +51293,7 @@ func (c *ClientWithResponses) GetAssetInfoWithResponse(ctx context.Context, id o
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /assets/{id} (the `UpdateAsset` operationId).
+// Corresponds with PATCH /assets/{id} (the `UpdateAsset` operationId).
 func (c *ClientWithResponses) UpdateAssetWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAssetResponse, error) {
 	rsp, err := c.UpdateAssetWithBody(ctx, id, contentType, body, reqEditors...)
 	if err != nil {
@@ -50230,7 +51308,7 @@ func (c *ClientWithResponses) UpdateAssetWithBodyWithResponse(ctx context.Contex
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /assets/{id} (the `UpdateAsset` operationId).
+// Corresponds with PATCH /assets/{id} (the `UpdateAsset` operationId).
 func (c *ClientWithResponses) UpdateAssetWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateAssetJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAssetResponse, error) {
 	rsp, err := c.UpdateAsset(ctx, id, body, reqEditors...)
 	if err != nil {
@@ -50552,6 +51630,66 @@ func (c *ClientWithResponses) ChangePasswordWithResponse(ctx context.Context, bo
 		return nil, err
 	}
 	return ParseChangePasswordResponse(rsp)
+}
+
+// CreateAuthCodeWithBodyWithResponse Create app login code
+//
+// Create a one-time code that the mobile app exchanges for a session.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /auth/code (the `CreateAuthCode` operationId).
+func (c *ClientWithResponses) CreateAuthCodeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateAuthCodeResponse, error) {
+	rsp, err := c.CreateAuthCodeWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateAuthCodeResponse(rsp)
+}
+
+// CreateAuthCodeWithResponse Create app login code
+//
+// Create a one-time code that the mobile app exchanges for a session.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /auth/code (the `CreateAuthCode` operationId).
+func (c *ClientWithResponses) CreateAuthCodeWithResponse(ctx context.Context, body CreateAuthCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateAuthCodeResponse, error) {
+	rsp, err := c.CreateAuthCode(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateAuthCodeResponse(rsp)
+}
+
+// ExchangeAuthCodeWithBodyWithResponse Exchange app login code
+//
+// Exchange a one-time code and its code verifier for a session.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /auth/exchange (the `ExchangeAuthCode` operationId).
+func (c *ClientWithResponses) ExchangeAuthCodeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ExchangeAuthCodeResponse, error) {
+	rsp, err := c.ExchangeAuthCodeWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExchangeAuthCodeResponse(rsp)
+}
+
+// ExchangeAuthCodeWithResponse Exchange app login code
+//
+// Exchange a one-time code and its code verifier for a session.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /auth/exchange (the `ExchangeAuthCode` operationId).
+func (c *ClientWithResponses) ExchangeAuthCodeWithResponse(ctx context.Context, body ExchangeAuthCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*ExchangeAuthCodeResponse, error) {
+	rsp, err := c.ExchangeAuthCode(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExchangeAuthCodeResponse(rsp)
 }
 
 // LoginWithBodyWithResponse Login
@@ -51345,7 +52483,7 @@ func (c *ClientWithResponses) GetLibraryWithResponse(ctx context.Context, id ope
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /libraries/{id} (the `UpdateLibrary` operationId).
+// Corresponds with PATCH /libraries/{id} (the `UpdateLibrary` operationId).
 func (c *ClientWithResponses) UpdateLibraryWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateLibraryResponse, error) {
 	rsp, err := c.UpdateLibraryWithBody(ctx, id, contentType, body, reqEditors...)
 	if err != nil {
@@ -51360,7 +52498,7 @@ func (c *ClientWithResponses) UpdateLibraryWithBodyWithResponse(ctx context.Cont
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /libraries/{id} (the `UpdateLibrary` operationId).
+// Corresponds with PATCH /libraries/{id} (the `UpdateLibrary` operationId).
 func (c *ClientWithResponses) UpdateLibraryWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateLibraryJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateLibraryResponse, error) {
 	rsp, err := c.UpdateLibrary(ctx, id, body, reqEditors...)
 	if err != nil {
@@ -51555,7 +52693,7 @@ func (c *ClientWithResponses) GetMemoryWithResponse(ctx context.Context, id open
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /memories/{id} (the `UpdateMemory` operationId).
+// Corresponds with PATCH /memories/{id} (the `UpdateMemory` operationId).
 func (c *ClientWithResponses) UpdateMemoryWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateMemoryResponse, error) {
 	rsp, err := c.UpdateMemoryWithBody(ctx, id, contentType, body, reqEditors...)
 	if err != nil {
@@ -51570,7 +52708,7 @@ func (c *ClientWithResponses) UpdateMemoryWithBodyWithResponse(ctx context.Conte
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /memories/{id} (the `UpdateMemory` operationId).
+// Corresponds with PATCH /memories/{id} (the `UpdateMemory` operationId).
 func (c *ClientWithResponses) UpdateMemoryWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateMemoryJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateMemoryResponse, error) {
 	rsp, err := c.UpdateMemory(ctx, id, body, reqEditors...)
 	if err != nil {
@@ -51712,6 +52850,21 @@ func (c *ClientWithResponses) UpdateNotificationsWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseUpdateNotificationsResponse(rsp)
+}
+
+// GetAppriseTagsWithResponse Retrieve Apprise tags
+//
+// Retrieve the tags in the Apprise configuration set by the administrator.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /notifications/apprise/tags (the `GetAppriseTags` operationId).
+func (c *ClientWithResponses) GetAppriseTagsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAppriseTagsResponse, error) {
+	rsp, err := c.GetAppriseTags(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAppriseTagsResponse(rsp)
 }
 
 // DeleteNotificationWithResponse Delete a notification
@@ -51982,23 +53135,6 @@ func (c *ClientWithResponses) RemovePartnerWithResponse(ctx context.Context, id 
 		return nil, err
 	}
 	return ParseRemovePartnerResponse(rsp)
-}
-
-// CreatePartnerDeprecatedWithResponse Create a partner
-//
-// Create a new partner to share assets with.
-//
-// Returns a wrapper object for the known response body format(s).
-//
-// Corresponds with POST /partners/{id} (the `CreatePartnerDeprecated` operationId).
-//
-// Deprecated: this operation has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-func (c *ClientWithResponses) CreatePartnerDeprecatedWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*CreatePartnerDeprecatedResponse, error) {
-	rsp, err := c.CreatePartnerDeprecated(ctx, id, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseCreatePartnerDeprecatedResponse(rsp)
 }
 
 // UpdatePartnerWithBodyWithResponse Update a partner
@@ -52457,7 +53593,7 @@ func (c *ClientWithResponses) GetPersonWithResponse(ctx context.Context, id open
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /people/{id} (the `UpdatePerson` operationId).
+// Corresponds with PATCH /people/{id} (the `UpdatePerson` operationId).
 func (c *ClientWithResponses) UpdatePersonWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdatePersonResponse, error) {
 	rsp, err := c.UpdatePersonWithBody(ctx, id, contentType, body, reqEditors...)
 	if err != nil {
@@ -52472,7 +53608,7 @@ func (c *ClientWithResponses) UpdatePersonWithBodyWithResponse(ctx context.Conte
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /people/{id} (the `UpdatePerson` operationId).
+// Corresponds with PATCH /people/{id} (the `UpdatePerson` operationId).
 func (c *ClientWithResponses) UpdatePersonWithResponse(ctx context.Context, id openapi_types.UUID, body UpdatePersonJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdatePersonResponse, error) {
 	rsp, err := c.UpdatePerson(ctx, id, body, reqEditors...)
 	if err != nil {
@@ -53291,7 +54427,7 @@ func (c *ClientWithResponses) DeleteSessionWithResponse(ctx context.Context, id 
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /sessions/{id} (the `UpdateSession` operationId).
+// Corresponds with PATCH /sessions/{id} (the `UpdateSession` operationId).
 func (c *ClientWithResponses) UpdateSessionWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateSessionResponse, error) {
 	rsp, err := c.UpdateSessionWithBody(ctx, id, contentType, body, reqEditors...)
 	if err != nil {
@@ -53306,7 +54442,7 @@ func (c *ClientWithResponses) UpdateSessionWithBodyWithResponse(ctx context.Cont
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /sessions/{id} (the `UpdateSession` operationId).
+// Corresponds with PATCH /sessions/{id} (the `UpdateSession` operationId).
 func (c *ClientWithResponses) UpdateSessionWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateSessionJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateSessionResponse, error) {
 	rsp, err := c.UpdateSession(ctx, id, body, reqEditors...)
 	if err != nil {
@@ -53651,7 +54787,7 @@ func (c *ClientWithResponses) GetStackWithResponse(ctx context.Context, id opena
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /stacks/{id} (the `UpdateStack` operationId).
+// Corresponds with PATCH /stacks/{id} (the `UpdateStack` operationId).
 func (c *ClientWithResponses) UpdateStackWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateStackResponse, error) {
 	rsp, err := c.UpdateStackWithBody(ctx, id, contentType, body, reqEditors...)
 	if err != nil {
@@ -53666,7 +54802,7 @@ func (c *ClientWithResponses) UpdateStackWithBodyWithResponse(ctx context.Contex
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /stacks/{id} (the `UpdateStack` operationId).
+// Corresponds with PATCH /stacks/{id} (the `UpdateStack` operationId).
 func (c *ClientWithResponses) UpdateStackWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateStackJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateStackResponse, error) {
 	rsp, err := c.UpdateStack(ctx, id, body, reqEditors...)
 	if err != nil {
@@ -54029,6 +55165,36 @@ func (c *ClientWithResponses) UpsertTagsWithResponse(ctx context.Context, body U
 	return ParseUpsertTagsResponse(rsp)
 }
 
+// BulkUntagAssetsWithBodyWithResponse Untag assets
+//
+// Remove multiple tags from multiple assets in a single request.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /tags/assets (the `BulkUntagAssets` operationId).
+func (c *ClientWithResponses) BulkUntagAssetsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BulkUntagAssetsResponse, error) {
+	rsp, err := c.BulkUntagAssetsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBulkUntagAssetsResponse(rsp)
+}
+
+// BulkUntagAssetsWithResponse Untag assets
+//
+// Remove multiple tags from multiple assets in a single request.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /tags/assets (the `BulkUntagAssets` operationId).
+func (c *ClientWithResponses) BulkUntagAssetsWithResponse(ctx context.Context, body BulkUntagAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*BulkUntagAssetsResponse, error) {
+	rsp, err := c.BulkUntagAssets(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBulkUntagAssetsResponse(rsp)
+}
+
 // BulkTagAssetsWithBodyWithResponse Tag assets
 //
 // Add multiple tags to multiple assets in a single request.
@@ -54057,6 +55223,36 @@ func (c *ClientWithResponses) BulkTagAssetsWithResponse(ctx context.Context, bod
 		return nil, err
 	}
 	return ParseBulkTagAssetsResponse(rsp)
+}
+
+// QueryTagsForAssetsWithBodyWithResponse Retrieve tags for assets
+//
+// Retrieve all tags associated with the specified assets.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /tags/assets/search (the `QueryTagsForAssets` operationId).
+func (c *ClientWithResponses) QueryTagsForAssetsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*QueryTagsForAssetsResponse, error) {
+	rsp, err := c.QueryTagsForAssetsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseQueryTagsForAssetsResponse(rsp)
+}
+
+// QueryTagsForAssetsWithResponse Retrieve tags for assets
+//
+// Retrieve all tags associated with the specified assets.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /tags/assets/search (the `QueryTagsForAssets` operationId).
+func (c *ClientWithResponses) QueryTagsForAssetsWithResponse(ctx context.Context, body QueryTagsForAssetsJSONRequestBody, reqEditors ...RequestEditorFn) (*QueryTagsForAssetsResponse, error) {
+	rsp, err := c.QueryTagsForAssets(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseQueryTagsForAssetsResponse(rsp)
 }
 
 // DeleteTagWithResponse Delete a tag
@@ -54095,7 +55291,7 @@ func (c *ClientWithResponses) GetTagByIdWithResponse(ctx context.Context, id ope
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /tags/{id} (the `UpdateTag` operationId).
+// Corresponds with PATCH /tags/{id} (the `UpdateTag` operationId).
 func (c *ClientWithResponses) UpdateTagWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateTagResponse, error) {
 	rsp, err := c.UpdateTagWithBody(ctx, id, contentType, body, reqEditors...)
 	if err != nil {
@@ -54110,7 +55306,7 @@ func (c *ClientWithResponses) UpdateTagWithBodyWithResponse(ctx context.Context,
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /tags/{id} (the `UpdateTag` operationId).
+// Corresponds with PATCH /tags/{id} (the `UpdateTag` operationId).
 func (c *ClientWithResponses) UpdateTagWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateTagJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateTagResponse, error) {
 	rsp, err := c.UpdateTag(ctx, id, body, reqEditors...)
 	if err != nil {
@@ -54305,7 +55501,7 @@ func (c *ClientWithResponses) GetMyUserWithResponse(ctx context.Context, reqEdit
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /users/me (the `UpdateMyUser` operationId).
+// Corresponds with PATCH /users/me (the `UpdateMyUser` operationId).
 func (c *ClientWithResponses) UpdateMyUserWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateMyUserResponse, error) {
 	rsp, err := c.UpdateMyUserWithBody(ctx, contentType, body, reqEditors...)
 	if err != nil {
@@ -54320,7 +55516,7 @@ func (c *ClientWithResponses) UpdateMyUserWithBodyWithResponse(ctx context.Conte
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /users/me (the `UpdateMyUser` operationId).
+// Corresponds with PATCH /users/me (the `UpdateMyUser` operationId).
 func (c *ClientWithResponses) UpdateMyUserWithResponse(ctx context.Context, body UpdateMyUserJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateMyUserResponse, error) {
 	rsp, err := c.UpdateMyUser(ctx, body, reqEditors...)
 	if err != nil {
@@ -54485,7 +55681,7 @@ func (c *ClientWithResponses) GetMyPreferencesWithResponse(ctx context.Context, 
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /users/me/preferences (the `UpdateMyPreferences` operationId).
+// Corresponds with PATCH /users/me/preferences (the `UpdateMyPreferences` operationId).
 func (c *ClientWithResponses) UpdateMyPreferencesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateMyPreferencesResponse, error) {
 	rsp, err := c.UpdateMyPreferencesWithBody(ctx, contentType, body, reqEditors...)
 	if err != nil {
@@ -54500,7 +55696,7 @@ func (c *ClientWithResponses) UpdateMyPreferencesWithBodyWithResponse(ctx contex
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /users/me/preferences (the `UpdateMyPreferences` operationId).
+// Corresponds with PATCH /users/me/preferences (the `UpdateMyPreferences` operationId).
 func (c *ClientWithResponses) UpdateMyPreferencesWithResponse(ctx context.Context, body UpdateMyPreferencesJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateMyPreferencesResponse, error) {
 	rsp, err := c.UpdateMyPreferences(ctx, body, reqEditors...)
 	if err != nil {
@@ -54695,7 +55891,7 @@ func (c *ClientWithResponses) GetWorkflowWithResponse(ctx context.Context, id op
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /workflows/{id} (the `UpdateWorkflow` operationId).
+// Corresponds with PATCH /workflows/{id} (the `UpdateWorkflow` operationId).
 func (c *ClientWithResponses) UpdateWorkflowWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateWorkflowResponse, error) {
 	rsp, err := c.UpdateWorkflowWithBody(ctx, id, contentType, body, reqEditors...)
 	if err != nil {
@@ -54710,7 +55906,7 @@ func (c *ClientWithResponses) UpdateWorkflowWithBodyWithResponse(ctx context.Con
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with PUT /workflows/{id} (the `UpdateWorkflow` operationId).
+// Corresponds with PATCH /workflows/{id} (the `UpdateWorkflow` operationId).
 func (c *ClientWithResponses) UpdateWorkflowWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateWorkflowJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateWorkflowResponse, error) {
 	rsp, err := c.UpdateWorkflow(ctx, id, body, reqEditors...)
 	if err != nil {
@@ -54927,6 +56123,32 @@ func ParseGetAdminConfigDefaultsResponse(rsp *http.Response) (*GetAdminConfigDef
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest AdminConfigDto
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetAdminConfigFieldsResponse parses an HTTP response from a GetAdminConfigFieldsWithResponse call
+func ParseGetAdminConfigFieldsResponse(rsp *http.Response) (*GetAdminConfigFieldsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAdminConfigFieldsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []AdminConfigFieldDto
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -55334,6 +56556,22 @@ func ParsePreviewNotificationTemplateAdminResponse(rsp *http.Response) (*Preview
 	}
 
 	response := &PreviewNotificationTemplateAdminResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseSendTestAppriseAdminResponse parses an HTTP response from a SendTestAppriseAdminWithResponse call
+func ParseSendTestAppriseAdminResponse(rsp *http.Response) (*SendTestAppriseAdminResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SendTestAppriseAdminResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
@@ -56233,6 +57471,22 @@ func ParseDeleteAssetsResponse(rsp *http.Response) (*DeleteAssetsResponse, error
 	return response, nil
 }
 
+// ParseUpdateAssetsResponse parses an HTTP response from a UpdateAssetsWithResponse call
+func ParseUpdateAssetsResponse(rsp *http.Response) (*UpdateAssetsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateAssetsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
 // ParseUploadAssetResponse parses an HTTP response from a UploadAssetWithResponse call
 func ParseUploadAssetResponse(rsp *http.Response) (*UploadAssetResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -56261,22 +57515,6 @@ func ParseUploadAssetResponse(rsp *http.Response) (*UploadAssetResponse, error) 
 		}
 		response.JSON201 = &dest
 
-	}
-
-	return response, nil
-}
-
-// ParseUpdateAssetsResponse parses an HTTP response from a UpdateAssetsWithResponse call
-func ParseUpdateAssetsResponse(rsp *http.Response) (*UpdateAssetsResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &UpdateAssetsResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
 	}
 
 	return response, nil
@@ -56806,6 +58044,58 @@ func ParseChangePasswordResponse(rsp *http.Response) (*ChangePasswordResponse, e
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateAuthCodeResponse parses an HTTP response from a CreateAuthCodeWithResponse call
+func ParseCreateAuthCodeResponse(rsp *http.Response) (*CreateAuthCodeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateAuthCodeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest AuthCodeResponseDto
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseExchangeAuthCodeResponse parses an HTTP response from a ExchangeAuthCodeWithResponse call
+func ParseExchangeAuthCodeResponse(rsp *http.Response) (*ExchangeAuthCodeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExchangeAuthCodeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest LoginResponseDto
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
 
 	}
 
@@ -57990,6 +59280,32 @@ func ParseUpdateNotificationsResponse(rsp *http.Response) (*UpdateNotificationsR
 	return response, nil
 }
 
+// ParseGetAppriseTagsResponse parses an HTTP response from a GetAppriseTagsWithResponse call
+func ParseGetAppriseTagsResponse(rsp *http.Response) (*GetAppriseTagsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAppriseTagsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AppriseTagsResponseDto
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseDeleteNotificationResponse parses an HTTP response from a DeleteNotificationWithResponse call
 func ParseDeleteNotificationResponse(rsp *http.Response) (*DeleteNotificationResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -58257,32 +59573,6 @@ func ParseRemovePartnerResponse(rsp *http.Response) (*RemovePartnerResponse, err
 	response := &RemovePartnerResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
-	}
-
-	return response, nil
-}
-
-// ParseCreatePartnerDeprecatedResponse parses an HTTP response from a CreatePartnerDeprecatedWithResponse call
-func ParseCreatePartnerDeprecatedResponse(rsp *http.Response) (*CreatePartnerDeprecatedResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &CreatePartnerDeprecatedResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest PartnerResponseDto
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON201 = &dest
-
 	}
 
 	return response, nil
@@ -60597,6 +61887,32 @@ func ParseUpsertTagsResponse(rsp *http.Response) (*UpsertTagsResponse, error) {
 	return response, nil
 }
 
+// ParseBulkUntagAssetsResponse parses an HTTP response from a BulkUntagAssetsWithResponse call
+func ParseBulkUntagAssetsResponse(rsp *http.Response) (*BulkUntagAssetsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BulkUntagAssetsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TagBulkAssetsResponseDto
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseBulkTagAssetsResponse parses an HTTP response from a BulkTagAssetsWithResponse call
 func ParseBulkTagAssetsResponse(rsp *http.Response) (*BulkTagAssetsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -60613,6 +61929,32 @@ func ParseBulkTagAssetsResponse(rsp *http.Response) (*BulkTagAssetsResponse, err
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest TagBulkAssetsResponseDto
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseQueryTagsForAssetsResponse parses an HTTP response from a QueryTagsForAssetsWithResponse call
+func ParseQueryTagsForAssetsResponse(rsp *http.Response) (*QueryTagsForAssetsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &QueryTagsForAssetsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []TagsForAssetsResponseDto
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
