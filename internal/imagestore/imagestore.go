@@ -21,7 +21,7 @@ const DefaultTTL = 2 * time.Minute
 const DownloadGrace = 10 * time.Second
 
 // CacheControl is the Cache-Control header value for served images.
-const CacheControl = "private, max-age=120, immutable"
+const CacheControl = "private, max-age=31536000, immutable"
 
 type entry struct {
 	data     []byte
