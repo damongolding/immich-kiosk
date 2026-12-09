@@ -287,13 +287,15 @@ templ originalImageTimeLocation(viewData common.ViewData, imageIndex int) {
 	}}
 	<div>
 		<div>
-			<h3>
-				if imageDatetime != "" {
+			if imageDatetime != "" {
+				<h3 class="asset--metadata--datetime">
 					{ imageDatetime }
-				} else {
+				</h3>
+			} else {
+				<h3>
 					{ t("unknown_date_time") }
-				}
-			</h3>
+				</h3>
+			}
 		</div>
 		<div>
 			if location != "" {
