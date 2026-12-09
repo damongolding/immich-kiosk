@@ -84,7 +84,8 @@
 
 /* Collage tiles on the right of a row of two */
 @media (orientation: landscape) {
-    .collage-end-landscape:not(.has-weather .collage-under-weather) .asset--metadata--theme-blur::before {
+    .collage-end-landscape:not(.has-weather .collage-under-weather)
+        .asset--metadata--theme-blur::before {
         right: -1rem;
         left: unset;
         background-image: radial-gradient(

@@ -77,7 +77,8 @@
 
 /* Collage tiles on the right of a row of two */
 @media (orientation: landscape) {
-    .collage-end-landscape:not(.has-weather .collage-under-weather) .asset--metadata--theme-fade::before {
+    .collage-end-landscape:not(.has-weather .collage-under-weather)
+        .asset--metadata--theme-fade::before {
         right: -1rem;
         left: unset;
         background-image: radial-gradient(
