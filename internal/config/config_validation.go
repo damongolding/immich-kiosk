@@ -633,6 +633,28 @@ func (c *Config) checkCollageSource() {
 	}
 }
 
+// checkCollageLayouts drops unknown and repeated collage layouts.
+func (c *Config) checkCollageLayouts() {
+	valid := make([]string, 0, len(c.CollageLayouts))
+	for _, layout := range c.CollageLayouts {
+		layout = normaliseLowercaseValue(layout)
+		if layout == "" || slices.Contains(valid, layout) {
+			continue
+		}
+		if !slices.Contains(kiosk.CollageLayouts, layout) {
+			log.Warn("Invalid collage_layouts value, ignoring", "value", layout)
+			continue
+		}
+		valid = append(valid, layout)
+	}
+
+	if len(c.CollageLayouts) > 0 && len(valid) == 0 {
+		log.Warn("No valid collage_layouts, using all layouts")
+	}
+
+	c.CollageLayouts = valid
+}
+
 // checkBurnIn validates burn-in prevention configuration values
 func (c *Config) checkBurnIn() {
 	if c.BurnInOpacity < 0 || c.BurnInOpacity > 100 {
@@ -730,12 +752,33 @@ func convertConfigTypes(typ reflect.Type, settings map[string]any) map[string]an
 				}
 				result[tag] = s
 			}
+		case reflect.Slice:
+			result[tag] = raw
+			if hasLowercaseTag(field) {
+				result[tag] = normaliseLowercaseItems(raw)
+			}
 		default:
 			result[tag] = raw
 		}
 	}
 
 	return result
+}
+
+// normaliseLowercaseItems normalises the strings in a config list.
+func normaliseLowercaseItems(raw any) any {
+	items, ok := raw.([]any)
+	if !ok {
+		return raw
+	}
+	lowered := make([]any, len(items))
+	for i, item := range items {
+		if s, isString := item.(string); isString {
+			item = normaliseLowercaseValue(s)
+		}
+		lowered[i] = item
+	}
+	return lowered
 }
 
 func (c *Config) checkRating() {

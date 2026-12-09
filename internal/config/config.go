@@ -436,6 +436,8 @@ type Config struct {
 
 	SplitviewSource string `json:"splitviewSource" yaml:"splitview_source" mapstructure:"splitview_source" query:"splitview_source" form:"splitview_source" default:"same" lowercase:"true"`
 	CollageSource   string `json:"collageSource" yaml:"collage_source" mapstructure:"collage_source" query:"collage_source" form:"collage_source" default:"same" lowercase:"true"`
+	// CollageLayouts the collage arrangements to pick from; empty means all
+	CollageLayouts []string `json:"collageLayouts" yaml:"collage_layouts" mapstructure:"collage_layouts" query:"collage_layout" form:"collage_layout" default:"[]" lowercase:"true"`
 
 	// UpArrowAction action to perform when up arrow is pressed
 	UpArrowAction string `json:"upArrowAction" yaml:"up_arrow_action" mapstructure:"up_arrow_action" query:"up_arrow_action" form:"up_arrow_action" default:"" lowercase:"true"`
@@ -781,6 +783,7 @@ func (c *Config) Load() error {
 	c.checkBurnIn()
 	c.checkImageDelivery()
 	c.checkCollageSource()
+	c.checkCollageLayouts()
 	c.checkFilterNewest()
 
 	return nil
@@ -878,6 +881,7 @@ func (c *Config) ConfigWithOverrides(queries url.Values, e *echo.Context) error 
 	c.checkTimelines()
 	c.checkImageDelivery()
 	c.checkCollageSource()
+	c.checkCollageLayouts()
 
 	// Disabled features in demo mode
 	if c.Kiosk.DemoMode {

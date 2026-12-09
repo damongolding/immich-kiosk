@@ -19,6 +19,7 @@ import (
 	"github.com/damongolding/immich-kiosk/internal/i18n"
 	"github.com/damongolding/immich-kiosk/internal/immich"
 	"github.com/damongolding/immich-kiosk/internal/kiosk"
+	"github.com/damongolding/immich-kiosk/internal/templates/components"
 	imageComponent "github.com/damongolding/immich-kiosk/internal/templates/components/image"
 	videoComponent "github.com/damongolding/immich-kiosk/internal/templates/components/video"
 	"github.com/damongolding/immich-kiosk/internal/utils"
@@ -1027,7 +1028,9 @@ func generateViewData(requestConfig config.Config, c common.ContextCopy, request
 		}
 
 	case kiosk.LayoutCollage:
-		viewDataFirst, err := ProcessViewImageData(requestConfig, c, isPrefetch)
+		patterns := components.CollageTilePatterns(requestConfig.CollageLayouts)
+
+		viewDataFirst, err := fetchFirstCollageAsset(patterns, requestConfig, c, isPrefetch)
 		if err != nil {
 			return viewData, err
 		}
@@ -1044,7 +1047,7 @@ func generateViewData(requestConfig config.Config, c common.ContextCopy, request
 			ImageOrientation:      immich.LandscapeOrientation,
 		}
 
-		complete, collageErr := fetchCollageAssets(&viewData, collageAssetCount(viewDataFirst), requestConfig, c, isPrefetch, options)
+		complete, collageErr := fetchCollageAssets(&viewData, patterns, requestConfig, c, isPrefetch, options)
 		if collageErr != nil {
 			log.Error("retrieving collage assets", "err", collageErr)
 		}
@@ -1064,20 +1067,46 @@ func generateViewData(requestConfig config.Config, c common.ContextCopy, request
 	return viewData, nil
 }
 
-// collageAssetCount returns how many assets a collage starting with first
-// should hold: 3 if first is portrait, otherwise 3 or 4 at random. A portrait
-// collage ends at 2 if its second tile is also portrait
-func collageAssetCount(first common.ViewImageData) int {
-	if first.ImmichAsset.IsPortrait {
-		return 3
+// fetchFirstCollageAsset fetches the first tile, in the orientation all patterns start with if possible.
+func fetchFirstCollageAsset(patterns [][]immich.ImageOrientation, requestConfig config.Config, c common.ContextCopy, isPrefetch bool) (common.ViewImageData, error) {
+	if orientation := nextCollageOrientation(patterns, 0); orientation != "" {
+		first, err := ProcessViewImageDataWithOptions(requestConfig, c, isPrefetch, common.ViewImageDataOptions{ImageOrientation: orientation})
+		if err == nil {
+			return first, nil
+		}
+		log.Debug("no first collage tile in the wanted orientation", "orientation", orientation, "err", err)
 	}
-	return 3 + rand.IntN(2)
+	return ProcessViewImageData(requestConfig, c, isPrefetch)
 }
 
-// isPortraitPairSlot reports whether the next tile is the second tile of a
-// collage that starts with a portrait, which can be a portrait or landscape.
-func isPortraitPairSlot(assets []common.ViewImageData) bool {
-	return len(assets) == 1 && assets[0].ImmichAsset.IsPortrait
+// collagePatternsFor returns the patterns that fit assets so far.
+func collagePatternsFor(patterns [][]immich.ImageOrientation, assets []common.ViewImageData) [][]immich.ImageOrientation {
+	return slices.DeleteFunc(slices.Clone(patterns), func(p []immich.ImageOrientation) bool {
+		if len(p) < len(assets) {
+			return true
+		}
+		for i, a := range assets {
+			if components.CollageOrientation(a.ImmichAsset) != p[i] {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+// nextCollageOrientation returns the orientation the patterns agree on for tile next, or "".
+func nextCollageOrientation(patterns [][]immich.ImageOrientation, next int) immich.ImageOrientation {
+	var want immich.ImageOrientation
+	for _, p := range patterns {
+		if len(p) <= next {
+			continue
+		}
+		if want != "" && p[next] != want {
+			return ""
+		}
+		want = p[next]
+	}
+	return want
 }
 
 // pinUser makes lookups made with requestConfig use user's library. Asset IDs
@@ -1092,11 +1121,27 @@ func pinUser(requestConfig *config.Config, user string) {
 	requestConfig.URLParamUsers = []string{user}
 }
 
-// fetchCollageAssets appends images to viewData.Assets until it holds total
-// assets, and reports whether it got them all.
-func fetchCollageAssets(viewData *common.ViewData, total int, requestConfig config.Config, c common.ContextCopy, isPrefetch bool, options common.ViewImageDataOptions) (bool, error) {
-	maxAttempts := total * 3
+// fetchCollageAssets adds tiles until one of patterns is filled, and reports whether one was.
+func fetchCollageAssets(viewData *common.ViewData, patterns [][]immich.ImageOrientation, requestConfig config.Config, c common.ContextCopy, isPrefetch bool, options common.ViewImageDataOptions) (bool, error) {
 	requestConfig.ShowVideos = false
+
+	candidates := collagePatternsFor(patterns, viewData.Assets)
+	if len(candidates) == 0 {
+		return false, nil
+	}
+	rand.Shuffle(len(candidates), func(i, j int) {
+		candidates[i], candidates[j] = candidates[j], candidates[i]
+	})
+
+	filled := func() bool {
+		return slices.ContainsFunc(candidates, func(p []immich.ImageOrientation) bool {
+			return len(p) == len(viewData.Assets)
+		})
+	}
+
+	maxAttempts := len(slices.MaxFunc(candidates, func(a, b []immich.ImageOrientation) int {
+		return len(a) - len(b)
+	})) * 3
 
 	firstUser := viewData.Assets[0].User
 	if options.RelativeAssetWanted {
@@ -1104,20 +1149,16 @@ func fetchCollageAssets(viewData *common.ViewData, total int, requestConfig conf
 	}
 
 	for range maxAttempts {
-		if len(viewData.Assets) >= total {
+		if len(viewData.Assets) >= len(candidates[0]) {
 			return true, nil
 		}
 
-		pairable := isPortraitPairSlot(viewData.Assets)
-
 		tileOptions := options
-		if pairable {
-			tileOptions.ImageOrientation = ""
-		}
+		tileOptions.ImageOrientation = nextCollageOrientation(candidates, len(viewData.Assets))
 
 		candidate, err := ProcessViewImageDataWithOptions(requestConfig, c, isPrefetch, tileOptions)
 		if err != nil {
-			return false, err
+			return filled(), err
 		}
 
 		if candidate.ImmichAsset.Type != immich.ImageType {
@@ -1135,14 +1176,16 @@ func fetchCollageAssets(viewData *common.ViewData, total int, requestConfig conf
 			continue
 		}
 
-		viewData.Assets = append(viewData.Assets, candidate)
-
-		if pairable && candidate.ImmichAsset.IsPortrait {
-			return true, nil
+		next := collagePatternsFor(candidates, append(slices.Clone(viewData.Assets), candidate))
+		if len(next) == 0 {
+			continue
 		}
+
+		viewData.Assets = append(viewData.Assets, candidate)
+		candidates = next
 	}
 
-	return len(viewData.Assets) >= total, nil
+	return len(viewData.Assets) >= len(candidates[0]) || filled(), nil
 }
 
 // isSameAsset reports whether a and b are the same image: the same asset, or

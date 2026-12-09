@@ -24,32 +24,38 @@ func TestCollageArrangement(t *testing.T) {
 		{
 			name:         "two assets",
 			assets:       []common.ViewImageData{collageTestAsset("1", false), collageTestAsset("2", true)},
-			arrangements: []string{CollagePair},
+			arrangements: []string{CollageSideBySide},
 			slots:        []string{"a", "b"},
 		},
 		{
 			name:         "three landscape",
 			assets:       []common.ViewImageData{collageTestAsset("1", false), collageTestAsset("2", false), collageTestAsset("3", false)},
-			arrangements: []string{CollageTop},
+			arrangements: []string{CollageWideTop},
 			slots:        []string{"a", "b", "c"},
 		},
 		{
 			name:         "portrait first",
 			assets:       []common.ViewImageData{collageTestAsset("1", true), collageTestAsset("2", false), collageTestAsset("3", false)},
-			arrangements: collageTallArrangements,
+			arrangements: []string{CollageTallLeft, CollageTallRight},
 			slots:        []string{"a", "b", "c"},
 		},
 		{
 			name:         "portrait last",
 			assets:       []common.ViewImageData{collageTestAsset("1", false), collageTestAsset("2", false), collageTestAsset("3", true)},
-			arrangements: collageTallArrangements,
+			arrangements: []string{CollageTallLeft, CollageTallRight},
 			slots:        []string{"b", "c", "a"},
 		},
 		{
 			name:         "first portrait gets the tall slot",
 			assets:       []common.ViewImageData{collageTestAsset("1", false), collageTestAsset("2", true), collageTestAsset("3", true)},
-			arrangements: collageTallArrangements,
+			arrangements: []string{CollageTallLeft, CollageTallRight},
 			slots:        []string{"b", "a", "c"},
+		},
+		{
+			name:         "three portrait",
+			assets:       []common.ViewImageData{collageTestAsset("1", true), collageTestAsset("2", true), collageTestAsset("3", true)},
+			arrangements: []string{CollageColumns},
+			slots:        []string{"a", "b", "c"},
 		},
 		{
 			name:         "four assets",
@@ -67,7 +73,7 @@ func TestCollageArrangement(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			arrangement, slots := CollageArrangement(tt.assets)
+			arrangement, slots := CollageArrangement(tt.assets, nil)
 
 			if !slices.Contains(tt.arrangements, arrangement) {
 				t.Errorf("arrangement = %q, want one of %v", arrangement, tt.arrangements)
@@ -83,9 +89,9 @@ func TestCollageArrangement(t *testing.T) {
 func TestCollageArrangementIsStable(t *testing.T) {
 	assets := []common.ViewImageData{collageTestAsset("x", true), collageTestAsset("y", false), collageTestAsset("z", false)}
 
-	want, _ := CollageArrangement(assets)
+	want, _ := CollageArrangement(assets, nil)
 	for range 10 {
-		if got, _ := CollageArrangement(assets); got != want {
+		if got, _ := CollageArrangement(assets, nil); got != want {
 			t.Fatalf("arrangement changed from %q to %q for the same assets", want, got)
 		}
 	}
@@ -98,14 +104,56 @@ func TestCollageArrangementUsesAllTallArrangements(t *testing.T) {
 	for _, id := range ids {
 		arrangement, _ := CollageArrangement([]common.ViewImageData{
 			collageTestAsset(id, true), collageTestAsset(id+"-2", false), collageTestAsset(id+"-3", false),
-		})
+		}, nil)
 		seen[arrangement] = true
 	}
 
-	for _, a := range collageTallArrangements {
+	for _, a := range []string{CollageTallLeft, CollageTallRight} {
 		if !seen[a] {
 			t.Errorf("arrangement %q never chosen across %d asset sets", a, len(ids))
 		}
+	}
+}
+
+func TestCollageArrangementAllowedLayouts(t *testing.T) {
+	portraitFirst := []common.ViewImageData{collageTestAsset("1", true), collageTestAsset("2", false), collageTestAsset("3", false)}
+	twoLandscape := []common.ViewImageData{collageTestAsset("1", false), collageTestAsset("2", false)}
+
+	tests := []struct {
+		name    string
+		assets  []common.ViewImageData
+		allowed []string
+		want    string
+		slots   []string
+	}{
+		{name: "only right", assets: portraitFirst, allowed: []string{CollageTallRight}, want: CollageTallRight, slots: []string{"a", "b", "c"}},
+		{name: "only left", assets: portraitFirst, allowed: []string{CollageTallLeft}, want: CollageTallLeft, slots: []string{"a", "b", "c"}},
+		{name: "best allowed fit", assets: portraitFirst, allowed: []string{CollageWideTop, CollageBrick}, want: CollageWideTop, slots: []string{"a", "b", "c"}},
+		{name: "no allowed layout of that size", assets: twoLandscape, allowed: []string{CollageWideTop}, want: CollageSideBySide, slots: []string{"a", "b"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, slots := CollageArrangement(tt.assets, tt.allowed)
+			if got != tt.want {
+				t.Errorf("arrangement = %q, want %q", got, tt.want)
+			}
+			if !slices.Equal(slots, tt.slots) {
+				t.Errorf("slots = %v, want %v", slots, tt.slots)
+			}
+		})
+	}
+}
+
+func TestCollageTilePatterns(t *testing.T) {
+	if got := CollageTilePatterns(nil); len(got) != 5 {
+		t.Errorf("all layouts give %d patterns, want 5 (left and right share one)", len(got))
+	}
+
+	got := CollageTilePatterns([]string{CollageTallLeft, CollageTallRight})
+	want := []immich.ImageOrientation{immich.PortraitOrientation, immich.LandscapeOrientation, immich.LandscapeOrientation}
+	if len(got) != 1 || !slices.Equal(got[0], want) {
+		t.Errorf("left and right give %v, want [%v]", got, want)
 	}
 }
 
@@ -114,17 +162,17 @@ func TestCollageSlotIsEnd(t *testing.T) {
 		arrangement, slot       string
 		wantLandscape, wantPort bool
 	}{
-		{CollagePair, "a", false, false},
-		{CollagePair, "b", true, false},
-		{CollageTop, "a", false, false},
-		{CollageTop, "b", false, true},
-		{CollageTop, "c", true, true},
-		{CollageLeft, "a", false, false},
-		{CollageLeft, "b", true, false},
-		{CollageLeft, "c", true, true},
-		{CollageRight, "a", true, false},
-		{CollageRight, "b", false, false},
-		{CollageRight, "c", false, true},
+		{CollageSideBySide, "a", false, false},
+		{CollageSideBySide, "b", true, false},
+		{CollageWideTop, "a", false, false},
+		{CollageWideTop, "b", false, true},
+		{CollageWideTop, "c", true, true},
+		{CollageTallLeft, "a", false, false},
+		{CollageTallLeft, "b", true, false},
+		{CollageTallLeft, "c", true, true},
+		{CollageTallRight, "a", true, false},
+		{CollageTallRight, "b", false, false},
+		{CollageTallRight, "c", false, true},
 		{CollageBrick, "a", false, false},
 		{CollageBrick, "b", true, false},
 		{CollageBrick, "c", false, true},
@@ -144,9 +192,9 @@ func TestCollageSlotIsEnd(t *testing.T) {
 }
 
 func TestCollageSlotIsUnderWeather(t *testing.T) {
-	for _, arrangement := range []string{CollagePair, CollageTop, CollageLeft, CollageRight, CollageBrick} {
+	for _, arrangement := range []string{CollageSideBySide, CollageWideTop, CollageTallLeft, CollageTallRight, CollageBrick} {
 		for _, slot := range []string{"a", "b", "c", "d"} {
-			want := (arrangement == CollageLeft || arrangement == CollageBrick) && slot == "b"
+			want := (arrangement == CollageTallLeft || arrangement == CollageBrick) && slot == "b"
 			if got := CollageSlotIsUnderWeather(arrangement, slot); got != want {
 				t.Errorf("CollageSlotIsUnderWeather(%q, %q) = %v, want %v", arrangement, slot, got, want)
 			}

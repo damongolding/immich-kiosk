@@ -51,13 +51,13 @@
 }
 
 /* a | b */
-.collage-pair {
+.collage-2-side-by-side {
     grid-template-areas: "a b";
     grid-template-columns: 1fr 1fr;
 }
 
 /* a across the top, b and c below */
-.collage-top {
+.collage-3-wide-top {
     grid-template-areas:
         "a a"
         "b c";
@@ -66,7 +66,7 @@
 }
 
 /* a down the left, b over c on the right */
-.collage-left {
+.collage-3-tall-left {
     grid-template-areas:
         "a b"
         "a c";
@@ -75,7 +75,7 @@
 }
 
 /* a down the right, b over c on the left */
-.collage-right {
+.collage-3-tall-right {
     grid-template-areas:
         "b a"
         "c a";
@@ -84,7 +84,7 @@
 }
 
 /* narrow a and wide b, over wide c and narrow d */
-.collage-brick {
+.collage-4-brick {
     grid-template-areas:
         "a b b"
         "c c d";
@@ -92,9 +92,15 @@
     grid-template-columns: 37fr 25fr 38fr;
 }
 
+/* a | b | c */
+.collage-3-columns {
+    grid-template-areas: "a b c";
+    grid-template-columns: 1fr 1fr 1fr;
+}
+
 /* Portrait screens use each arrangement transposed */
 @media (orientation: portrait) {
-    .collage-pair {
+    .collage-2-side-by-side {
         grid-template-areas:
             "a"
             "b";
@@ -102,7 +108,7 @@
         grid-template-columns: 1fr;
     }
 
-    .collage-top {
+    .collage-3-wide-top {
         grid-template-areas:
             "a b"
             "a c";
@@ -110,7 +116,7 @@
         grid-template-columns: 2fr 1fr;
     }
 
-    .collage-left {
+    .collage-3-tall-left {
         grid-template-areas:
             "a a"
             "b c";
@@ -118,7 +124,7 @@
         grid-template-columns: 1fr 1fr;
     }
 
-    .collage-right {
+    .collage-3-tall-right {
         grid-template-areas:
             "b c"
             "a a";
@@ -126,12 +132,21 @@
         grid-template-columns: 1fr 1fr;
     }
 
-    .collage-brick {
+    .collage-4-brick {
         grid-template-areas:
             "a c"
             "b c"
             "b d";
         grid-template-rows: 37fr 25fr 38fr;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    /* a | b over c */
+    .collage-3-columns {
+        grid-template-areas:
+            "a b"
+            "c c";
+        grid-template-rows: 1fr 1fr;
         grid-template-columns: 1fr 1fr;
     }
 }

@@ -42,7 +42,7 @@ templ RenderMoreInfo(viewData common.ViewData, secret string) {
 		isCollage := viewData.Layout == kiosk.LayoutCollage && len(viewData.Assets) > 1
 		arrangement, slots := "", []string(nil)
 		if isCollage {
-			arrangement, slots = components.CollageArrangement(viewData.Assets)
+			arrangement, slots = components.CollageArrangement(viewData.Assets, viewData.CollageLayouts)
 		}
 	}}
 	<div id="more-info" class={ "more-info--layout-" + viewData.Layout, templ.KV("more-info--frameless", viewData.Frameless), templ.KV("more-info--collage collage-"+arrangement, isCollage) } hx-swap-oob="true">

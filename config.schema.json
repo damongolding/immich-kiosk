@@ -251,6 +251,15 @@
       "default": "same",
       "description": "Controls where the other tiles in the collage layout are picked from. 'same' (default) picks every tile from the first tile's source and user, e.g. the same album, person or date range. 'random' picks each tile independently, so tiles can come from different sources and users. Only applies when layout is 'collage'."
     },
+    "collage_layouts": {
+      "type": ["string", "array"],
+      "items": {
+        "type": "string",
+        "enum": ["2-side-by-side", "3-wide-top", "3-tall-left", "3-tall-right", "3-columns", "4-brick"]
+      },
+      "uniqueItems": true,
+      "description": "Which collage arrangements can be used. '2-side-by-side' is two portrait images side by side, '3-wide-top' is one wide landscape image above two, '3-tall-left' and '3-tall-right' are a tall portrait image beside two landscape images, '3-columns' is three portrait images side by side, and '4-brick' is four landscape images in two offset rows. Leave empty to use all of them. Only applies when layout is 'collage'."
+    },
     "sleep_start": {
       "type": ["string", "integer"]
     },

@@ -786,6 +786,47 @@ func TestCheckCollageSource(t *testing.T) {
 	}
 }
 
+func TestCheckCollageLayouts(t *testing.T) {
+	tests := []struct {
+		name string
+		in   []string
+		want []string
+	}{
+		{name: "empty", in: nil, want: []string{}},
+		{name: "valid", in: []string{"3-wide-top", "4-brick"}, want: []string{"3-wide-top", "4-brick"}},
+		{name: "case and spaces", in: []string{" 3-Wide-TOP ", "3-Tall-Left"}, want: []string{"3-wide-top", "3-tall-left"}},
+		{name: "unknown dropped", in: []string{"3-wide-top", "spiral"}, want: []string{"3-wide-top"}},
+		{name: "repeats dropped", in: []string{"3-wide-top", "3-wide-top"}, want: []string{"3-wide-top"}},
+		{name: "all unknown", in: []string{"spiral"}, want: []string{}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := New()
+			c.CollageLayouts = tt.in
+			c.checkCollageLayouts()
+			if !slices.Equal(c.CollageLayouts, tt.want) {
+				t.Errorf("checkCollageLayouts(%q) = %q, want %q", tt.in, c.CollageLayouts, tt.want)
+			}
+		})
+	}
+}
+
+func TestCollageLayoutsQueryOverride(t *testing.T) {
+	c := New()
+	c.CollageLayouts = []string{"2-side-by-side"}
+
+	req := httptest.NewRequest(http.MethodGet, "/?collage_layout=3-WIDE-TOP&collage_layout=4-brick&collage_layout=spiral", nil)
+	ctx := echo.New().NewContext(req, httptest.NewRecorder())
+
+	if err := c.ConfigWithOverrides(ctx.QueryParams(), ctx); err != nil {
+		t.Fatalf("ConfigWithOverrides() error = %v", err)
+	}
+	if want := []string{"3-wide-top", "4-brick"}; !slices.Equal(c.CollageLayouts, want) {
+		t.Errorf("collage_layouts = %q, want %q", c.CollageLayouts, want)
+	}
+}
+
 func TestCollageSourceQueryOverride(t *testing.T) {
 	if got := New().CollageSource; got != kiosk.CollageSourceSame {
 		t.Fatalf("default collage_source = %q, want %q", got, kiosk.CollageSourceSame)
@@ -846,6 +887,8 @@ func TestCheckSchemaCaseInsensitive(t *testing.T) {
 		{name: "splitview_source invalid", key: "splitview_source", value: "other", want: false},
 		{name: "collage_source padded mixed case", key: "collage_source", value: " Random ", want: true},
 		{name: "collage_source invalid", key: "collage_source", value: "other", want: false},
+		{name: "collage_layouts mixed case", key: "collage_layouts", value: []any{" 3-Wide-Top ", "4-BRICK"}, want: true},
+		{name: "collage_layouts invalid", key: "collage_layouts", value: []any{"3-wide-top", "spiral"}, want: false},
 		{name: "up_arrow_action mixed case", key: "up_arrow_action", value: "More-Info", want: true},
 		{name: "up_arrow_action invalid", key: "up_arrow_action", value: "jump", want: false},
 		{name: "config_validation_level mixed case", key: "kiosk", value: map[string]any{"config_validation_level": "Warning"}, want: true},

@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -13,9 +14,9 @@ import (
 )
 
 var (
-	collageFramePattern = regexp.MustCompile(`frame--collage collage-(pair|top|left|right|brick)\b`)
+	collageFramePattern = regexp.MustCompile(`frame--collage collage-(2-side-by-side|3-wide-top|3-tall-left|3-tall-right|3-columns|4-brick)\b`)
 	collageSlotPattern  = regexp.MustCompile(`frame--layout-collage collage-slot-[a-d]\b`)
-	moreInfoPattern     = regexp.MustCompile(`id="more-info" class="[^"]*more-info--collage collage-(pair|top|left|right|brick)"`)
+	moreInfoPattern     = regexp.MustCompile(`id="more-info" class="[^"]*more-info--collage collage-(2-side-by-side|3-wide-top|3-tall-left|3-tall-right|3-columns|4-brick)"`)
 	moreInfoSlotPattern = regexp.MustCompile(`more-info--image-[a-z]+ collage-slot-([a-d])\b`)
 )
 
@@ -48,9 +49,9 @@ func TestNewAsset_CollageRendersThreeOrFourImages(t *testing.T) {
 	}
 
 	tiles := len(collageSlotPattern.FindAllString(body, -1))
-	want := map[string]int{"top": 3, "brick": 4}[frame[1]]
+	want := map[string]int{"3-wide-top": 3, "4-brick": 4}[frame[1]]
 	if want == 0 {
-		t.Fatalf("arrangement = %q, want top or brick for landscape images", frame[1])
+		t.Fatalf("arrangement = %q, want 3-wide-top or 4-brick for landscape images", frame[1])
 	}
 	if tiles != want {
 		t.Errorf("%s collage has %d tiles, want %d", frame[1], tiles, want)
@@ -79,8 +80,8 @@ func TestPreviousAsset_CollagePortraitTakesTallSlot(t *testing.T) {
 	body := rec.Body.String()
 
 	frame := collageFramePattern.FindStringSubmatch(body)
-	if frame == nil || !slices.Contains([]string{"left", "right"}, frame[1]) {
-		t.Fatalf("arrangement = %v, want left or right; body starts: %.300s", frame, body)
+	if frame == nil || !slices.Contains([]string{"3-tall-left", "3-tall-right"}, frame[1]) {
+		t.Fatalf("arrangement = %v, want 3-tall-left or 3-tall-right; body starts: %.300s", frame, body)
 	}
 
 	slots := collageSlotPattern.FindAllString(body, -1)
@@ -246,10 +247,8 @@ func collageSlides(t *testing.T, rt *routeTest, n int) [][]string {
 	return slides
 }
 
-// TestNewAsset_CollagePortraitOnlyMakesPairs checks that a source with no
-// landscape images gets a | b pairs of portraits, and works through its
-// assets without repeating them.
-func TestNewAsset_CollagePortraitOnlyMakesPairs(t *testing.T) {
+// TestNewAsset_CollagePortraitOnlyMakesPairsOrColumns checks portrait-only sources don't repeat tiles.
+func TestNewAsset_CollagePortraitOnlyMakesPairsOrColumns(t *testing.T) {
 	rt := newRouteTest(t)
 
 	assets := make([]string, 12)
@@ -261,9 +260,9 @@ func TestNewAsset_CollagePortraitOnlyMakesPairs(t *testing.T) {
 	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+strings.Join(assets, ",")+"]"))
 
 	seen := map[string]bool{}
-	for i, slide := range collageSlides(t, rt, 6) {
-		if len(slide) != 2 {
-			t.Errorf("slide %d has tiles %v, want an a | b pair", i, slide)
+	for i, slide := range collageSlides(t, rt, 4) {
+		if len(slide) != 2 && len(slide) != 3 {
+			t.Errorf("slide %d has tiles %v, want a pair or columns", i, slide)
 		}
 		for _, id := range slide {
 			if seen[id] {
@@ -273,8 +272,8 @@ func TestNewAsset_CollagePortraitOnlyMakesPairs(t *testing.T) {
 		}
 	}
 
-	if n := len(rt.immich.RequestsTo(http.MethodPost, "/api/search/random")); n > 6 {
-		t.Errorf("random searches = %d for 6 slides, want at most 6", n)
+	if n := len(rt.immich.RequestsTo(http.MethodPost, "/api/search/random")); n > 4 {
+		t.Errorf("random searches = %d for 4 slides, want at most 4", n)
 	}
 }
 
@@ -419,5 +418,135 @@ func TestNewAsset_ExtraTilesAreImageOnly(t *testing.T) {
 				t.Error("no image-only search for the extra tiles")
 			}
 		})
+	}
+}
+
+// collageWithLayouts renders one slide and returns its arrangement ("" if none) and tile count.
+func collageWithLayouts(t *testing.T, portraits, landscapes int, layouts ...string) (string, int) {
+	t.Helper()
+
+	rt := newRouteTest(t)
+	var assets []string
+	add := func(id string, width, height int) {
+		assets = append(assets, imageAssetJSON(id, width, height))
+		rt.immich.Handle("GET /api/assets/"+id+"/thumbnail", respondPNG(t, width, height))
+	}
+	for i := range portraits {
+		add(fmt.Sprintf("p-%d", i), 300, 400)
+	}
+	for i := range landscapes {
+		add(fmt.Sprintf("l-%d", i), 400, 300)
+	}
+	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+strings.Join(assets, ",")+"]"))
+
+	form := url.Values{
+		"client_width":   {"1600"},
+		"client_height":  {"900"},
+		"layout":         {"collage"},
+		"collage_layout": layouts,
+	}
+	rec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", form)
+	if err != nil {
+		t.Fatalf("NewAsset() error = %v", err)
+	}
+
+	body := rec.Body.String()
+	frame := collageFramePattern.FindStringSubmatch(body)
+	if frame == nil {
+		return "", 0
+	}
+	return frame[1], len(collageSlotPattern.FindAllString(body, -1))
+}
+
+func TestNewAsset_CollageLayoutsLimitArrangements(t *testing.T) {
+	for range 5 {
+		if got, tiles := collageWithLayouts(t, 0, 8, "4-brick"); got != "4-brick" || tiles != 4 {
+			t.Fatalf("brick only: got %q with %d tiles, want brick with 4", got, tiles)
+		}
+	}
+}
+
+func TestNewAsset_CollageLayoutsNoneFitShowsSingle(t *testing.T) {
+	if got, _ := collageWithLayouts(t, 0, 8, "2-side-by-side"); got != "" {
+		t.Errorf("pair only with landscape images: got %q, want a single image", got)
+	}
+}
+
+func TestNewAsset_CollageFallsBackToSmallerLayout(t *testing.T) {
+	for range 8 {
+		if got, tiles := collageWithLayouts(t, 0, 3, "3-wide-top", "4-brick"); got != "3-wide-top" || tiles != 3 {
+			t.Fatalf("3 images with top and brick: got %q with %d tiles, want top with 3", got, tiles)
+		}
+	}
+}
+
+func TestNewAsset_CollageFirstTileFitsLayouts(t *testing.T) {
+	if got, tiles := collageWithLayouts(t, 2, 6, "4-brick"); got != "4-brick" || tiles != 4 {
+		t.Errorf("brick only with portraits first: got %q with %d tiles, want brick with 4", got, tiles)
+	}
+}
+
+func TestNewAsset_CollageNoTileFitsShowsSingle(t *testing.T) {
+	if got, _ := collageWithLayouts(t, 6, 0, "4-brick"); got != "" {
+		t.Errorf("brick only with portrait images: got %q, want a single image", got)
+	}
+}
+
+func TestNewAsset_CollageColumns(t *testing.T) {
+	for range 5 {
+		if got, tiles := collageWithLayouts(t, 8, 0, "3-columns"); got != "3-columns" || tiles != 3 {
+			t.Fatalf("columns only with portraits: got %q with %d tiles, want 3-columns with 3", got, tiles)
+		}
+	}
+}
+
+func TestNewAsset_CollageSameSourceKeepsAlbum(t *testing.T) {
+	rt := newRouteTest(t)
+
+	albums := map[string]string{
+		"aaaaaaaa-0000-0000-0000-000000000000": "a",
+		"bbbbbbbb-0000-0000-0000-000000000000": "b",
+	}
+	items := map[string]string{}
+	for albumID, prefix := range albums {
+		assets := make([]string, 6)
+		for i := range assets {
+			id := fmt.Sprintf("%s-%d", prefix, i)
+			assets[i] = imageAssetJSON(id, 400, 300)
+			rt.immich.Handle("GET /api/assets/"+id+"/thumbnail", respondPNG(t, 400, 300))
+		}
+		items[albumID] = strings.Join(assets, ",")
+	}
+
+	rt.immich.Handle("POST /api/search/metadata", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Filter struct {
+				AlbumIDs struct {
+					Any []string `json:"any"`
+				} `json:"albumIds"`
+			} `json:"filter"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body.Filter.AlbumIDs.Any) != 1 {
+			http.Error(w, "want one album", http.StatusBadRequest)
+			return
+		}
+		album := items[body.Filter.AlbumIDs.Any[0]]
+		respondJSON(http.StatusOK, `{"assets":{"items":[`+album+`],"nextPage":""}}`)(w, r)
+	})
+
+	rt.cfg.Albums = []string{"aaaaaaaa-0000-0000-0000-000000000000", "bbbbbbbb-0000-0000-0000-000000000000"}
+	rt.cfg.CollageSource = "same"
+
+	for i, slide := range collageSlides(t, rt, 4) {
+		if len(slide) < 2 {
+			t.Fatalf("slide %d has tiles %v, want a collage", i, slide)
+		}
+		album, _, _ := strings.Cut(slide[0], "-")
+		for _, id := range slide[1:] {
+			if !strings.HasPrefix(id, album+"-") {
+				t.Errorf("slide %d has tiles %v, want all from album %q", i, slide, album)
+				break
+			}
+		}
 	}
 }

@@ -78,7 +78,7 @@ templ layoutCollage(viewData common.ViewData) {
 	{{
 		slide, okSlide := slideRandom(viewData.Transition)
 		push, okPush := pushRandom(viewData.Transition)
-		arrangement, slots := components.CollageArrangement(viewData.Assets)
+		arrangement, slots := components.CollageArrangement(viewData.Assets, viewData.CollageLayouts)
 	}}
 	<div class={ "frame", "frame--collage", "collage-" + arrangement, templ.KV("frame-black-bg", !viewData.BackgroundBlur), templ.KV(slide, okSlide), templ.KV(push, okPush) }>
 		for imageIndex, slot := range slots {

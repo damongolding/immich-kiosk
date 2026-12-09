@@ -26,15 +26,33 @@ func ImageSrc(delivery, imageData string) string {
 // Collage arrangements. Each is a CSS grid template; the slots it uses are
 // named a, b, c and d, with a being the largest or tallest.
 const (
-	CollagePair  = "pair"  // a | b
-	CollageTop   = "top"   // a across the top, b and c below
-	CollageLeft  = "left"  // a down the left, b over c on the right
-	CollageRight = "right" // a down the right, b over c on the left
-	CollageBrick = "brick" // narrow a and wide b, over wide c and narrow d
+	CollageSideBySide = kiosk.CollageLayoutSideBySide // a | b
+	CollageWideTop    = kiosk.CollageLayoutWideTop    // a across the top, b and c below
+	CollageTallLeft   = kiosk.CollageLayoutTallLeft   // a down the left, b over c on the right
+	CollageTallRight  = kiosk.CollageLayoutTallRight  // a down the right, b over c on the left
+	CollageBrick      = kiosk.CollageLayoutBrick      // narrow a and wide b, over wide c and narrow d
+	CollageColumns    = kiosk.CollageLayoutColumns    // a | b | c
 )
 
-// collageTallArrangements are the 3-asset arrangements with a tall slot a.
-var collageTallArrangements = []string{CollageLeft, CollageRight}
+// collageLayout is an arrangement and the orientation of each tile, in slot order.
+type collageLayout struct {
+	name  string
+	tiles []immich.ImageOrientation
+}
+
+const (
+	portrait  = immich.PortraitOrientation
+	landscape = immich.LandscapeOrientation
+)
+
+var collageLayouts = []collageLayout{
+	{CollageSideBySide, []immich.ImageOrientation{portrait, portrait}},
+	{CollageWideTop, []immich.ImageOrientation{landscape, landscape, landscape}},
+	{CollageTallLeft, []immich.ImageOrientation{portrait, landscape, landscape}},
+	{CollageTallRight, []immich.ImageOrientation{portrait, landscape, landscape}},
+	{CollageBrick, []immich.ImageOrientation{landscape, landscape, landscape, landscape}},
+	{CollageColumns, []immich.ImageOrientation{portrait, portrait, portrait}},
+}
 
 // collageSlotNames lists the slot names in the order they are handed out.
 var collageSlotNames = []string{"a", "b", "c", "d"}
@@ -49,45 +67,113 @@ func CreateDataTag(tags []immich.Tag) string {
 	return strings.Join(clean, " ")
 }
 
-// CollageArrangement returns the arrangement for assets and the slot each
-// asset occupies, indexed like assets. The result depends only on the
-// assets' IDs and orientations, so the same assets always get the same
-// arrangement.
-//
-//   - 2 assets: pair.
-//   - 3 assets with a portrait: left or right, with the first portrait
-//     asset in the tall slot a.
-//   - 3 assets, none portrait: top.
-//   - 4 or more assets: brick, using the first 4.
-func CollageArrangement(assets []common.ViewImageData) (string, []string) {
-	switch {
-	case len(assets) >= 4:
-		return CollageBrick, slices.Clone(collageSlotNames[:4])
+// allowedCollageLayouts returns the layouts named in allowed, or all if empty.
+func allowedCollageLayouts(allowed []string) []collageLayout {
+	if len(allowed) == 0 {
+		return collageLayouts
+	}
+	return slices.DeleteFunc(slices.Clone(collageLayouts), func(l collageLayout) bool {
+		return !slices.Contains(allowed, l.name)
+	})
+}
 
-	case len(assets) == 3:
-		portrait := slices.IndexFunc(assets, func(a common.ViewImageData) bool {
-			return a.ImmichAsset.IsPortrait
-		})
-		if portrait < 0 {
-			return CollageTop, slices.Clone(collageSlotNames[:3])
+// CollageTilePatterns returns the distinct tile orientations of the allowed layouts.
+func CollageTilePatterns(allowed []string) [][]immich.ImageOrientation {
+	var patterns [][]immich.ImageOrientation
+	for _, l := range allowedCollageLayouts(allowed) {
+		if !slices.ContainsFunc(patterns, func(p []immich.ImageOrientation) bool { return slices.Equal(p, l.tiles) }) {
+			patterns = append(patterns, l.tiles)
 		}
+	}
+	return patterns
+}
 
-		slots := make([]string, 3)
-		slots[portrait] = "a"
-		next := 1
-		for i := range slots {
-			if i != portrait {
-				slots[i] = collageSlotNames[next]
-				next++
+// CollageOrientation is the tile orientation an asset fills.
+func CollageOrientation(asset immich.Asset) immich.ImageOrientation {
+	if asset.IsPortrait {
+		return portrait
+	}
+	return landscape
+}
+
+// CollageArrangement returns the allowed layout that best fits assets, and
+// each asset's slot. The same assets always get the same result.
+func CollageArrangement(assets []common.ViewImageData, allowed []string) (string, []string) {
+	assets = assets[:min(len(assets), len(collageSlotNames))]
+
+	candidates := slices.DeleteFunc(slices.Clone(allowedCollageLayouts(allowed)), func(l collageLayout) bool {
+		return len(l.tiles) != len(assets)
+	})
+	if len(candidates) == 0 {
+		candidates = slices.DeleteFunc(slices.Clone(collageLayouts), func(l collageLayout) bool {
+			return len(l.tiles) != len(assets)
+		})
+	}
+	if len(candidates) == 0 {
+		return CollageSideBySide, slices.Clone(collageSlotNames[:len(assets)])
+	}
+
+	var best []collageLayout
+	var bestSlots [][]string
+	bestScore := -1
+	for _, l := range candidates {
+		slots, score := collageSlots(assets, l.tiles)
+		switch {
+		case score > bestScore:
+			best, bestSlots, bestScore = []collageLayout{l}, [][]string{slots}, score
+		case score == bestScore:
+			best, bestSlots = append(best, l), append(bestSlots, slots)
+		}
+	}
+
+	pick := collageAssetsHash(assets) % uint32(len(best))
+	return best[pick].name, bestSlots[pick]
+}
+
+// collageSlots returns each asset's slot and how many tiles fit their orientation.
+func collageSlots(assets []common.ViewImageData, tiles []immich.ImageOrientation) ([]string, int) {
+	inOrder := 0
+	for i, want := range tiles {
+		if CollageOrientation(assets[i].ImmichAsset) == want {
+			inOrder++
+		}
+	}
+
+	slots, score := collageMatchedSlots(assets, tiles)
+	if score > inOrder {
+		return slots, score
+	}
+	return slices.Clone(collageSlotNames[:len(assets)]), inOrder
+}
+
+// collageMatchedSlots gives each tile the first unused asset of its orientation.
+func collageMatchedSlots(assets []common.ViewImageData, tiles []immich.ImageOrientation) ([]string, int) {
+	slots := make([]string, len(assets))
+	var unfilled []int
+	score := 0
+
+	for tile, want := range tiles {
+		i := -1
+		for j, a := range assets {
+			if slots[j] == "" && CollageOrientation(a.ImmichAsset) == want {
+				i = j
+				break
 			}
 		}
-
-		pick := collageAssetsHash(assets) % uint32(len(collageTallArrangements))
-		return collageTallArrangements[pick], slots
-
-	default:
-		return CollagePair, slices.Clone(collageSlotNames[:len(assets)])
+		if i < 0 {
+			unfilled = append(unfilled, tile)
+			continue
+		}
+		slots[i] = collageSlotNames[tile]
+		score++
 	}
+
+	for _, tile := range unfilled {
+		i := slices.Index(slots, "")
+		slots[i] = collageSlotNames[tile]
+	}
+
+	return slots, score
 }
 
 // collageAssetsHash returns the first 4 bytes of the SHA-256 of the assets' IDs.
@@ -102,11 +188,12 @@ func collageAssetsHash(assets []common.ViewImageData) uint32 {
 // collageEndSlots lists, per arrangement, the slots that sit on the right of
 // a row of two tiles, for landscape and portrait screens.
 var collageEndSlots = map[string]struct{ landscape, portrait []string }{
-	CollagePair:  {landscape: []string{"b"}},
-	CollageTop:   {landscape: []string{"c"}, portrait: []string{"b", "c"}},
-	CollageLeft:  {landscape: []string{"b", "c"}, portrait: []string{"c"}},
-	CollageRight: {landscape: []string{"a"}, portrait: []string{"c"}},
-	CollageBrick: {landscape: []string{"b", "d"}, portrait: []string{"c", "d"}},
+	CollageSideBySide: {landscape: []string{"b"}},
+	CollageWideTop:    {landscape: []string{"c"}, portrait: []string{"b", "c"}},
+	CollageTallLeft:   {landscape: []string{"b", "c"}, portrait: []string{"c"}},
+	CollageTallRight:  {landscape: []string{"a"}, portrait: []string{"c"}},
+	CollageBrick:      {landscape: []string{"b", "d"}, portrait: []string{"c", "d"}},
+	CollageColumns:    {landscape: []string{"c"}, portrait: []string{"b"}},
 }
 
 // CollageSlotIsEnd reports whether slot sits on the right of a row of two
@@ -119,8 +206,8 @@ func CollageSlotIsEnd(arrangement, slot string) (bool, bool) {
 // collageUnderWeatherSlots lists, per arrangement, the slots whose bottom
 // right corner sits under the weather on landscape screens.
 var collageUnderWeatherSlots = map[string][]string{
-	CollageLeft:  {"b"},
-	CollageBrick: {"b"},
+	CollageTallLeft: {"b"},
+	CollageBrick:    {"b"},
 }
 
 // CollageSlotIsUnderWeather reports whether slot sits under the weather in
