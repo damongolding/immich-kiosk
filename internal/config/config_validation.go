@@ -17,6 +17,9 @@ import (
 	"github.com/xeipuuv/gojsonschema"
 )
 
+// tagEnabled is the value of a struct tag that switches a behaviour on.
+const tagEnabled = "true"
+
 const uuidPattern = `[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`
 
 var (
@@ -97,7 +100,12 @@ func normaliseLowercaseValue(s string) string {
 
 // hasLowercaseTag reports whether a config field is tagged `lowercase:"true"`.
 func hasLowercaseTag(field reflect.StructField) bool {
-	return field.Tag.Get("lowercase") == "true"
+	return field.Tag.Get("lowercase") == tagEnabled
+}
+
+// hasChoicesTag reports whether a config list only takes values from a fixed set.
+func hasChoicesTag(field reflect.StructField) bool {
+	return field.Tag.Get("choices") == tagEnabled
 }
 
 // loadSecretFromFile attempts to read and return a secret from the specified file
@@ -754,7 +762,7 @@ func convertConfigTypes(typ reflect.Type, settings map[string]any) map[string]an
 			}
 		case reflect.Slice:
 			result[tag] = raw
-			if hasLowercaseTag(field) {
+			if hasLowercaseTag(field) && hasChoicesTag(field) {
 				result[tag] = normaliseLowercaseItems(raw)
 			}
 		default:

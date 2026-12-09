@@ -437,7 +437,7 @@ type Config struct {
 	SplitviewSource string `json:"splitviewSource" yaml:"splitview_source" mapstructure:"splitview_source" query:"splitview_source" form:"splitview_source" default:"same" lowercase:"true"`
 	CollageSource   string `json:"collageSource" yaml:"collage_source" mapstructure:"collage_source" query:"collage_source" form:"collage_source" default:"same" lowercase:"true"`
 	// CollageLayouts the collage arrangements to pick from; empty means all
-	CollageLayouts []string `json:"collageLayouts" yaml:"collage_layouts" mapstructure:"collage_layouts" query:"collage_layout" form:"collage_layout" default:"[]" lowercase:"true"`
+	CollageLayouts []string `json:"collageLayouts" yaml:"collage_layouts" mapstructure:"collage_layouts" query:"collage_layout" form:"collage_layout" default:"[]" lowercase:"true" choices:"true"`
 
 	// UpArrowAction action to perform when up arrow is pressed
 	UpArrowAction string `json:"upArrowAction" yaml:"up_arrow_action" mapstructure:"up_arrow_action" query:"up_arrow_action" form:"up_arrow_action" default:"" lowercase:"true"`
@@ -969,7 +969,7 @@ func copyRec(src, dst reflect.Value, seen map[unsafe.Pointer]reflect.Value) {
 		for i := range src.NumField() {
 			fsrc, fdst := src.Field(i), dst.Field(i)
 			fieldInfo := src.Type().Field(i)
-			if fieldInfo.Tag.Get("redact") == "true" {
+			if fieldInfo.Tag.Get("redact") == tagEnabled {
 				maskValue(fsrc, fdst)
 				continue
 			}

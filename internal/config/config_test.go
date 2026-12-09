@@ -889,6 +889,8 @@ func TestCheckSchemaCaseInsensitive(t *testing.T) {
 		{name: "collage_source invalid", key: "collage_source", value: "other", want: false},
 		{name: "collage_layouts mixed case", key: "collage_layouts", value: []any{" 3-Wide-Top ", "4-BRICK"}, want: true},
 		{name: "collage_layouts invalid", key: "collage_layouts", value: []any{"3-wide-top", "spiral"}, want: false},
+		{name: "tags differing only in case", key: "tags", value: []any{"Holiday", "holiday"}, want: true},
+		{name: "excluded_tags differing only in case", key: "excluded_tags", value: []any{"Holiday", "holiday"}, want: true},
 		{name: "up_arrow_action mixed case", key: "up_arrow_action", value: "More-Info", want: true},
 		{name: "up_arrow_action invalid", key: "up_arrow_action", value: "jump", want: false},
 		{name: "config_validation_level mixed case", key: "kiosk", value: map[string]any{"config_validation_level": "Warning"}, want: true},
