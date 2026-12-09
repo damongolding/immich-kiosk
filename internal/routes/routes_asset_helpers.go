@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"math/rand/v2"
 	"net/http"
 	"slices"
 	"strings"
@@ -18,6 +19,7 @@ import (
 	"github.com/damongolding/immich-kiosk/internal/i18n"
 	"github.com/damongolding/immich-kiosk/internal/immich"
 	"github.com/damongolding/immich-kiosk/internal/kiosk"
+	"github.com/damongolding/immich-kiosk/internal/templates/components"
 	imageComponent "github.com/damongolding/immich-kiosk/internal/templates/components/image"
 	videoComponent "github.com/damongolding/immich-kiosk/internal/templates/components/video"
 	"github.com/damongolding/immich-kiosk/internal/utils"
@@ -763,8 +765,10 @@ func setupImmichAsset(ctx context.Context, config config.Config, orientation imm
 
 // handleRelativeAssetConfig updates the config buckets based on the relative asset options.
 // Resets existing buckets and configures the appropriate bucket based on the asset source type.
+// The rating filter is kept only when the asset came from the rating bucket.
 // A missing raw filter ID leaves a single zero-value filter in the config.
 func handleRelativeAssetConfig(c *config.Config, options common.ViewImageDataOptions) {
+	rating := c.Rating
 	c.ResetBuckets()
 	c.Memories = false
 
@@ -789,6 +793,8 @@ func handleRelativeAssetConfig(c *config.Config, options common.ViewImageDataOpt
 			log.Error("handleRelativeAssetConfig", "err", err)
 		}
 		c.RawFilters = config.RawFilters{f}
+	case kiosk.SourceRating:
+		c.Rating = rating
 	case kiosk.SourceMemories:
 		c.Memories = true
 		c.MemoriesOnly = true
@@ -913,13 +919,17 @@ func renderCachedViewData(c *echo.Context, viewDataToRender common.ViewData, req
 func fetchSecondSplitViewAsset(viewData *common.ViewData, viewDataSplitView common.ViewImageData, requestConfig config.Config, c common.ContextCopy, isPrefetch bool, options common.ViewImageDataOptions) error {
 	const maxImageRetrievalAttempts = 3
 
-	// This stops second splitview assets being from a different user
-	requestConfig.SelectedUser = viewDataSplitView.User
+	requestConfig.SelectedUser = viewDataSplitView.User // use same user
+	requestConfig.ShowVideos = false
 
 	for range maxImageRetrievalAttempts {
 		viewDataSplitViewSecond, err := ProcessViewImageDataWithOptions(requestConfig, c, isPrefetch, options)
 		if err != nil {
 			return err
+		}
+
+		if viewDataSplitViewSecond.ImmichAsset.Type != immich.ImageType {
+			continue
 		}
 
 		if options.RelativeAssetWanted && viewDataSplitViewSecond.ImmichAsset.Bucket != options.RelativeAssetBucket {
@@ -1017,6 +1027,35 @@ func generateViewData(requestConfig config.Config, c common.ContextCopy, request
 			return viewData, nil
 		}
 
+	case kiosk.LayoutCollage:
+		patterns := components.CollageTilePatterns(requestConfig.CollageLayouts)
+
+		viewDataFirst, err := fetchFirstCollageAsset(patterns, requestConfig, c, isPrefetch)
+		if err != nil {
+			return viewData, err
+		}
+		viewData.Assets = append(viewData.Assets, viewDataFirst)
+
+		if viewDataFirst.ImmichAsset.Type == immich.VideoType {
+			return viewData, nil
+		}
+
+		options := common.ViewImageDataOptions{
+			RelativeAssetWanted:   requestConfig.CollageSource == kiosk.CollageSourceSame,
+			RelativeAssetBucket:   viewDataFirst.ImmichAsset.Bucket,
+			RelativeAssetBucketID: viewDataFirst.ImmichAsset.BucketID,
+			ImageOrientation:      immich.LandscapeOrientation,
+		}
+
+		complete, collageErr := fetchCollageAssets(&viewData, patterns, requestConfig, c, isPrefetch, options)
+		if collageErr != nil {
+			log.Error("retrieving collage assets", "err", collageErr)
+		}
+		if !complete {
+			// Not enough different assets: show the first on its own.
+			viewData.Assets = viewData.Assets[:1]
+		}
+
 	default:
 		viewDataSingle, err := ProcessViewImageData(requestConfig, c, isPrefetch)
 		if err != nil {
@@ -1026,4 +1065,131 @@ func generateViewData(requestConfig config.Config, c common.ContextCopy, request
 	}
 
 	return viewData, nil
+}
+
+// fetchFirstCollageAsset fetches the first tile, in the orientation all patterns start with if possible.
+func fetchFirstCollageAsset(patterns [][]immich.ImageOrientation, requestConfig config.Config, c common.ContextCopy, isPrefetch bool) (common.ViewImageData, error) {
+	if orientation := nextCollageOrientation(patterns, 0); orientation != "" {
+		first, err := ProcessViewImageDataWithOptions(requestConfig, c, isPrefetch, common.ViewImageDataOptions{ImageOrientation: orientation})
+		if err == nil {
+			return first, nil
+		}
+		log.Debug("no first collage tile in the wanted orientation", "orientation", orientation, "err", err)
+	}
+	return ProcessViewImageData(requestConfig, c, isPrefetch)
+}
+
+// collagePatternsFor returns the patterns that fit assets so far.
+func collagePatternsFor(patterns [][]immich.ImageOrientation, assets []common.ViewImageData) [][]immich.ImageOrientation {
+	return slices.DeleteFunc(slices.Clone(patterns), func(p []immich.ImageOrientation) bool {
+		if len(p) < len(assets) {
+			return true
+		}
+		for i, a := range assets {
+			if components.CollageOrientation(a.ImmichAsset) != p[i] {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+// nextCollageOrientation returns the orientation the patterns agree on for tile next, or "".
+func nextCollageOrientation(patterns [][]immich.ImageOrientation, next int) immich.ImageOrientation {
+	var want immich.ImageOrientation
+	for _, p := range patterns {
+		if len(p) <= next {
+			continue
+		}
+		if want != "" && p[next] != want {
+			return ""
+		}
+		want = p[next]
+	}
+	return want
+}
+
+// pinUser makes lookups made with requestConfig use user's library. Asset IDs
+// without a user suffix otherwise go to a random URL user, or the default
+// user. An empty user is the default user.
+func pinUser(requestConfig *config.Config, user string) {
+	requestConfig.SelectedUser = user
+	if user == "" {
+		requestConfig.URLParamUsers = nil
+		return
+	}
+	requestConfig.URLParamUsers = []string{user}
+}
+
+// fetchCollageAssets adds tiles until one of patterns is filled, and reports whether one was.
+func fetchCollageAssets(viewData *common.ViewData, patterns [][]immich.ImageOrientation, requestConfig config.Config, c common.ContextCopy, isPrefetch bool, options common.ViewImageDataOptions) (bool, error) {
+	requestConfig.ShowVideos = false
+
+	candidates := collagePatternsFor(patterns, viewData.Assets)
+	if len(candidates) == 0 {
+		return false, nil
+	}
+	rand.Shuffle(len(candidates), func(i, j int) {
+		candidates[i], candidates[j] = candidates[j], candidates[i]
+	})
+
+	filled := func() bool {
+		return slices.ContainsFunc(candidates, func(p []immich.ImageOrientation) bool {
+			return len(p) == len(viewData.Assets)
+		})
+	}
+
+	maxAttempts := len(slices.MaxFunc(candidates, func(a, b []immich.ImageOrientation) int {
+		return len(a) - len(b)
+	})) * 3
+
+	firstUser := viewData.Assets[0].User
+	if options.RelativeAssetWanted {
+		pinUser(&requestConfig, firstUser)
+	}
+
+	for range maxAttempts {
+		if len(viewData.Assets) >= len(candidates[0]) {
+			return true, nil
+		}
+
+		tileOptions := options
+		tileOptions.ImageOrientation = nextCollageOrientation(candidates, len(viewData.Assets))
+
+		candidate, err := ProcessViewImageDataWithOptions(requestConfig, c, isPrefetch, tileOptions)
+		if err != nil {
+			return filled(), err
+		}
+
+		if candidate.ImmichAsset.Type != immich.ImageType {
+			continue
+		}
+
+		if options.RelativeAssetWanted && (candidate.ImmichAsset.Bucket != options.RelativeAssetBucket || candidate.User != firstUser) {
+			continue
+		}
+
+		isDuplicate := slices.ContainsFunc(viewData.Assets, func(a common.ViewImageData) bool {
+			return isSameAsset(a.ImmichAsset, candidate.ImmichAsset)
+		})
+		if isDuplicate {
+			continue
+		}
+
+		next := collagePatternsFor(candidates, append(slices.Clone(viewData.Assets), candidate))
+		if len(next) == 0 {
+			continue
+		}
+
+		viewData.Assets = append(viewData.Assets, candidate)
+		candidates = next
+	}
+
+	return len(viewData.Assets) >= len(candidates[0]) || filled(), nil
+}
+
+// isSameAsset reports whether a and b are the same image: the same asset, or
+// the same file stored twice in Immich (e.g. uploaded by two users).
+func isSameAsset(a, b immich.Asset) bool {
+	return a.ID == b.ID || (a.Checksum != "" && a.Checksum == b.Checksum)
 }

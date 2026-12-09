@@ -1,0 +1,197 @@
+/* Splitview layout */
+.layout-splitview {
+    .frame {
+        border: 0.4rem solid black;
+        border-radius: 0.75rem;
+    }
+
+    &.frameless .frame {
+        border: none;
+        border-radius: 0;
+    }
+}
+
+.frame--layout-splitview {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.frame--layout-splitview:nth-child(1) {
+    border-right: 0.2rem solid black;
+    border-radius: 0.75rem;
+}
+
+.frame--layout-splitview:nth-child(2) {
+    border-left: 0.2rem solid black;
+    border-radius: 0.75rem;
+}
+
+.frameless .frame--layout-splitview {
+    border-radius: 0;
+}
+
+.frame--layout-splitview .frame--image {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Splitview landscape layout */
+.layout-splitview-landscape {
+    .frame {
+        flex-direction: column;
+        border: 0.4rem solid black;
+        border-radius: 0.75rem;
+    }
+
+    &.frameless .frame {
+        flex-direction: column;
+        border: none;
+        border-radius: 0;
+    }
+}
+
+.frame--layout-splitview-landscape {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+
+    &:nth-child(1) {
+        border: none;
+        border-bottom: 0.2rem solid black;
+        border-radius: 0.75rem;
+    }
+
+    &:nth-child(2) {
+        border: none;
+        border-top: 0.2rem solid black;
+        border-radius: 0.75rem;
+    }
+
+    .frame--image {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+.frameless .frame--layout-splitview-landscape {
+    border-radius: 0;
+}
+
+.frame--layout-splitview-landscape .frame--image {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (orientation: portrait) {
+    .layout-splitview {
+        .frame {
+            flex-direction: column;
+            border: 0.4rem solid black;
+            border-radius: 0.75rem;
+        }
+
+        &.frameless .frame {
+            flex-direction: column;
+            border: none;
+            border-radius: 0;
+        }
+    }
+
+    .frame--layout-splitview {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+
+        &:nth-child(1) {
+            border: none;
+            border-bottom: 0.2rem solid black;
+            border-radius: 0.75rem;
+        }
+
+        &:nth-child(2) {
+            border: none;
+            border-top: 0.2rem solid black;
+            border-radius: 0.75rem;
+        }
+
+        .frame--image {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    }
+
+    .frameless .frame--layout-splitview {
+        border-radius: 0;
+    }
+}
+
+/* Metadata of the second image sits on the right */
+.frame--layout-splitview:nth-child(2) {
+    .asset--metadata {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        align-items: flex-end;
+        order: 2;
+        max-width: 70vw;
+        font-size: 1.1rem;
+        color: #fff;
+        text-align: right;
+        text-shadow: 0 0 1.25rem rgba(0, 0, 0, 0.6);
+    }
+
+    .asset-metadata-qr {
+        order: 1;
+    }
+}
+
+@media (orientation: portrait) {
+    .frame--layout-splitview:nth-child(2) {
+        .asset--metadata {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            align-items: flex-start;
+            order: 1;
+            max-width: 70vw;
+            font-size: 1.1rem;
+            color: #fff;
+            text-align: left;
+            text-shadow: 0 0 1.25rem rgba(0, 0, 0, 0.6);
+        }
+
+        .asset-metadata-qr {
+            order: 2;
+        }
+    }
+}
+
+/* Clock and weather run across the top */
+.layout-splitview #clock-weather-container {
+    bottom: unset;
+    flex-direction: row;
+    width: 100%;
+    height: auto;
+    min-height: auto;
+}
+
+/* Info overlay panels stack for splitview-landscape */
+.polling-paused.more-info #more-info.more-info--layout-splitview-landscape {
+    flex-direction: column;
+
+    .more-info--image {
+        flex-direction: row;
+    }
+}

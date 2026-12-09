@@ -25,15 +25,6 @@
     }
 }
 
-/* Splitview */
-.layout-splitview #clock-weather-container {
-    bottom: unset;
-    flex-direction: row;
-    width: 100%;
-    height: auto;
-    min-height: auto;
-}
-
 .sleep #clock-weather-container {
     z-index: var(--z-sleep-clock);
     width: 100%;

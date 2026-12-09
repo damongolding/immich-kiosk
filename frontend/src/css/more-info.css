@@ -76,14 +76,6 @@
     }
 }
 
-.polling-paused.more-info #more-info.more-info--layout-splitview-landscape {
-    flex-direction: column;
-
-    .more-info--image {
-        flex-direction: row;
-    }
-}
-
 @media (orientation: portrait) {
     .polling-paused.more-info {
         #more-info {
@@ -291,12 +283,10 @@
 }
 
 /* .frameless */
-.frameless.more-info {
-    #more-info {
-        padding: 0;
-        .more-info--image {
-            border-radius: 0;
-        }
+.polling-paused.more-info #more-info.more-info--frameless {
+    padding: 0;
+    .more-info--image {
+        border-radius: 0;
     }
 }
 

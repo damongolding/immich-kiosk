@@ -1,0 +1,205 @@
+/* Collage layout */
+.layout-collage {
+    .frame {
+        border: 0.4rem solid black;
+        border-radius: 0.75rem;
+    }
+
+    &.frameless .frame {
+        border: none;
+        border-radius: 0;
+    }
+}
+
+.frame--collage {
+    display: grid;
+    gap: 0.4rem;
+}
+
+.frame--layout-collage {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 0.75rem;
+
+    .asset--metadata {
+        min-width: 0;
+        max-width: 100%;
+        font-size: 0.9rem;
+    }
+}
+
+.frameless .frame--layout-collage {
+    border-radius: 0;
+}
+
+.collage-slot-a {
+    grid-area: a;
+}
+
+.collage-slot-b {
+    grid-area: b;
+}
+
+.collage-slot-c {
+    grid-area: c;
+}
+
+.collage-slot-d {
+    grid-area: d;
+}
+
+/* a | b */
+.collage-2-side-by-side {
+    grid-template-areas: "a b";
+    grid-template-columns: 1fr 1fr;
+}
+
+/* a across the top, b and c below */
+.collage-3-wide-top {
+    grid-template-areas:
+        "a a"
+        "b c";
+    grid-template-rows: 1fr 1fr;
+    grid-template-columns: 1fr 1fr;
+}
+
+/* a down the left, b over c on the right */
+.collage-3-tall-left {
+    grid-template-areas:
+        "a b"
+        "a c";
+    grid-template-rows: 1fr 1fr;
+    grid-template-columns: 1fr 1fr;
+}
+
+/* a down the right, b over c on the left */
+.collage-3-tall-right {
+    grid-template-areas:
+        "b a"
+        "c a";
+    grid-template-rows: 1fr 1fr;
+    grid-template-columns: 1fr 1fr;
+}
+
+/* narrow a and wide b, over wide c and narrow d */
+.collage-4-brick {
+    grid-template-areas:
+        "a b b"
+        "c c d";
+    grid-template-rows: 1fr 1fr;
+    grid-template-columns: 37fr 25fr 38fr;
+}
+
+/* a | b | c */
+.collage-3-columns {
+    grid-template-areas: "a b c";
+    grid-template-columns: 1fr 1fr 1fr;
+}
+
+/* Portrait screens use each arrangement transposed */
+@media (orientation: portrait) {
+    .collage-2-side-by-side {
+        grid-template-areas:
+            "a"
+            "b";
+        grid-template-rows: 1fr 1fr;
+        grid-template-columns: 1fr;
+    }
+
+    .collage-3-wide-top {
+        grid-template-areas:
+            "a b"
+            "a c";
+        grid-template-rows: 1fr 1fr;
+        grid-template-columns: 2fr 1fr;
+    }
+
+    .collage-3-tall-left {
+        grid-template-areas:
+            "a a"
+            "b c";
+        grid-template-rows: 1fr 1fr;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .collage-3-tall-right {
+        grid-template-areas:
+            "b c"
+            "a a";
+        grid-template-rows: 1fr 1fr;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .collage-4-brick {
+        grid-template-areas:
+            "a c"
+            "b c"
+            "b d";
+        grid-template-rows: 37fr 25fr 38fr;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    /* a | b over c */
+    .collage-3-columns {
+        grid-template-areas:
+            "a b"
+            "c c";
+        grid-template-rows: 1fr 1fr;
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+/* Tiles on the right of a row of two keep their metadata on the right edge */
+@media (orientation: landscape) {
+    .collage-end-landscape:not(.has-weather .collage-under-weather) {
+        .asset--metadata {
+            align-items: flex-end;
+            order: 2;
+            text-align: right;
+        }
+
+        .asset-metadata-qr {
+            order: 1;
+        }
+
+        .asset--metadata--icon {
+            order: 2 !important;
+        }
+    }
+}
+
+@media (orientation: portrait) {
+    .collage-end-portrait {
+        .asset--metadata {
+            align-items: flex-end;
+            order: 2;
+            text-align: right;
+        }
+
+        .asset-metadata-qr {
+            order: 1;
+        }
+
+        .asset--metadata--icon {
+            order: 2 !important;
+        }
+    }
+}
+
+.polling-paused.more-info #more-info.more-info--collage {
+    display: grid;
+
+    .more-info--image {
+        flex-direction: column;
+        gap: 1rem;
+        min-width: 0;
+        min-height: 0;
+        padding: 1.5rem;
+
+        .more-info--image--qr-code img {
+            width: 6rem;
+        }
+    }
+}

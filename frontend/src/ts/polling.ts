@@ -115,7 +115,6 @@ class PollingController {
         this.animationFrameId = requestAnimationFrame(this.updateProgress);
     };
 
-
     triggerNewAsset = () => {
         this.stopPolling();
         this.lastPollTime = performance.now();

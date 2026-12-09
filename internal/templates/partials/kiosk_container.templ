@@ -3,7 +3,14 @@ package partials
 import (
 	"fmt"
 	"github.com/damongolding/immich-kiosk/internal/common"
+	"github.com/damongolding/immich-kiosk/internal/weather"
 )
+
+// WeatherShown reports whether the page shows the weather: a weather location
+// was requested in the URL or a default location is configured.
+func WeatherShown(viewData common.ViewData) bool {
+	return viewData.Queries.Has(weather.WeatherParam) || viewData.Weather.HasDefault
+}
 
 // crossFadeDurationCSS generates CSS for the cross-fade animation
 func crossFadeDurationCSS(crossFadeDuration float32) string {
@@ -54,7 +61,7 @@ templ KioskContainer(viewData common.ViewData, secret string) {
 			<div
 				id="kiosk-container"
 				hx-swap="beforeend"
-				class={ fmt.Sprintf("transition-%s", viewData.Transition), fmt.Sprintf("layout-%s", viewData.Layout), templ.KV("frameless", viewData.Frameless), viewData.CustomCSSClass }
+				class={ fmt.Sprintf("transition-%s", viewData.Transition), fmt.Sprintf("layout-%s", viewData.Layout), templ.KV("frameless", viewData.Frameless), templ.KV("has-weather", !viewData.DisableUI && WeatherShown(viewData)), viewData.CustomCSSClass }
 				{ webhookAttributes(viewData, "", secret)... }
 			>
 				@templ.Raw(crossFadeDurationCSS(viewData.CrossFadeTransitionDuration))
@@ -64,7 +71,7 @@ templ KioskContainer(viewData common.ViewData, secret string) {
 			<div
 				id="kiosk-container"
 				hx-swap={ fmt.Sprintf("innerHTML swap:%.1fs", viewData.FadeTransitionDuration) }
-				class={ fmt.Sprintf("transition-%s", viewData.Transition), fmt.Sprintf("layout-%s", viewData.Layout), templ.KV("frameless", viewData.Frameless), viewData.CustomCSSClass }
+				class={ fmt.Sprintf("transition-%s", viewData.Transition), fmt.Sprintf("layout-%s", viewData.Layout), templ.KV("frameless", viewData.Frameless), templ.KV("has-weather", !viewData.DisableUI && WeatherShown(viewData)), viewData.CustomCSSClass }
 				{ webhookAttributes(viewData, "", secret)... }
 			>
 				@templ.Raw(fadeDurationCSS(viewData.FadeTransitionDuration))
@@ -74,7 +81,7 @@ templ KioskContainer(viewData common.ViewData, secret string) {
 			<div
 				id="kiosk-container"
 				hx-swap={ fmt.Sprintf("beforeend settle:%.1fs", viewData.SlideTransitionDuration) }
-				class={ fmt.Sprintf("transition-slide transition-%s", viewData.Transition), fmt.Sprintf("layout-%s", viewData.Layout), templ.KV("frameless", viewData.Frameless), viewData.CustomCSSClass }
+				class={ fmt.Sprintf("transition-slide transition-%s", viewData.Transition), fmt.Sprintf("layout-%s", viewData.Layout), templ.KV("frameless", viewData.Frameless), templ.KV("has-weather", !viewData.DisableUI && WeatherShown(viewData)), viewData.CustomCSSClass }
 				{ webhookAttributes(viewData, "", secret)... }
 			>
 				@templ.Raw(slideDurationCSS(viewData.SlideTransitionDuration))
@@ -84,7 +91,7 @@ templ KioskContainer(viewData common.ViewData, secret string) {
 			<div
 				id="kiosk-container"
 				hx-swap={ fmt.Sprintf("afterbegin settle:%.1fs", viewData.PushTransitionDuration) }
-				class={ fmt.Sprintf("transition-push transition-%s", viewData.Transition), fmt.Sprintf("layout-%s", viewData.Layout), templ.KV("frameless", viewData.Frameless), viewData.CustomCSSClass }
+				class={ fmt.Sprintf("transition-push transition-%s", viewData.Transition), fmt.Sprintf("layout-%s", viewData.Layout), templ.KV("frameless", viewData.Frameless), templ.KV("has-weather", !viewData.DisableUI && WeatherShown(viewData)), viewData.CustomCSSClass }
 				{ webhookAttributes(viewData, "", secret)... }
 			>
 				@templ.Raw(pushDurationCSS(viewData.PushTransitionDuration))
@@ -94,7 +101,7 @@ templ KioskContainer(viewData common.ViewData, secret string) {
 			<div
 				id="kiosk-container"
 				hx-swap="beforeend"
-				class={ "transition-none", fmt.Sprintf("layout-%s", viewData.Layout), templ.KV("frameless", viewData.Frameless), viewData.CustomCSSClass }
+				class={ "transition-none", fmt.Sprintf("layout-%s", viewData.Layout), templ.KV("frameless", viewData.Frameless), templ.KV("has-weather", !viewData.DisableUI && WeatherShown(viewData)), viewData.CustomCSSClass }
 				{ webhookAttributes(viewData, "", secret)... }
 			>
 				{ children... }

@@ -39,9 +39,20 @@ const (
 	LayoutPortrait           string = "portrait"
 	LayoutSplitview          string = "splitview"
 	LayoutSplitviewLandscape string = "splitview-landscape"
+	LayoutCollage            string = "collage"
 
 	SplitviewSourceSame   string = "same"
 	SplitviewSourceRandom string = "random"
+
+	CollageSourceSame   string = "same"
+	CollageSourceRandom string = "random"
+
+	CollageLayoutSideBySide string = "2-side-by-side"
+	CollageLayoutWideTop    string = "3-wide-top"
+	CollageLayoutTallLeft   string = "3-tall-left"
+	CollageLayoutTallRight  string = "3-tall-right"
+	CollageLayoutBrick      string = "4-brick"
+	CollageLayoutColumns    string = "3-columns"
 
 	ImageDeliveryInline string = "inline"
 	ImageDeliveryURL    string = "url"
@@ -104,3 +115,13 @@ var (
 
 	DebugID = lipgloss.NewStyle().Bold(true).Padding(0, 1).Foreground(lipgloss.Color("#000000")).Background(lipgloss.Color("#1ed2bb")).Render("KIOSK")
 )
+
+// CollageLayouts lists every collage layout name.
+var CollageLayouts = []string{
+	CollageLayoutSideBySide,
+	CollageLayoutWideTop,
+	CollageLayoutTallLeft,
+	CollageLayoutTallRight,
+	CollageLayoutBrick,
+	CollageLayoutColumns,
+}

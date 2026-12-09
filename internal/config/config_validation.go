@@ -17,6 +17,9 @@ import (
 	"github.com/xeipuuv/gojsonschema"
 )
 
+// tagEnabled is the value of a struct tag that switches a behaviour on.
+const tagEnabled = "true"
+
 const uuidPattern = `[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`
 
 var (
@@ -62,9 +65,9 @@ func (c *Config) checkURLScheme() {
 }
 
 // checkLowercaseTaggedFields processes struct fields tagged with `lowercase:"true"`.
-// It uses reflection to identify string fields with this tag and converts their
-// values to lowercase. This ensures consistent casing for configuration values
-// that should be case-insensitive.
+// It uses reflection to identify string fields with this tag, lowercases them
+// and trims surrounding spaces. String slices are lowercased only. This lets
+// case-insensitive values like layout or theme be written in any case.
 func (c *Config) checkLowercaseTaggedFields() {
 	val := reflect.ValueOf(c).Elem()
 	typ := val.Type()
@@ -76,7 +79,7 @@ func (c *Config) checkLowercaseTaggedFields() {
 		if hasLowercaseTag(fieldType) && field.CanSet() {
 			switch field.Kind() {
 			case reflect.String:
-				field.SetString(strings.ToLower(field.String()))
+				field.SetString(normaliseLowercaseValue(field.String()))
 
 			case reflect.Slice:
 				if field.Type().Elem().Kind() == reflect.String {
@@ -90,9 +93,19 @@ func (c *Config) checkLowercaseTaggedFields() {
 	}
 }
 
+// normaliseLowercaseValue is how a `lowercase:"true"` string field is stored.
+func normaliseLowercaseValue(s string) string {
+	return strings.ToLower(strings.TrimSpace(s))
+}
+
 // hasLowercaseTag reports whether a config field is tagged `lowercase:"true"`.
 func hasLowercaseTag(field reflect.StructField) bool {
-	return field.Tag.Get("lowercase") == "true"
+	return field.Tag.Get("lowercase") == tagEnabled
+}
+
+// hasChoicesTag reports whether a config list only takes values from a fixed set.
+func hasChoicesTag(field reflect.StructField) bool {
+	return field.Tag.Get("choices") == tagEnabled
 }
 
 // loadSecretFromFile attempts to read and return a secret from the specified file
@@ -573,11 +586,6 @@ func checkSchema(config map[string]any, level string) bool {
 		}
 	}
 
-	// checkImageDelivery also trims surrounding spaces.
-	if v, ok := typed["image_delivery"].(string); ok {
-		typed["image_delivery"] = strings.TrimSpace(v)
-	}
-
 	// Load JSON Schema from file
 	schemaLoader := gojsonschema.NewStringLoader(SchemaJSON)
 	docLoader := gojsonschema.NewGoLoader(typed)
@@ -611,7 +619,7 @@ func checkSchema(config map[string]any, level string) bool {
 // checkImageDelivery normalises image_delivery to one of the supported modes,
 // falling back to url for unknown values.
 func (c *Config) checkImageDelivery() {
-	c.ImageDelivery = strings.ToLower(strings.TrimSpace(c.ImageDelivery))
+	c.ImageDelivery = normaliseLowercaseValue(c.ImageDelivery)
 
 	switch c.ImageDelivery {
 	case kiosk.ImageDeliveryInline, kiosk.ImageDeliveryURL:
@@ -619,6 +627,40 @@ func (c *Config) checkImageDelivery() {
 		log.Warn("Invalid image_delivery value, using default", "value", c.ImageDelivery, "default", kiosk.ImageDeliveryURL)
 		c.ImageDelivery = kiosk.ImageDeliveryURL
 	}
+}
+
+// checkCollageSource falls back to same-source collages for unknown values.
+func (c *Config) checkCollageSource() {
+	c.CollageSource = normaliseLowercaseValue(c.CollageSource)
+
+	switch c.CollageSource {
+	case kiosk.CollageSourceSame, kiosk.CollageSourceRandom:
+	default:
+		log.Warn("Invalid collage_source value, using default", "value", c.CollageSource, "default", kiosk.CollageSourceSame)
+		c.CollageSource = kiosk.CollageSourceSame
+	}
+}
+
+// checkCollageLayouts drops unknown and repeated collage layouts.
+func (c *Config) checkCollageLayouts() {
+	valid := make([]string, 0, len(c.CollageLayouts))
+	for _, layout := range c.CollageLayouts {
+		layout = normaliseLowercaseValue(layout)
+		if layout == "" || slices.Contains(valid, layout) {
+			continue
+		}
+		if !slices.Contains(kiosk.CollageLayouts, layout) {
+			log.Warn("Invalid collage_layouts value, ignoring", "value", layout)
+			continue
+		}
+		valid = append(valid, layout)
+	}
+
+	if len(c.CollageLayouts) > 0 && len(valid) == 0 {
+		log.Warn("No valid collage_layouts, using all layouts")
+	}
+
+	c.CollageLayouts = valid
 }
 
 // checkBurnIn validates burn-in prevention configuration values
@@ -714,9 +756,14 @@ func convertConfigTypes(typ reflect.Type, settings map[string]any) map[string]an
 		case reflect.String:
 			if s, ok := raw.(string); ok {
 				if hasLowercaseTag(field) {
-					s = strings.ToLower(s)
+					s = normaliseLowercaseValue(s)
 				}
 				result[tag] = s
+			}
+		case reflect.Slice:
+			result[tag] = raw
+			if hasLowercaseTag(field) && hasChoicesTag(field) {
+				result[tag] = normaliseLowercaseItems(raw)
 			}
 		default:
 			result[tag] = raw
@@ -724,6 +771,22 @@ func convertConfigTypes(typ reflect.Type, settings map[string]any) map[string]an
 	}
 
 	return result
+}
+
+// normaliseLowercaseItems normalises the strings in a config list.
+func normaliseLowercaseItems(raw any) any {
+	items, ok := raw.([]any)
+	if !ok {
+		return raw
+	}
+	lowered := make([]any, len(items))
+	for i, item := range items {
+		if s, isString := item.(string); isString {
+			item = normaliseLowercaseValue(s)
+		}
+		lowered[i] = item
+	}
+	return lowered
 }
 
 func (c *Config) checkRating() {

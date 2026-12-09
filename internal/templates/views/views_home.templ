@@ -68,7 +68,7 @@ templ Home(viewData common.ViewData, secret string) {
 							}
 						</div>
 						<div>
-							if viewData.Queries.Has(weather.WeatherParam) || viewData.Weather.HasDefault {
+							if partials.WeatherShown(viewData) {
 								{{
 									rotatingLocations := viewData.Queries.Get(weather.WeatherParam) == weather.WeatherRotation
 									if viewData.Kiosk.DemoMode {

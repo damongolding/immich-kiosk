@@ -18,8 +18,8 @@ func modifyGIFAssets(viewData *common.ViewData) {
 }
 
 // Image is the main entry point for rendering images.
-// It determines whether to use a single or split view layout based on the number of images,
-// and renders the history form.
+// It determines whether to use a single, collage or split view layout based on the
+// layout and number of images, and renders the history form.
 //
 // Parameters:
 //   - viewData: ViewData containing all necessary information for rendering the images.
@@ -28,6 +28,8 @@ templ Image(viewData common.ViewData, secret string, JSScripts ...components.Ass
 	{{ modifyGIFAssets(&viewData) }}
 	if len(viewData.Assets) < 2 {
 		@layoutSingleView(viewData)
+	} else if viewData.Layout == kiosk.LayoutCollage {
+		@layoutCollage(viewData)
 	} else {
 		@layoutSplitView(viewData)
 	}
