@@ -153,3 +153,5 @@ tasks:
     desc: Generate OpenAPI specification
     cmds:
       - go tool oapi-codegen --generate types,client -package immich_open_api https://raw.githubusercontent.com/immich-app/immich/refs/heads/main/open-api/immich-openapi-specs.json > internal/immich_open_api/immich_open_api.go
+      - task: build
+      - task: lint
