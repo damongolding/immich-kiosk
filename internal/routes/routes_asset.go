@@ -142,10 +142,16 @@ func Image(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 
 		fakeDeviceID := requestID
 
-		img, err := processAsset(&immichAsset, requestConfig, requestID, fakeDeviceID, "", false)
+		imgBytes, err := processAsset(&immichAsset, requestConfig, requestID, fakeDeviceID, "", false)
 		if err != nil {
 			return err
 		}
+
+		decoded, imageMime, err := utils.BytesToImage(imgBytes, requestConfig.UseOriginalImage)
+		if err != nil {
+			return err
+		}
+		img := decoded
 
 		// Optimize image if wanted
 		if requestConfig.OptimizeImages && requestConfig.ClientData.Width > 0 && requestConfig.ClientData.Height > 0 {
@@ -155,9 +161,11 @@ func Image(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 			}
 		}
 
-		imgBytes, err := utils.ImageToBytes(img)
-		if err != nil {
-			return err
+		if !utils.CanSendUnmodified(imageMime, requestConfig.UseOriginalImage) || img != decoded {
+			imgBytes, err = utils.ImageToBytes(img)
+			if err != nil {
+				return err
+			}
 		}
 
 		c.Response().Header().Set("X-Immich-Asset-ID", immichAsset.ID)

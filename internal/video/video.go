@@ -288,11 +288,12 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 		return
 	}
 
-	img, _, imgErr := utils.BytesToImage(imgBytes, false)
+	decoded, imageMime, imgErr := utils.BytesToImage(imgBytes, false)
 	if imgErr != nil {
 		log.Error("Image BytesToImage", "err", imgErr)
 		return
 	}
+	img := decoded
 
 	if requestConfig.OptimizeImages {
 		img, imgErr = utils.OptimizeImage(img, requestConfig.ClientData.Width, requestConfig.ClientData.Height)
@@ -302,7 +303,12 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 		}
 	}
 
-	imageData, imageDataErr := utils.ImageToBase64(img, kiosk.MimeTypeJpeg)
+	var imageDataErr error
+	if utils.CanSendUnmodified(imageMime, false) && img == decoded {
+		imageData, imageDataErr = utils.BytesToBase64(imgBytes)
+	} else {
+		imageData, imageDataErr = utils.ImageToBase64(img, kiosk.MimeTypeJpeg)
+	}
 	if imageDataErr != nil {
 		log.Error("Converting image to base64", "err", imageDataErr)
 	}

@@ -164,6 +164,13 @@ func BytesToImage(imgBytes []byte, isOriginal bool) (image.Image, string, error)
 	return img, imageMime, nil
 }
 
+// CanSendUnmodified reports whether image bytes from Immich can be sent to clients as-is instead of re-encoding them.
+// Originals can't be, since their metadata can contain private information (like GPS coordinates).
+// Non-JPEG formats can't since devices may not support other formats (Immich can be set up to use WebP for previews).
+func CanSendUnmodified(mimeType string, isOriginal bool) bool {
+	return !isOriginal && mimeType == kiosk.MimeTypeJpeg
+}
+
 func readOrientation(r io.Reader) orientation {
 	const (
 		markerSOI      = 0xffd8
@@ -812,16 +819,19 @@ func abs(x int64) int64 {
 	return x
 }
 
-// OptimizeImage resizes an image to the specified dimensions while maintaining aspect ratio.
-// If width or height is 0, the image is returned unmodified.
-func OptimizeImage(img image.Image, width, height int) (image.Image, error) {
-	optimizedImage := img
+// needsOptimizing reports whether OptimizeImage would resize an image of size imgWidth x imgHeight.
+func needsOptimizing(imgWidth, imgHeight, width, height int) bool {
+	return width > 0 && height > 0 && (width < imgWidth || height < imgHeight)
+}
 
-	if width != 0 && height != 0 {
-		optimizedImage = imaging.Fit(img, width, height, imaging.Lanczos)
+// OptimizeImage resizes an image to the specified dimensions while maintaining aspect ratio.
+// If width or height is <=0, or the image already fits, the image is returned unmodified.
+func OptimizeImage(img image.Image, width, height int) (image.Image, error) {
+	if !needsOptimizing(img.Bounds().Dx(), img.Bounds().Dy(), width, height) {
+		return img, nil
 	}
 
-	return optimizedImage, nil
+	return imaging.Fit(img, width, height, imaging.Lanczos), nil
 }
 
 // calculateNormalizedSigma calculates a normalized sigma value for Gaussian blur based on image dimensions.
