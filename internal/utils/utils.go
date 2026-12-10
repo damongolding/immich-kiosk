@@ -52,6 +52,12 @@ const (
 	sigmaConstant          float64 = 1300.0
 	blurredImageBrightness float64 = -20
 
+	// maxBlurSigma is the largest sigma (in pixels) used to blur a (non-optimized) image.
+	// Images needing a stronger blur are shrunk instead.
+	// The value 3 was chosen as it produces small images that don't generally have visible
+	// artifacts when the browser scales the image back up.
+	maxBlurSigma float64 = 3
+
 	// minMemoryWeight is the minimum weight allowed for memory assets.
 	minMemoryWeight float64 = 0.0001
 
@@ -385,17 +391,24 @@ func ImageMimeType(r io.Reader) string {
 }
 
 // BlurImage applies a Gaussian blur to an image with normalized sigma based on image dimensions.
-// It can optionally resize the image first based on client data dimensions.
+// The image is first shrunk to fit the client dimensions (if provided) and, unless isOptimized
+// is set, shrunk further to as small as the blur can hide.
 func BlurImage(img image.Image, blurrAmount int, isOptimized bool, clientWidth, clientHeight int) (image.Image, error) {
-	blurredImage := img
+	width, height := img.Bounds().Dx(), img.Bounds().Dy()
+	sigma := calculateNormalizedSigma(blurrAmount, width, height, sigmaConstant)
 
-	if clientWidth != 0 && clientHeight != 0 && !isOptimized {
-		blurredImage = imaging.Fit(blurredImage, clientWidth, clientHeight, imaging.Lanczos)
+	scale := 1.0
+	if clientWidth != 0 && clientHeight != 0 {
+		scale = min(scale, float64(clientWidth)/float64(width), float64(clientHeight)/float64(height))
+	}
+	if !isOptimized && sigma > 0 {
+		scale = min(scale, maxBlurSigma/sigma)
 	}
 
-	sigma := calculateNormalizedSigma(blurrAmount, blurredImage.Bounds().Dx(), blurredImage.Bounds().Dy(), sigmaConstant)
+	scaledWidth := max(1, int(math.Round(float64(width)*scale)))
+	blurredImage := imaging.Resize(img, scaledWidth, 0, imaging.Lanczos) // height of 0 to preserve the aspect ratio
 
-	blurredImage = imaging.Blur(blurredImage, sigma)
+	blurredImage = imaging.Blur(blurredImage, sigma*scale)
 	blurredImage = imaging.AdjustBrightness(blurredImage, blurredImageBrightness)
 
 	return blurredImage, nil

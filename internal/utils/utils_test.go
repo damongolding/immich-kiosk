@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"image"
 	"math"
 	"net/url"
 	"reflect"
@@ -901,6 +902,47 @@ func TestContainsWholeWord(t *testing.T) {
 					"ContainsWholeWord(%q, %q) = %v, want %v",
 					tt.a, tt.b, got, tt.want,
 				)
+			}
+		})
+	}
+}
+
+func TestBlurImageSize(t *testing.T) {
+	tests := []struct {
+		name        string
+		size        image.Point
+		amount      int
+		isOptimized bool
+		client      image.Point
+		want        image.Point
+	}{
+		{name: "strong blur", size: image.Pt(720, 540), amount: 10, want: image.Pt(312, 234)},
+		{name: "stronger blur shrinks more", size: image.Pt(720, 540), amount: 20, want: image.Pt(156, 117)},
+		{name: "larger image shrinks to the same size", size: image.Pt(1440, 1080), amount: 20, want: image.Pt(156, 117)},
+		{name: "portrait", size: image.Pt(540, 720), amount: 20, want: image.Pt(117, 156)},
+		{name: "strong blur, smaller than the client", size: image.Pt(720, 540), amount: 20, client: image.Pt(360, 270), want: image.Pt(156, 117)},
+		{name: "strong blur, optimized", size: image.Pt(720, 540), amount: 20, isOptimized: true, client: image.Pt(360, 270), want: image.Pt(360, 270)},
+		{name: "strong blur, optimized, already fits the client", size: image.Pt(360, 270), amount: 20, isOptimized: true, client: image.Pt(480, 270), want: image.Pt(360, 270)},
+		{name: "weak blur", size: image.Pt(720, 540), amount: 2, want: image.Pt(720, 540)},
+		{name: "weak blur, larger than the client", size: image.Pt(720, 540), amount: 2, client: image.Pt(360, 300), want: image.Pt(360, 270)},
+		{name: "weak blur, optimized", size: image.Pt(720, 540), amount: 2, isOptimized: true, client: image.Pt(360, 270), want: image.Pt(360, 270)},
+		{name: "smaller than the client", size: image.Pt(120, 90), amount: 10, client: image.Pt(1920, 1080), want: image.Pt(120, 90)},
+		{name: "no blur", size: image.Pt(720, 540), amount: 0, want: image.Pt(720, 540)},
+		{name: "negative blur", size: image.Pt(720, 540), amount: -10, want: image.Pt(720, 540)},
+		{name: "extreme blur", size: image.Pt(720, 540), amount: 1_000_000, want: image.Pt(1, 1)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			img := image.NewNRGBA(image.Rectangle{Max: tt.size})
+
+			blurred, err := BlurImage(img, tt.amount, tt.isOptimized, tt.client.X, tt.client.Y)
+			if err != nil {
+				t.Fatalf("BlurImage() error = %v", err)
+			}
+
+			if got := blurred.Bounds().Size(); got != tt.want {
+				t.Errorf("size = %v, want %v", got, tt.want)
 			}
 		})
 	}
