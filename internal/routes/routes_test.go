@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/damongolding/immich-kiosk/internal/config"
+	"github.com/damongolding/immich-kiosk/internal/immich"
 	"github.com/damongolding/immich-kiosk/internal/utils"
 )
 
@@ -130,63 +131,92 @@ func TestShouldSkipBlur(t *testing.T) {
 	tests := []struct {
 		name       string
 		config     config.Config
+		assetType  immich.AssetType
 		shouldSkip bool
 	}{
 		{
 			name:       "Blur off disables blur",
 			config:     config.Config{BackgroundBlur: false},
+			assetType:  immich.ImageType,
 			shouldSkip: true,
 		},
 		{
 			name:       "Blur on, image fit cover, live photos enabled",
 			config:     config.Config{BackgroundBlur: true, ImageFit: "cover", LivePhotos: true},
+			assetType:  immich.ImageType,
 			shouldSkip: false,
 		},
 		{
 			name:       "Blur on, image fit cover, live photos disabled",
 			config:     config.Config{BackgroundBlur: true, ImageFit: "cover", LivePhotos: false},
+			assetType:  immich.ImageType,
 			shouldSkip: true,
 		},
 		{
 			name:       "Blur on, image fit cover, image effect zoom",
 			config:     config.Config{BackgroundBlur: true, ImageFit: "cover", ImageEffect: "zoom"},
+			assetType:  immich.ImageType,
 			shouldSkip: true,
 		},
 		{
 			name:       "Blur on, image fit cover, image effect smart-zoom",
 			config:     config.Config{BackgroundBlur: true, ImageFit: "cover", ImageEffect: "smart-zoom"},
+			assetType:  immich.ImageType,
 			shouldSkip: true,
 		},
 		{
 			name:       "Blur on, image fit contain, no effect",
 			config:     config.Config{BackgroundBlur: true, ImageFit: "contain", ImageEffect: ""},
+			assetType:  immich.ImageType,
 			shouldSkip: false,
 		},
 		{
 			name:       "Blur on, image fit cover, effect none",
 			config:     config.Config{BackgroundBlur: true, ImageFit: "cover", ImageEffect: "none"},
+			assetType:  immich.ImageType,
 			shouldSkip: true,
 		},
 		{
 			name:       "Blur on, image fit cover, effect zoom, live photos enabled",
 			config:     config.Config{BackgroundBlur: true, ImageFit: "cover", ImageEffect: "zoom", LivePhotos: true},
+			assetType:  immich.ImageType,
 			shouldSkip: false,
 		},
 		{
 			name:       "Blur on, image fit contain, image effect smart-zoom",
 			config:     config.Config{BackgroundBlur: true, ImageFit: "contain", ImageEffect: "smart-zoom"},
+			assetType:  immich.ImageType,
 			shouldSkip: false,
 		},
 		{
 			name:       "Blur on, layout splitview, image fit contain, image effect zoom, live photos disabled",
 			config:     config.Config{BackgroundBlur: true, Layout: "splitview", ImageFit: "contain", ImageEffect: "zoom", LivePhotos: false},
+			assetType:  immich.ImageType,
+			shouldSkip: false,
+		},
+		{
+			name:       "Blur off, video",
+			config:     config.Config{BackgroundBlur: false},
+			assetType:  immich.VideoType,
+			shouldSkip: true,
+		},
+		{
+			name:       "Blur on, video, image fit contain",
+			config:     config.Config{BackgroundBlur: true, ImageFit: "contain"},
+			assetType:  immich.VideoType,
+			shouldSkip: false,
+		},
+		{
+			name:       "Blur on, video, image fit cover, live photos disabled",
+			config:     config.Config{BackgroundBlur: true, ImageFit: "cover", LivePhotos: false},
+			assetType:  immich.VideoType,
 			shouldSkip: false,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := shouldSkipBlur(tt.config)
+			got := shouldSkipBlur(tt.config, tt.assetType)
 			if got != tt.shouldSkip {
 				t.Errorf("shouldSkipBlur() = %v, want %v", got, tt.shouldSkip)
 			}

@@ -54,7 +54,7 @@ templ layoutView(viewData common.ViewData, isSingle bool) {
 		slide, okSlide := slideRandom(viewData.Transition)
 		push, okPush := pushRandom(viewData.Transition)
 	}}
-	<div class={ "frame", templ.KV("frame-black-bg", !viewData.BackgroundBlur), templ.KV(slide, okSlide), templ.KV(push, okPush) }>
+	<div class={ "frame", templ.KV(slide, okSlide), templ.KV(push, okPush) }>
 		if isSingle {
 			if len(viewData.Assets) > 0 {
 				@renderSingleImage(viewData, viewData.Assets[0], 0)
@@ -80,7 +80,7 @@ templ layoutCollage(viewData common.ViewData) {
 		push, okPush := pushRandom(viewData.Transition)
 		arrangement, slots := components.CollageArrangement(viewData.Assets, viewData.CollageLayouts)
 	}}
-	<div class={ "frame", "frame--collage", "collage-" + arrangement, templ.KV("frame-black-bg", !viewData.BackgroundBlur), templ.KV(slide, okSlide), templ.KV(push, okPush) }>
+	<div class={ "frame", "frame--collage", "collage-" + arrangement, templ.KV(slide, okSlide), templ.KV(push, okPush) }>
 		for imageIndex, slot := range slots {
 			{{ endLandscape, endPortrait := components.CollageSlotIsEnd(arrangement, slot) }}
 			<div class={ "frame--layout-collage", "collage-slot-" + slot, templ.KV("collage-end-landscape", endLandscape), templ.KV("collage-end-portrait", endPortrait), templ.KV("collage-under-weather", components.CollageSlotIsUnderWeather(arrangement, slot)) }>

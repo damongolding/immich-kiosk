@@ -170,20 +170,8 @@ func (v *Manager) GetVideo(id string) (Video, error) {
 	return Video{}, errors.New("video not found")
 }
 
-// AddVideoToViewCache adds a downloaded video to the cache
-func (v *Manager) AddVideoToViewCache(id, fileName, filePath, contentType string, requestConfig *config.Config, deviceID, requestURL string, immichAsset immich.Asset, imageData, imageBlurData string) {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-
-	v.Videos = append(v.Videos, Video{
-		ID:           id,
-		LastAccessed: time.Now(),
-		FileName:     fileName,
-		FilePath:     filePath,
-		ContentType:  contentType,
-		ImmichAsset:  immichAsset,
-	})
-
+// addVideoToViewCache adds a downloaded video to the cache
+func addVideoToViewCache(requestConfig *config.Config, deviceID, requestURL string, immichAsset immich.Asset, imageData, imageBlurData string) {
 	viewDataToAdd := common.ViewData{
 		DeviceID: deviceID,
 		Config:   *requestConfig,
@@ -196,9 +184,15 @@ func (v *Manager) AddVideoToViewCache(id, fileName, filePath, contentType string
 		},
 	}
 
-	if requestURL != "" {
-		cache.AssetToCacheWithPosition(viewDataToAdd, requestConfig, deviceID, requestURL, cache.PREPEND)
-	}
+	cache.AssetToCacheWithPosition(viewDataToAdd, requestConfig, deviceID, requestURL, cache.PREPEND)
+}
+
+// addVideo marks a video as downloaded
+func (v *Manager) addVideo(video Video) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+
+	v.Videos = append(v.Videos, video)
 }
 
 // removeFromQueue removes a video ID from the download queue
@@ -222,7 +216,7 @@ func (v *Manager) addToQueue(id string) {
 	v.DownloadQueue = append(v.DownloadQueue, id)
 }
 
-// DownloadVideo downloads a video file and adds it to the cache
+// DownloadVideo downloads a video file and (if prefetching is enabled) adds it to the cache
 func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.Config, deviceID string, requestURL string) {
 	videoID := immichAsset.ID
 
@@ -264,11 +258,28 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 		return
 	}
 
+	video := Video{
+		ID:           videoID,
+		LastAccessed: time.Now(),
+		FileName:     filename,
+		FilePath:     filePath,
+		ContentType:  contentType,
+		ImmichAsset:  immichAsset,
+	}
+	log.Debug(kiosk.DebugID+" Downloaded video", "path", filePath)
+
+	// Only generate and cache the preview and blurred image if prefetching is enabled
+	if !requestConfig.Kiosk.PreFetch || requestURL == "" {
+		v.addVideo(video)
+		return
+	}
+
 	var imageData, imageBlurData string
 
 	defer func() {
-		log.Debug(kiosk.DebugID+" Downloaded video", "path", filePath)
-		v.AddVideoToViewCache(videoID, filename, filePath, contentType, &requestConfig, deviceID, requestURL, immichAsset, imageData, imageBlurData)
+		addVideoToViewCache(&requestConfig, deviceID, requestURL, immichAsset, imageData, imageBlurData)
+		video.LastAccessed = time.Now()
+		v.addVideo(video)
 	}()
 
 	imgBytes, _, imgBytesErr := immichAsset.ImagePreview()
@@ -280,18 +291,15 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 	img, _, imgErr := utils.BytesToImage(imgBytes, false)
 	if imgErr != nil {
 		log.Error("Image BytesToImage", "err", imgErr)
+		return
 	}
 
 	if requestConfig.OptimizeImages {
 		img, imgErr = utils.OptimizeImage(img, requestConfig.ClientData.Width, requestConfig.ClientData.Height)
 		if imgErr != nil {
 			log.Error("OptimizeImages", "err", imgErr)
+			return
 		}
-	}
-
-	imgBlur, imgBlurErr := utils.BlurImage(img, requestConfig.BackgroundBlurAmount, false, 0, 0)
-	if imgBlurErr != nil {
-		log.Error("Getting image preview", "err", imgBlurErr)
 	}
 
 	imageData, imageDataErr := utils.ImageToBase64(img, kiosk.MimeTypeJpeg)
@@ -299,8 +307,18 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 		log.Error("Converting image to base64", "err", imageDataErr)
 	}
 
+	if !requestConfig.BackgroundBlur {
+		return
+	}
+
+	imgBlur, imgBlurErr := utils.BlurImage(img, requestConfig.BackgroundBlurAmount, false, 0, 0)
+	if imgBlurErr != nil {
+		log.Error("Getting blurred image preview", "err", imgBlurErr)
+		return
+	}
+
 	imageBlurData, err := utils.ImageToBase64(imgBlur, kiosk.MimeTypeJpeg)
 	if err != nil {
-		log.Error("Converting image to base64", "err", err)
+		log.Error("Converting blurred image to base64", "err", err)
 	}
 }
