@@ -476,19 +476,14 @@ func retrieveImage(immichAsset *immich.Asset, pickedAsset utils.WeightedAsset, e
 	}
 }
 
-// fetchImagePreview retrieves and decodes an image preview from the given Immich asset, optionally applying EXIF orientation correction.
-// Returns the processed image or an error if retrieval or decoding fails.
-func fetchImagePreview(immichAsset *immich.Asset, isOriginal bool, requestID, deviceID string, isPrefetch bool) (image.Image, error) {
+// fetchImagePreview retrieves an image preview from the given Immich asset.
+// Returns the image bytes or an error if retrieval fails.
+func fetchImagePreview(immichAsset *immich.Asset, requestID, deviceID string, isPrefetch bool) ([]byte, error) {
 	imageGet := time.Now()
 
 	imgBytes, _, err := immichAsset.ImagePreview()
 	if err != nil {
 		return nil, fmt.Errorf("getting image preview: %w", err)
-	}
-
-	img, _, err := utils.BytesToImage(imgBytes, isOriginal)
-	if err != nil {
-		return nil, err
 	}
 
 	if isPrefetch {
@@ -497,12 +492,12 @@ func fetchImagePreview(immichAsset *immich.Asset, isOriginal bool, requestID, de
 		log.Debug(requestID, "Got image in", time.Since(imageGet).Seconds())
 	}
 
-	return img, nil
+	return imgBytes, nil
 }
 
 // processAsset handles the entire process of selecting and retrieving an image.
 // It returns the image bytes and an error if any step fails.
-func processAsset(asset *immich.Asset, requestConfig config.Config, requestID string, deviceID string, requestURL string, isPrefetch bool) (image.Image, error) {
+func processAsset(asset *immich.Asset, requestConfig config.Config, requestID string, deviceID string, requestURL string, isPrefetch bool) ([]byte, error) {
 	var err error
 
 	assets, assetsErr := gatherAssetBuckets(asset, requestConfig, requestID, deviceID)
@@ -525,10 +520,10 @@ func processAsset(asset *immich.Asset, requestConfig config.Config, requestID st
 
 		//  At this point immichAsset could be a video or an image
 		if requestConfig.ShowVideos && asset.Type == immich.VideoType {
-			var img image.Image
-			img, err = processVideo(asset, requestConfig, requestID, deviceID, requestURL, isPrefetch)
+			var imgBytes []byte
+			imgBytes, err = processVideo(asset, requestConfig, requestID, deviceID, requestURL, isPrefetch)
 			if err == nil {
-				return img, nil
+				return imgBytes, nil
 			}
 			if errors.Is(err, errVideoNotReady) || errors.Is(err, errVideoUnavailable) {
 				// try another asset
@@ -546,7 +541,7 @@ func processAsset(asset *immich.Asset, requestConfig config.Config, requestID st
 
 // processVideo handles retrieving and processing video assets.
 // It downloads videos if needed and returns a preview image.
-func processVideo(immichAsset *immich.Asset, requestConfig config.Config, requestID string, deviceID string, requestURL string, isPrefetch bool) (image.Image, error) {
+func processVideo(immichAsset *immich.Asset, requestConfig config.Config, requestID string, deviceID string, requestURL string, isPrefetch bool) ([]byte, error) {
 	// We need to see if the video has been downloaded
 	// if so, return nil
 	// if it hasn't been downloaded, download it and return a image
@@ -557,7 +552,7 @@ func processVideo(immichAsset *immich.Asset, requestConfig config.Config, reques
 
 	// Video is available
 	if VideoManager.IsDownloaded(immichAsset.ID) {
-		return fetchImagePreview(immichAsset, requestConfig.UseOriginalImage, requestID, deviceID, isPrefetch)
+		return fetchImagePreview(immichAsset, requestID, deviceID, isPrefetch)
 	}
 
 	//  video is not available, is video downloading?
@@ -570,15 +565,15 @@ func processVideo(immichAsset *immich.Asset, requestConfig config.Config, reques
 }
 
 // processImage prepares an image asset for display by setting its source type and retrieving a preview
-func processImage(immichAsset *immich.Asset, requestConfig config.Config, requestID string, deviceID string, isPrefetch bool) (image.Image, error) {
+func processImage(immichAsset *immich.Asset, requestConfig config.Config, requestID string, deviceID string, isPrefetch bool) ([]byte, error) {
 	// Without a video manager, live photos fall back to their still image.
 	if !requestConfig.LivePhotos || immichAsset.LivePhotoVideoID == "" || !videosAvailable() {
-		return fetchImagePreview(immichAsset, requestConfig.UseOriginalImage, requestID, deviceID, isPrefetch)
+		return fetchImagePreview(immichAsset, requestID, deviceID, isPrefetch)
 	}
 
 	videoID := immichAsset.LivePhotoVideoID
 	if VideoManager.IsDownloaded(videoID) || VideoManager.IsDownloading(videoID) {
-		return fetchImagePreview(immichAsset, requestConfig.UseOriginalImage, requestID, deviceID, isPrefetch)
+		return fetchImagePreview(immichAsset, requestID, deviceID, isPrefetch)
 	}
 
 	livePhoto := immich.New(immichAsset.Context(), requestConfig)
@@ -594,7 +589,7 @@ func processImage(immichAsset *immich.Asset, requestConfig config.Config, reques
 
 	go VideoManager.DownloadVideo(livePhoto, requestConfig, deviceID, "")
 
-	return fetchImagePreview(immichAsset, requestConfig.UseOriginalImage, requestID, deviceID, isPrefetch)
+	return fetchImagePreview(immichAsset, requestID, deviceID, isPrefetch)
 }
 
 // imageToBase64 converts image bytes to a base64 string and logs the processing time.
@@ -732,12 +727,12 @@ func processViewImageData(requestConfig config.Config, c common.ContextCopy, isP
 	}
 
 	// Process asset
-	img, err := processAsset(&immichAsset, requestConfig, metadata.requestID, metadata.deviceID, metadata.urlString, isPrefetch)
+	imgBytes, err := processAsset(&immichAsset, requestConfig, metadata.requestID, metadata.deviceID, metadata.urlString, isPrefetch)
 	if err != nil {
 		return common.ViewImageData{}, fmt.Errorf("selecting asset: %w", err)
 	}
 
-	imgString, imgBlurString, dominantColor, err := prepareImageForView(img, &immichAsset, requestConfig, metadata, isPrefetch)
+	imgString, imgBlurString, dominantColor, err := prepareImageForView(imgBytes, &immichAsset, requestConfig, metadata, isPrefetch)
 	if err != nil {
 		return common.ViewImageData{}, err
 	}
@@ -814,19 +809,28 @@ func handleFaceProcessing(img image.Image, asset *immich.Asset, config config.Co
 	return img
 }
 
-// prepareImageForView apply face processing, 0ptimize images (if wanted) and convertImages
-func prepareImageForView(img image.Image, asset *immich.Asset, requestConfig config.Config, metadata requestMetadata, isPrefetch bool) (string, string, color.RGBA, error) {
-	img = handleFaceProcessing(img, asset, requestConfig, metadata)
+// prepareImageForView decodes the image, applies face processing, optimizes it (if wanted) and calls convertImages
+func prepareImageForView(imgBytes []byte, asset *immich.Asset, requestConfig config.Config, metadata requestMetadata, isPrefetch bool) (string, string, color.RGBA, error) {
+	decoded, imageMime, err := utils.BytesToImage(imgBytes, requestConfig.UseOriginalImage)
+	if err != nil {
+		return "", "", color.RGBA{}, err
+	}
+
+	img := handleFaceProcessing(decoded, asset, requestConfig, metadata)
 
 	if requestConfig.OptimizeImages {
-		var err error
 		img, err = utils.OptimizeImage(img, requestConfig.ClientData.Width, requestConfig.ClientData.Height)
 		if err != nil {
 			return "", "", color.RGBA{}, err
 		}
 	}
 
-	return convertImages(img, asset.Type, outputMimeType(requestConfig, asset), requestConfig, metadata, isPrefetch)
+	var unmodifiedBytes []byte
+	if utils.CanSendUnmodified(imageMime, requestConfig.UseOriginalImage) && img == decoded {
+		unmodifiedBytes = imgBytes
+	}
+
+	return convertImages(img, unmodifiedBytes, asset.Type, outputMimeType(requestConfig, asset), requestConfig, metadata, isPrefetch)
 }
 
 // outputMimeType returns the format a processed image is encoded in: JPEG,
@@ -840,11 +844,18 @@ func outputMimeType(requestConfig config.Config, asset *immich.Asset) string {
 }
 
 // convertImages converts the provided image to base64 strings for both normal and blurred versions.
+// If unmodifiedBytes isn't nil, it's used as the normal version instead of encoding img.
 // Returns the base64 encoded normal image, blurred image, and any error that occurred.
-func convertImages(img image.Image, assetType immich.AssetType, mimeType string, config config.Config, metadata requestMetadata, isPrefetch bool) (string, string, color.RGBA, error) {
+func convertImages(img image.Image, unmodifiedBytes []byte, assetType immich.AssetType, mimeType string, config config.Config, metadata requestMetadata, isPrefetch bool) (string, string, color.RGBA, error) {
 	var dominantColor color.RGBA
 
-	imgString, err := imageToBase64(img, mimeType, config.Kiosk.DebugVerbose, metadata.requestID, metadata.deviceID, "Converted", isPrefetch)
+	var imgString string
+	var err error
+	if unmodifiedBytes != nil {
+		imgString, err = utils.BytesToBase64(unmodifiedBytes)
+	} else {
+		imgString, err = imageToBase64(img, mimeType, config.Kiosk.DebugVerbose, metadata.requestID, metadata.deviceID, "Converted", isPrefetch)
+	}
 	if err != nil {
 		return "", "", dominantColor, err
 	}

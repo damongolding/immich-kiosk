@@ -20,7 +20,6 @@ import (
 	"github.com/damongolding/immich-kiosk/internal/templates/components"
 	imageComponent "github.com/damongolding/immich-kiosk/internal/templates/components/image"
 	videoComponent "github.com/damongolding/immich-kiosk/internal/templates/components/video"
-	"github.com/damongolding/immich-kiosk/internal/utils"
 	"github.com/damongolding/immich-kiosk/internal/webhooks"
 )
 
@@ -264,13 +263,8 @@ func getHistoryAsset(requestConfig config.Config, com *common.Common, requestID,
 			}
 		}
 
-		img, _, byteErr := utils.BytesToImage(imgBytes, requestConfig.UseOriginalImage)
-		if byteErr != nil {
-			return byteErr
-		}
-
 		var err error
-		imgString, imgBlurString, dominantColor, err = prepareImageForView(img, &asset, requestConfig, requestMetadata{
+		imgString, imgBlurString, dominantColor, err = prepareImageForView(imgBytes, &asset, requestConfig, requestMetadata{
 			requestID: requestID,
 			deviceID:  deviceID,
 		}, false)
