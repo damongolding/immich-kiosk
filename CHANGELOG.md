@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.49.0 (2026-12-10)
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### 🚀 New Features
+* feat: image URLs by @damongolding in https://github.com/damongolding/immich-kiosk/pull/979
+* feat: image delivery by @damongolding in https://github.com/damongolding/immich-kiosk/pull/982
+* feat: video cache duration by @damongolding in https://github.com/damongolding/immich-kiosk/pull/983
+* Increase the recommended cache time of images to a year by @pR0Ps in https://github.com/damongolding/immich-kiosk/pull/990
+* feat: collage layout by @damongolding in https://github.com/damongolding/immich-kiosk/pull/984
+### ⚡ Fixes
+* fix: history processing by @damongolding in https://github.com/damongolding/immich-kiosk/pull/974
+* fix: splitview landscape more info overlay by @damongolding in https://github.com/damongolding/immich-kiosk/pull/977
+* fix: pwd start url by @damongolding in https://github.com/damongolding/immich-kiosk/pull/981
+* fix: retry failed req by @damongolding in https://github.com/damongolding/immich-kiosk/pull/987
+* fix: all assets fallback by @damongolding in https://github.com/damongolding/immich-kiosk/pull/988
+* fix: stacked assets by @damongolding in https://github.com/damongolding/immich-kiosk/pull/989
+* Apply date formatting to dates shown in the more info view by @pR0Ps in https://github.com/damongolding/immich-kiosk/pull/991
+* fix: videos showing a blurred background when background_blur is off by @pR0Ps in https://github.com/damongolding/immich-kiosk/pull/993
+### 📓 Documentation
+* chore: update branch flow in AGENTS.md for release-please by @damongolding in https://github.com/damongolding/immich-kiosk/pull/995
+### 🔨 Maintenance
+* task: stale by @damongolding in https://github.com/damongolding/immich-kiosk/pull/976
+* task: deps by @damongolding in https://github.com/damongolding/immich-kiosk/pull/992
+
+## New Contributors
+* @pR0Ps made their first contribution in https://github.com/damongolding/immich-kiosk/pull/990
+
+**Full Changelog**: https://github.com/damongolding/immich-kiosk/compare/v0.48.1...v0.49.0
+
 ## 0.48.1 (2026-11-30)
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
