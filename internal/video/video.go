@@ -170,20 +170,8 @@ func (v *Manager) GetVideo(id string) (Video, error) {
 	return Video{}, errors.New("video not found")
 }
 
-// AddVideoToViewCache adds a downloaded video to the cache
-func (v *Manager) AddVideoToViewCache(id, fileName, filePath, contentType string, requestConfig *config.Config, deviceID, requestURL string, immichAsset immich.Asset, imageData, imageBlurData string) {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-
-	v.Videos = append(v.Videos, Video{
-		ID:           id,
-		LastAccessed: time.Now(),
-		FileName:     fileName,
-		FilePath:     filePath,
-		ContentType:  contentType,
-		ImmichAsset:  immichAsset,
-	})
-
+// addVideoToViewCache adds a downloaded video to the cache
+func addVideoToViewCache(requestConfig *config.Config, deviceID, requestURL string, immichAsset immich.Asset, imageData, imageBlurData string) {
 	viewDataToAdd := common.ViewData{
 		DeviceID: deviceID,
 		Config:   *requestConfig,
@@ -196,9 +184,15 @@ func (v *Manager) AddVideoToViewCache(id, fileName, filePath, contentType string
 		},
 	}
 
-	if requestURL != "" {
-		cache.AssetToCacheWithPosition(viewDataToAdd, requestConfig, deviceID, requestURL, cache.PREPEND)
-	}
+	cache.AssetToCacheWithPosition(viewDataToAdd, requestConfig, deviceID, requestURL, cache.PREPEND)
+}
+
+// addVideo marks a video as downloaded
+func (v *Manager) addVideo(video Video) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+
+	v.Videos = append(v.Videos, video)
 }
 
 // removeFromQueue removes a video ID from the download queue
@@ -222,7 +216,7 @@ func (v *Manager) addToQueue(id string) {
 	v.DownloadQueue = append(v.DownloadQueue, id)
 }
 
-// DownloadVideo downloads a video file and adds it to the cache
+// DownloadVideo downloads a video file and (if prefetching is enabled) adds it to the cache
 func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.Config, deviceID string, requestURL string) {
 	videoID := immichAsset.ID
 
@@ -264,11 +258,25 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 		return
 	}
 
+	v.addVideo(Video{
+		ID:           videoID,
+		LastAccessed: time.Now(),
+		FileName:     filename,
+		FilePath:     filePath,
+		ContentType:  contentType,
+		ImmichAsset:  immichAsset,
+	})
+	log.Debug(kiosk.DebugID+" Downloaded video", "path", filePath)
+
+	// Only generate and cache the preview and blurred image if prefetching is enabled
+	if !requestConfig.Kiosk.PreFetch || requestURL == "" {
+		return
+	}
+
 	var imageData, imageBlurData string
 
 	defer func() {
-		log.Debug(kiosk.DebugID+" Downloaded video", "path", filePath)
-		v.AddVideoToViewCache(videoID, filename, filePath, contentType, &requestConfig, deviceID, requestURL, immichAsset, imageData, imageBlurData)
+		addVideoToViewCache(&requestConfig, deviceID, requestURL, immichAsset, imageData, imageBlurData)
 	}()
 
 	imgBytes, _, imgBytesErr := immichAsset.ImagePreview()
