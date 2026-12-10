@@ -290,12 +290,14 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 	img, _, imgErr := utils.BytesToImage(imgBytes, false)
 	if imgErr != nil {
 		log.Error("Image BytesToImage", "err", imgErr)
+		return
 	}
 
 	if requestConfig.OptimizeImages {
 		img, imgErr = utils.OptimizeImage(img, requestConfig.ClientData.Width, requestConfig.ClientData.Height)
 		if imgErr != nil {
 			log.Error("OptimizeImages", "err", imgErr)
+			return
 		}
 	}
 
@@ -310,11 +312,12 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 
 	imgBlur, imgBlurErr := utils.BlurImage(img, requestConfig.BackgroundBlurAmount, false, 0, 0)
 	if imgBlurErr != nil {
-		log.Error("Getting image preview", "err", imgBlurErr)
+		log.Error("Getting blurred image preview", "err", imgBlurErr)
+		return
 	}
 
 	imageBlurData, err := utils.ImageToBase64(imgBlur, kiosk.MimeTypeJpeg)
 	if err != nil {
-		log.Error("Converting image to base64", "err", err)
+		log.Error("Converting blurred image to base64", "err", err)
 	}
 }
