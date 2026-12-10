@@ -124,7 +124,8 @@ func (v *Manager) RemoveVideo(id string) {
 	}
 }
 
-// cleanup removes videos that have exceeded their maximum age
+// cleanup removes videos that have exceeded their maximum age, except those
+// DownloadVideo is still working on
 func (v *Manager) cleanup() {
 	v.mu.Lock()
 	defer v.mu.Unlock()
@@ -132,6 +133,9 @@ func (v *Manager) cleanup() {
 	now := time.Now()
 
 	for _, v0 := range slices.Backward(v.Videos) {
+		if slices.Contains(v.DownloadQueue, v0.ID) {
+			continue
+		}
 		if now.Sub(v0.LastAccessed) > v.maxAge {
 			v.RemoveVideo(v0.ID)
 		}
@@ -168,6 +172,11 @@ func (v *Manager) GetVideo(id string) (Video, error) {
 	}
 
 	return Video{}, errors.New("video not found")
+}
+
+// refreshLastAccessed sets the LastAccessed of a video to the current time
+func (v *Manager) refreshLastAccessed(id string) {
+	_, _ = v.GetVideo(id)
 }
 
 // addVideoToViewCache adds a downloaded video to the cache
@@ -277,6 +286,7 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 	var imageData, imageBlurData string
 
 	defer func() {
+		v.refreshLastAccessed(videoID)
 		addVideoToViewCache(&requestConfig, deviceID, requestURL, immichAsset, imageData, imageBlurData)
 		v.addVideo(video)
 	}()
