@@ -23,7 +23,7 @@ PRs that show clear signs of being unreviewed AI output (inconsistent style, une
 - **Backward compatibility**: Public-facing config schema changes require a deprecation shim (copy old key to new key, log a warning) for at least one release — do not hard-break existing configs.
 - **Go style**: Explicit `yaml`/`json` struct tags, clear separation of config types, extracted helper functions/maps preferred over large switch statements.
 - **CSS animations**: Prefer `transition` + toggled classes over `@keyframes` for anything that can be interrupted mid-animation (keyframes always reset to `from`, causing visual snapping).
-- **Branch flow**: `feature/*` branches → `task/release` → `main` → `release`.
+- **Branch flow**: `feature/*` branches → `main`. Releases are handled by release-please: merging its release PR into `main` publishes the release.
 - **CI/CD**: Keep workflows aligned with the existing release workflow (same secrets, same multi-platform build targets — `linux/amd64`, `linux/arm64` — same OCI labels).
 
 ## Testing and linting
