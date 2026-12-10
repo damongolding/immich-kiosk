@@ -258,18 +258,19 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 		return
 	}
 
-	v.addVideo(Video{
+	video := Video{
 		ID:           videoID,
 		LastAccessed: time.Now(),
 		FileName:     filename,
 		FilePath:     filePath,
 		ContentType:  contentType,
 		ImmichAsset:  immichAsset,
-	})
+	}
 	log.Debug(kiosk.DebugID+" Downloaded video", "path", filePath)
 
 	// Only generate and cache the preview and blurred image if prefetching is enabled
 	if !requestConfig.Kiosk.PreFetch || requestURL == "" {
+		v.addVideo(video)
 		return
 	}
 
@@ -277,6 +278,7 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 
 	defer func() {
 		addVideoToViewCache(&requestConfig, deviceID, requestURL, immichAsset, imageData, imageBlurData)
+		v.addVideo(video)
 	}()
 
 	imgBytes, _, imgBytesErr := immichAsset.ImagePreview()
