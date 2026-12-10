@@ -613,16 +613,17 @@ func imageToBase64(img image.Image, mimeType string, verboseLogging bool, reques
 
 // shouldSkipBlur determines whether background blur should be skipped.
 // - Blur is skipped when BackgroundBlur is disabled.
-// - Blur is skipped when ImageFit is "cover" and LivePhotos is disabled.
-func shouldSkipBlur(config config.Config) bool {
+// - Blur is skipped for images when ImageFit is "cover" and LivePhotos is disabled (videos ignore ImageFit).
+func shouldSkipBlur(config config.Config, assetType immich.AssetType) bool {
 	if !config.BackgroundBlur {
 		return true
 	}
 
+	isImage := assetType == immich.ImageType
 	usingImageCover := strings.EqualFold(config.ImageFit, "cover")
 
 	// Skip if using image cover with live photos off
-	if usingImageCover && !config.LivePhotos {
+	if isImage && usingImageCover && !config.LivePhotos {
 		return true
 	}
 
@@ -632,10 +633,7 @@ func shouldSkipBlur(config config.Config) bool {
 // processBlurredImage applies a blur effect to the image if required by the configuration.
 // It returns the blurred image as a base64 string and an error if any occurs.
 func processBlurredImage(img image.Image, assetType immich.AssetType, config config.Config, requestID, deviceID string, isPrefetch bool) (string, error) {
-	isImage := assetType == immich.ImageType
-	skipBlur := shouldSkipBlur(config)
-
-	if isImage && skipBlur {
+	if shouldSkipBlur(config, assetType) {
 		return "", nil
 	}
 

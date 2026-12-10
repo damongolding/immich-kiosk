@@ -289,14 +289,18 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 		}
 	}
 
-	imgBlur, imgBlurErr := utils.BlurImage(img, requestConfig.BackgroundBlurAmount, false, 0, 0)
-	if imgBlurErr != nil {
-		log.Error("Getting image preview", "err", imgBlurErr)
-	}
-
 	imageData, imageDataErr := utils.ImageToBase64(img, kiosk.MimeTypeJpeg)
 	if imageDataErr != nil {
 		log.Error("Converting image to base64", "err", imageDataErr)
+	}
+
+	if !requestConfig.BackgroundBlur {
+		return
+	}
+
+	imgBlur, imgBlurErr := utils.BlurImage(img, requestConfig.BackgroundBlurAmount, false, 0, 0)
+	if imgBlurErr != nil {
+		log.Error("Getting image preview", "err", imgBlurErr)
 	}
 
 	imageBlurData, err := utils.ImageToBase64(imgBlur, kiosk.MimeTypeJpeg)
