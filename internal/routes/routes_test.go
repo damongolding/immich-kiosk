@@ -195,7 +195,7 @@ func TestShouldSkipBlur(t *testing.T) {
 			shouldSkip: false,
 		},
 		{
-			name:       "Blue off, video",
+			name:       "Blur off, video",
 			config:     config.Config{BackgroundBlur: false},
 			assetType:  immich.VideoType,
 			shouldSkip: true,
