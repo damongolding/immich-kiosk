@@ -67,7 +67,12 @@ func NewAsset(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 		if requestConfig.Kiosk.PreFetch {
 			// Pop atomically before starting the next prefetch, so the asset shown
 			// here can't be re-queued or overwritten by a concurrent cache write.
-			if cachedViewData, ok := cache.PopView[common.ViewData](&requestConfig, deviceID, requestCtx.URL.String()); ok {
+			cachedViewData, ok := cache.PopView[common.ViewData](&requestConfig, deviceID, requestCtx.URL.String())
+			if ok && requestConfig.ShowVideos && cachedViewData.Assets[0].ImmichAsset.Type == immich.VideoType {
+				// The video may have been cleaned up since its view was cached
+				ok = videosAvailable() && VideoManager.IsDownloaded(cachedViewData.Assets[0].ImmichAsset.ID)
+			}
+			if ok {
 				go assetPreFetch(com, requestData, requestCtx)
 				go webhooks.Trigger(com.Context(), requestData, KioskVersion, webhooks.NewAsset, cachedViewData)
 
