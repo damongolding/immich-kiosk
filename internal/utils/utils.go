@@ -49,8 +49,11 @@ const (
 
 	// sigmaConstant is used to normalise the blur effect across different image sizes.
 	// The value 1300.0 was chosen as it provides consistent blur effects for typical screen resolutions.
-	sigmaConstant          float64 = 1300.0
-	blurredImageBrightness float64 = -20
+	sigmaConstant float64 = 1300.0
+
+	// blurredImageBrightnessFactor controls how much the blurred image is dimmed/brightened.
+	// This is multiplied against each RGB channel in the same way as CSS's brightness() function.
+	blurredImageBrightnessFactor float64 = 0.8
 
 	// minMemoryWeight is the minimum weight allowed for memory assets.
 	minMemoryWeight float64 = 0.0001
@@ -384,6 +387,17 @@ func ImageMimeType(r io.Reader) string {
 	return mime.TypeByExtension("." + format)
 }
 
+// scaleBrightness multiplies each RGB channel by factor, leaving alpha untouched.
+func scaleBrightness(img image.Image, factor float64) *image.NRGBA {
+	var lut [256]uint8
+	for i := range lut {
+		lut[i] = uint8(min(255, max(0, math.Round(float64(i)*factor))))
+	}
+	return imaging.AdjustFunc(img, func(c color.NRGBA) color.NRGBA {
+		return color.NRGBA{R: lut[c.R], G: lut[c.G], B: lut[c.B], A: c.A}
+	})
+}
+
 // BlurImage applies a Gaussian blur to an image with normalized sigma based on image dimensions.
 // It can optionally resize the image first based on client data dimensions.
 func BlurImage(img image.Image, blurrAmount int, isOptimized bool, clientWidth, clientHeight int) (image.Image, error) {
@@ -396,7 +410,7 @@ func BlurImage(img image.Image, blurrAmount int, isOptimized bool, clientWidth, 
 	sigma := calculateNormalizedSigma(blurrAmount, blurredImage.Bounds().Dx(), blurredImage.Bounds().Dy(), sigmaConstant)
 
 	blurredImage = imaging.Blur(blurredImage, sigma)
-	blurredImage = imaging.AdjustBrightness(blurredImage, blurredImageBrightness)
+	blurredImage = scaleBrightness(blurredImage, blurredImageBrightnessFactor)
 
 	return blurredImage, nil
 }

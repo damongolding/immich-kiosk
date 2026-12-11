@@ -42,7 +42,7 @@ This section is used to generate the UnRaid template.
 | hide_cursor                       | KIOSK_HIDE_CURSOR       | bool                       | false       | Hide cursor/mouse via CSS.                                                                 |
 | font_size                         | KIOSK_FONT_SIZE         | int                        | 100         | The base font size for Kiosk. Default is 100% (16px). DO NOT include the % character.      |
 | background_blur                   | KIOSK_BACKGROUND_BLUR   | bool                       | true        | Display a blurred version of the image as a background.                                    |
-| background_blur_amount            | KIOSK_BACKGROUND_BLUR_AMOUNT | int                   | 10          | The amount of blur to apply to the background image (sigma).                               |
+| background_blur_amount            | KIOSK_BACKGROUND_BLUR_AMOUNT | int                   | 20          | The amount of blur to apply to the background image (sigma).                               |
 | theme                             | KIOSK_THEME             | fade \| solid \| bubble    | fade        | Which theme to use. |
 | layout                            | KIOSK_LAYOUT            | single \| portrait \| landscape \| splitview \| splitview-landscape \| collage | single | Which layout to use.                         |
 | collage_source                    | KIOSK_COLLAGE_SOURCE    | same \| random             | same        | Where the other collage tiles come from. same: the first tile's source and user. random: any source or user. |

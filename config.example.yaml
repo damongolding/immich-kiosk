@@ -74,7 +74,7 @@ frame_padding: 0 # padding (px) around the edge of Kiosk; accepts integer or arr
 hide_cursor: false # Hide cursor/mouse via CSS.
 font_size: 100 # the base font size as a percentage. OMIT the % character
 background_blur: true # display a blurred version of image as background
-background_blur_amount: 10 # amount of blur to apply to background image (sigma)
+background_blur_amount: 20 # amount of blur to apply to background image (sigma)
 theme: fade # which theme to use. fade or solid
 layout: single # which layout to use. single | splitview | collage | portrait | landscape
 
