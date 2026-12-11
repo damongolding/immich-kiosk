@@ -845,7 +845,7 @@ func OptimizeImage(img image.Image, width, height int) (image.Image, error) {
 //
 // The formula is: sigma = baseSigma * sqrt(width² + height²) / constant
 func calculateNormalizedSigma(baseSigma int, width, height int, constant float64) float64 {
-	diagonal := math.Sqrt(float64(width*width + height*height))
+	diagonal := math.Hypot(float64(width), float64(height))
 	return float64(baseSigma) * diagonal / constant
 }
 
