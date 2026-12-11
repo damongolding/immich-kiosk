@@ -407,7 +407,7 @@ func BlurImage(img image.Image, blurrAmount int, isOptimized bool, clientWidth, 
 
 	scaledWidth := max(1, int(math.Round(float64(width)*scale)))
 	scaledHeight := max(1, int(math.Round(float64(height)*scale)))
-	blurredImage := imaging.Resize(img, scaledWidth, scaledHeight, imaging.Lanczos)
+	blurredImage := imaging.Resize(img, scaledWidth, scaledHeight, imaging.Box)
 
 	blurredImage = imaging.Blur(blurredImage, sigma*scale)
 	blurredImage = imaging.AdjustBrightness(blurredImage, blurredImageBrightness)
