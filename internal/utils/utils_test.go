@@ -1,12 +1,15 @@
 package utils
 
 import (
+	"image/color"
 	"math"
 	"net/url"
 	"reflect"
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/disintegration/imaging"
 )
 
 // TestCombineQueries test to see if referer queries overwrite url queries
@@ -173,6 +176,61 @@ func TestColorContrast(t *testing.T) {
 
 	if textWhite <= textBlack {
 		t.Errorf("white-on-black contrast (%v) should exceed black-on-black (%v)", textWhite, textBlack)
+	}
+}
+
+// TestScaleBrightnessClamps checks that factors pushing channels outside 0-255
+// are clamped rather than wrapping around.
+func TestScaleBrightnessClamps(t *testing.T) {
+	in := color.NRGBA{R: 200, G: 100, B: 0, A: 77}
+
+	tests := []struct {
+		name   string
+		factor float64
+		want   color.NRGBA
+	}{
+		{
+			name:   "Above 255 clamps to 255",
+			factor: 2,
+			want:   color.NRGBA{R: 255, G: 200, B: 0, A: 77},
+		},
+		{
+			name:   "Below 0 clamps to 0",
+			factor: -1,
+			want:   color.NRGBA{R: 0, G: 0, B: 0, A: 77},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := scaleBrightness(imaging.New(1, 1, in), tt.factor).NRGBAAt(0, 0)
+			if got != tt.want {
+				t.Errorf("scaleBrightness(%v, %v) = %v, want %v", in, tt.factor, got, tt.want)
+			}
+		})
+	}
+}
+
+// TestBlurImageDims blurs a single-color image so every output pixel should be
+// the input dimmed by blurredImageBrightnessFactor with alpha untouched.
+func TestBlurImageDims(t *testing.T) {
+	in := color.NRGBA{R: 255, G: 128, B: 3, A: 200}
+	dim := func(v uint8) uint8 { return uint8(math.Round(float64(v) * blurredImageBrightnessFactor)) }
+	want := color.NRGBA{R: dim(in.R), G: dim(in.G), B: dim(in.B), A: in.A}
+
+	got, err := BlurImage(imaging.New(8, 8, in), 10, false, 0, 0)
+	if err != nil {
+		t.Fatalf("BlurImage returned error: %v", err)
+	}
+
+	bounds := got.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			c := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+			if c != want {
+				t.Fatalf("pixel (%d, %d) = %v, want %v", x, y, c, want)
+			}
+		}
 	}
 }
 
