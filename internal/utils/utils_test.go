@@ -924,11 +924,14 @@ func TestBlurImageSize(t *testing.T) {
 		{name: "strong blur, optimized", size: image.Pt(720, 540), amount: 20, isOptimized: true, client: image.Pt(360, 270), want: image.Pt(360, 270)},
 		{name: "strong blur, optimized, already fits the client", size: image.Pt(360, 270), amount: 20, isOptimized: true, client: image.Pt(480, 270), want: image.Pt(360, 270)},
 		{name: "weak blur", size: image.Pt(720, 540), amount: 2, want: image.Pt(720, 540)},
-		{name: "weak blur, larger than the client", size: image.Pt(720, 540), amount: 2, client: image.Pt(360, 300), want: image.Pt(360, 270)},
+		{name: "weak blur, larger than the client, wide", size: image.Pt(720, 540), amount: 2, client: image.Pt(360, 300), want: image.Pt(360, 270)},
+		{name: "weak blur, larger than the client, tall", size: image.Pt(720, 1280), amount: 2, client: image.Pt(1920, 1080), want: image.Pt(608, 1080)},
 		{name: "weak blur, optimized", size: image.Pt(720, 540), amount: 2, isOptimized: true, client: image.Pt(360, 270), want: image.Pt(360, 270)},
 		{name: "smaller than the client", size: image.Pt(120, 90), amount: 10, client: image.Pt(1920, 1080), want: image.Pt(120, 90)},
 		{name: "no blur", size: image.Pt(720, 540), amount: 0, want: image.Pt(720, 540)},
 		{name: "negative blur", size: image.Pt(720, 540), amount: -10, want: image.Pt(720, 540)},
+		{name: "extremely tall image", size: image.Pt(10, 10_000), amount: 10, client: image.Pt(1920, 1080), want: image.Pt(1, 390)},
+		{name: "extremely wide image", size: image.Pt(10_000, 10), amount: 10, client: image.Pt(1920, 1080), want: image.Pt(390, 1)},
 		{name: "extreme blur", size: image.Pt(720, 540), amount: 1_000_000, want: image.Pt(1, 1)},
 	}
 
