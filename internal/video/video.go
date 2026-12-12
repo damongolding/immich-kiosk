@@ -288,29 +288,43 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 		return
 	}
 
-	decoded, imageMime, imgErr := utils.BytesToImage(imgBytes, false)
-	if imgErr != nil {
-		log.Error("Image BytesToImage", "err", imgErr)
-		return
-	}
-	img := decoded
-
+	var width, height int
 	if requestConfig.OptimizeImages {
-		img, imgErr = utils.OptimizeImage(img, requestConfig.ClientData.Width, requestConfig.ClientData.Height)
-		if imgErr != nil {
-			log.Error("OptimizeImages", "err", imgErr)
+		width, height = requestConfig.ClientData.Width, requestConfig.ClientData.Height
+	}
+
+	sendAsIs := utils.CanSendWithoutDecoding(imgBytes, false, width, height)
+	if sendAsIs {
+		var imageDataErr error
+		imageData, imageDataErr = utils.BytesToBase64(imgBytes)
+		if imageDataErr != nil {
+			log.Error("Converting image to base64", "err", imageDataErr)
+		}
+
+		// Without a blurred image to make, there's no need to decode the image
+		if !requestConfig.BackgroundBlur {
 			return
 		}
 	}
 
-	var imageDataErr error
-	if utils.CanSendUnmodified(imageMime, false) && img == decoded {
-		imageData, imageDataErr = utils.BytesToBase64(imgBytes)
-	} else {
-		imageData, imageDataErr = utils.ImageToBase64(img, kiosk.MimeTypeJpeg)
+	img, _, imgErr := utils.BytesToImage(imgBytes, false)
+	if imgErr != nil {
+		log.Error("Image BytesToImage", "err", imgErr)
+		return
 	}
-	if imageDataErr != nil {
-		log.Error("Converting image to base64", "err", imageDataErr)
+
+	img, imgErr = utils.OptimizeImage(img, width, height)
+	if imgErr != nil {
+		log.Error("OptimizeImages", "err", imgErr)
+		return
+	}
+
+	if !sendAsIs {
+		var imageDataErr error
+		imageData, imageDataErr = utils.ImageToBase64(img, kiosk.MimeTypeJpeg)
+		if imageDataErr != nil {
+			log.Error("Converting image to base64", "err", imageDataErr)
+		}
 	}
 
 	if !requestConfig.BackgroundBlur {

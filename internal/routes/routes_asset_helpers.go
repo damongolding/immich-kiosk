@@ -833,6 +833,33 @@ func prepareImageForView(imgBytes []byte, asset *immich.Asset, requestConfig con
 	return convertImages(img, unmodifiedBytes, asset.Type, outputMimeType(requestConfig, asset), requestConfig, metadata, isPrefetch)
 }
 
+// prepareRawImage returns the JPEG to send for a raw image request, optimized to fit the client (if wanted).
+// The image is only decoded if it can't be sent as-is.
+func prepareRawImage(imgBytes []byte, requestConfig config.Config) ([]byte, error) {
+	isOriginal := requestConfig.UseOriginalImage
+
+	var width, height int
+	if requestConfig.OptimizeImages {
+		width, height = requestConfig.ClientData.Width, requestConfig.ClientData.Height
+	}
+
+	if utils.CanSendWithoutDecoding(imgBytes, isOriginal, width, height) {
+		return imgBytes, nil
+	}
+
+	img, _, err := utils.BytesToImage(imgBytes, isOriginal)
+	if err != nil {
+		return nil, err
+	}
+
+	img, err = utils.OptimizeImage(img, width, height)
+	if err != nil {
+		return nil, err
+	}
+
+	return utils.ImageToBytes(img)
+}
+
 // outputMimeType returns the format a processed image is encoded in: JPEG,
 // unless original images are requested and the original's format is one we
 // can encode.

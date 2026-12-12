@@ -155,25 +155,9 @@ func pickImage(c *echo.Context, baseConfig *config.Config, com *common.Common) (
 		return nil, err
 	}
 
-	decoded, imageMime, err := utils.BytesToImage(imgBytes, requestConfig.UseOriginalImage)
+	imgBytes, err = prepareRawImage(imgBytes, requestConfig)
 	if err != nil {
 		return nil, err
-	}
-	img := decoded
-
-	// Optimize image if wanted
-	if requestConfig.OptimizeImages && requestConfig.ClientData.Width > 0 && requestConfig.ClientData.Height > 0 {
-		img, err = utils.OptimizeImage(img, requestConfig.ClientData.Width, requestConfig.ClientData.Height)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	if !utils.CanSendUnmodified(imageMime, requestConfig.UseOriginalImage) || img != decoded {
-		imgBytes, err = utils.ImageToBytes(img)
-		if err != nil {
-			return nil, err
-		}
 	}
 
 	return &pickedImage{imgBytes: imgBytes, asset: immichAsset, requestConfig: requestConfig}, nil
