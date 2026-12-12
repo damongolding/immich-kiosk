@@ -100,7 +100,8 @@ const FAILED_REQUEST_RETRIES: number = 3 as const;
 let consecutiveFailedRequests = 0;
 
 // Set while asset requests fail (e.g. Immich is offline), so other requests
-// that succeed, such as /refresh/check, don't hide the offline icon.
+// that succeed, such as /refresh/check, don't hide the offline icon. Cleared
+// while the user has paused, as no asset requests run then to clear it.
 let assetRequestsFailing = false;
 
 // Parse kiosk data from the HTML element
@@ -425,7 +426,7 @@ function addEventListeners(): void {
         );
 
         if (e.detail.successful) {
-            if (isAssetRequest) {
+            if (isAssetRequest || isPollingPausedByUser()) {
                 assetRequestsFailing = false;
             }
             if (!assetRequestsFailing) {
