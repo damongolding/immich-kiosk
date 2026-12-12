@@ -23,7 +23,6 @@ import (
 	"math"
 	"math/rand/v2"
 	"mime"
-	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -171,18 +170,20 @@ func CanSendUnmodified(mimeType string, isOriginal bool) bool {
 	return !isOriginal && mimeType == kiosk.MimeTypeJpeg
 }
 
-// CanSendWithoutDecoding reports whether imgBytes can be sent to clients as-is, checking only its header.
+// CanSendWithoutDecoding reports whether imgBytes can be sent to clients as-is, checking only its header,
+// along with the MIME type it detected.
 // It can be if CanSendUnmodified allows it and OptimizeImage wouldn't resize it to fit width x height.
-func CanSendWithoutDecoding(imgBytes []byte, isOriginal bool, width, height int) bool {
-	if !CanSendUnmodified(ImageMimeType(bytes.NewReader(imgBytes)), isOriginal) {
-		return false
+func CanSendWithoutDecoding(imgBytes []byte, isOriginal bool, width, height int) (string, bool) {
+	mimeType := ImageMimeType(bytes.NewReader(imgBytes))
+	if !CanSendUnmodified(mimeType, isOriginal) {
+		return mimeType, false
 	}
 	if width <= 0 || height <= 0 {
-		return true
+		return mimeType, true
 	}
 
 	imgConfig, _, err := image.DecodeConfig(bytes.NewReader(imgBytes))
-	return err == nil && !needsOptimizing(imgConfig.Width, imgConfig.Height, width, height)
+	return mimeType, err == nil && !needsOptimizing(imgConfig.Width, imgConfig.Height, width, height)
 }
 
 func readOrientation(r io.Reader) orientation {
@@ -368,24 +369,15 @@ func ImageToBase64(img image.Image, mimeType string) (string, error) {
 		}
 	}
 
-	base64Encoding := fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(buf.Bytes()))
-	return base64Encoding, nil
+	return BytesToBase64(buf.Bytes(), mimeType)
 }
 
-// BytesToBase64 converts a byte slice to a base64 encoded string with MIME type prefix.
-// It takes a byte slice representing an image and returns a data URI string suitable
-// for use in HTML/CSS, such as "data:image/jpeg;base64,/9j/4AAQSkZJ...".
-// The function detects the MIME type of the image automatically.
-func BytesToBase64(imgBytes []byte) (string, error) {
-	var base64Encoding string
-
-	mimeType := http.DetectContentType(imgBytes)
-
-	base64Encoding += fmt.Sprintf("data:%s;base64,", mimeType)
-
-	base64Encoding += base64.StdEncoding.EncodeToString(imgBytes)
-
-	return base64Encoding, nil
+// BytesToBase64 converts a byte slice to a base64 encoded data URI string with
+// the given MIME type. It takes a byte slice representing an image and a mime
+// type and returns a data URI string suitable for use in HTML/CSS, such as
+// "data:image/jpeg;base64,/9j/4AAQSkZJ...".
+func BytesToBase64(imgBytes []byte, mimeType string) (string, error) {
+	return "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(imgBytes), nil
 }
 
 // imageFormat retrieves the format name from the image decode config
@@ -776,7 +768,7 @@ func CreateQrCode(link string) string {
 		return ""
 	}
 
-	i, err := BytesToBase64(png)
+	i, err := BytesToBase64(png, kiosk.MimeTypePng)
 	if err != nil {
 		log.Error("QR code base64 encoding failed", "link", link, "err", err)
 		return ""

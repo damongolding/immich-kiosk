@@ -293,10 +293,10 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 		width, height = requestConfig.ClientData.Width, requestConfig.ClientData.Height
 	}
 
-	sendAsIs := utils.CanSendWithoutDecoding(imgBytes, false, width, height)
+	mimeType, sendAsIs := utils.CanSendWithoutDecoding(imgBytes, false, width, height)
 	if sendAsIs {
 		var imageDataErr error
-		imageData, imageDataErr = utils.BytesToBase64(imgBytes)
+		imageData, imageDataErr = utils.BytesToBase64(imgBytes, mimeType)
 		if imageDataErr != nil {
 			log.Error("Converting image to base64", "err", imageDataErr)
 		}
