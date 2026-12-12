@@ -1,6 +1,10 @@
 package utils
 
 import (
+	"bytes"
+	"image"
+	"image/jpeg"
+	"image/png"
 	"math"
 	"net/url"
 	"reflect"
@@ -901,6 +905,78 @@ func TestContainsWholeWord(t *testing.T) {
 					"ContainsWholeWord(%q, %q) = %v, want %v",
 					tt.a, tt.b, got, tt.want,
 				)
+			}
+		})
+	}
+}
+
+func TestCanSendUnmodified(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 8, 8))
+
+	var jpegImg, pngImg bytes.Buffer
+	if err := jpeg.Encode(&jpegImg, img, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := png.Encode(&pngImg, img); err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name       string
+		imgBytes   []byte
+		isOriginal bool
+		want       bool
+	}{
+		{name: "JPEG preview", imgBytes: jpegImg.Bytes(), want: true},
+		{name: "PNG preview", imgBytes: pngImg.Bytes()},
+		{name: "JPEG original", imgBytes: jpegImg.Bytes(), isOriginal: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, imageMime, err := BytesToImage(tt.imgBytes, tt.isOriginal)
+			if err != nil {
+				t.Fatalf("BytesToImage() error = %v", err)
+			}
+
+			if got := CanSendUnmodified(imageMime, tt.isOriginal); got != tt.want {
+				t.Errorf("CanSendUnmodified(%q, %v) = %v, want %v", imageMime, tt.isOriginal, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestOptimizeImage(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 720, 540))
+
+	tests := []struct {
+		name   string
+		client image.Point
+		want   image.Point
+	}{
+		{name: "no client size", client: image.Pt(0, 0), want: image.Pt(720, 540)},
+		{name: "no client width", client: image.Pt(0, 270), want: image.Pt(720, 540)},
+		{name: "negative client size", client: image.Pt(-360, -270), want: image.Pt(720, 540)},
+		{name: "smaller than the client", client: image.Pt(1920, 1080), want: image.Pt(720, 540)},
+		{name: "same size as the client", client: image.Pt(720, 540), want: image.Pt(720, 540)},
+		{name: "wider than the client", client: image.Pt(360, 1080), want: image.Pt(360, 270)},
+		{name: "taller than the client", client: image.Pt(1920, 270), want: image.Pt(360, 270)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := OptimizeImage(img, tt.client.X, tt.client.Y)
+			if err != nil {
+				t.Fatalf("OptimizeImage() error = %v", err)
+			}
+
+			if size := got.Bounds().Size(); size != tt.want {
+				t.Errorf("size = %v, want %v", size, tt.want)
+			}
+
+			wantSame := tt.want == img.Bounds().Size()
+			if same := got == img; same != wantSame {
+				t.Errorf("returned the input image = %v, want %v", same, wantSame)
 			}
 		})
 	}

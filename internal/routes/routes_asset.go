@@ -142,20 +142,12 @@ func Image(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 
 		fakeDeviceID := requestID
 
-		img, err := processAsset(&immichAsset, requestConfig, requestID, fakeDeviceID, "", false)
+		imgBytes, err := processAsset(&immichAsset, requestConfig, requestID, fakeDeviceID, "", false)
 		if err != nil {
 			return err
 		}
 
-		// Optimize image if wanted
-		if requestConfig.OptimizeImages && requestConfig.ClientData.Width > 0 && requestConfig.ClientData.Height > 0 {
-			img, err = utils.OptimizeImage(img, requestConfig.ClientData.Width, requestConfig.ClientData.Height)
-			if err != nil {
-				return err
-			}
-		}
-
-		imgBytes, err := utils.ImageToBytes(img)
+		imgBytes, err = prepareRawImage(imgBytes, requestConfig)
 		if err != nil {
 			return err
 		}
