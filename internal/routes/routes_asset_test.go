@@ -182,6 +182,50 @@ func TestNewAsset_RendersErrorWhenImmichFails(t *testing.T) {
 	}
 }
 
+// TestNewAsset_KeepsAssetWhenImmichOffline checks that a kiosk already showing
+// an asset gets an error status, not the error page, while Immich is offline.
+// htmx does not swap error responses, so the current asset stays on screen.
+func TestNewAsset_KeepsAssetWhenImmichOffline(t *testing.T) {
+	rt := newRouteTest(t)
+	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusBadGateway, `{"message":"bad gateway"}`))
+	rt.immich.Handle("GET /api/server/ping", respondJSON(http.StatusBadGateway, `{"message":"bad gateway"}`))
+
+	form := url.Values{"history": {"*img-1:"}}
+	rec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", form)
+	if err != nil {
+		t.Fatalf("NewAsset() error = %v", err)
+	}
+
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusServiceUnavailable)
+	}
+	if rec.Body.Len() != 0 {
+		t.Errorf("body = %.300s, want empty", rec.Body.String())
+	}
+}
+
+// TestNewAsset_RendersErrorWhenImmichOnline checks that errors from an Immich
+// that answers its ping still show the error page, so problems such as a bad
+// album ID stay visible.
+func TestNewAsset_RendersErrorWhenImmichOnline(t *testing.T) {
+	rt := newRouteTest(t)
+	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusBadRequest, `{"message":"bad request"}`))
+	rt.immich.Handle("GET /api/server/ping", respondJSON(http.StatusOK, `{"res":"pong"}`))
+
+	form := url.Values{"history": {"*img-1:"}}
+	rec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", form)
+	if err != nil {
+		t.Fatalf("NewAsset() error = %v", err)
+	}
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	if body := rec.Body.String(); !strings.Contains(body, "bad request") {
+		t.Errorf("error page does not include Immich's message; body starts: %.300s", body)
+	}
+}
+
 // TestPreviousAsset_MatchesNewAssetImage checks that going back to an asset
 // shows it exactly as it was first displayed: same resizing (optimize_images)
 // and same output format.

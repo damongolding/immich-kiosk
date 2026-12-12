@@ -99,6 +99,10 @@ const timeouts: Record<string, number> = {};
 const FAILED_REQUEST_RETRIES: number = 3 as const;
 let consecutiveFailedRequests = 0;
 
+// Set while asset requests fail (e.g. Immich is offline), so other requests
+// that succeed, such as /refresh/check, don't hide the offline icon.
+let assetRequestsFailing = false;
+
 // Parse kiosk data from the HTML element
 const kioskData: KioskData = JSON.parse(
     document.getElementById("kiosk-data")?.textContent || "{}",
@@ -416,11 +420,23 @@ function addEventListeners(): void {
             return;
         }
 
+        const isAssetRequest = isAssetRequestPath(
+            e.detail.pathInfo.requestPath,
+        );
+
         if (e.detail.successful) {
-            offlineSVG.classList.remove("offline");
+            if (isAssetRequest) {
+                assetRequestsFailing = false;
+            }
+            if (!assetRequestsFailing) {
+                offlineSVG.classList.remove("offline");
+            }
             timeouts[e.detail.pathInfo.requestPath] = 0;
             consecutiveFailedRequests = 0;
         } else {
+            if (isAssetRequest) {
+                assetRequestsFailing = true;
+            }
             offlineSVG.classList.add("offline");
             consecutiveFailedRequests += 1;
             if (consecutiveFailedRequests > FAILED_REQUEST_RETRIES) {

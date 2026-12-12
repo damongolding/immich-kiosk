@@ -84,6 +84,13 @@ func NewAsset(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 
 		viewData, err := generateViewData(requestConfig, requestCtx, requestID, deviceID, false)
 		if err != nil {
+			// Keep the asset on screen while Immich is unreachable. htmx does not
+			// swap error responses and the frontend shows the offline icon instead.
+			if len(requestConfig.History) > 0 && !immich.IsOnline(c.Request().Context(), requestConfig.ImmichURL) {
+				log.Error("Immich is offline, keeping current asset", "err", err)
+				return c.NoContent(http.StatusServiceUnavailable)
+			}
+
 			t := i18n.T()
 			return RenderError(c, err, t("retrieving_asset"), requestConfig.Duration)
 		}
