@@ -826,11 +826,13 @@ func prepareImageForView(imgBytes []byte, asset *immich.Asset, requestConfig con
 	}
 
 	var unmodifiedBytes []byte
+	mimeType := outputMimeType(requestConfig, asset)
 	if utils.CanSendUnmodified(imageMime, requestConfig.UseOriginalImage) && img == decoded {
 		unmodifiedBytes = imgBytes
+		mimeType = imageMime
 	}
 
-	return convertImages(img, unmodifiedBytes, asset.Type, outputMimeType(requestConfig, asset), requestConfig, metadata, isPrefetch)
+	return convertImages(img, unmodifiedBytes, asset.Type, mimeType, requestConfig, metadata, isPrefetch)
 }
 
 // prepareRawImage returns the JPEG to send for a raw image request, optimized to fit the client (if wanted).
@@ -843,7 +845,7 @@ func prepareRawImage(imgBytes []byte, requestConfig config.Config) ([]byte, erro
 		width, height = requestConfig.ClientData.Width, requestConfig.ClientData.Height
 	}
 
-	if utils.CanSendWithoutDecoding(imgBytes, isOriginal, width, height) {
+	if _, ok := utils.CanSendWithoutDecoding(imgBytes, isOriginal, width, height); ok {
 		return imgBytes, nil
 	}
 
@@ -879,7 +881,7 @@ func convertImages(img image.Image, unmodifiedBytes []byte, assetType immich.Ass
 	var imgString string
 	var err error
 	if unmodifiedBytes != nil {
-		imgString, err = utils.BytesToBase64(unmodifiedBytes)
+		imgString, err = utils.BytesToBase64(unmodifiedBytes, mimeType)
 	} else {
 		imgString, err = imageToBase64(img, mimeType, config.Kiosk.DebugVerbose, metadata.requestID, metadata.deviceID, "Converted", isPrefetch)
 	}
