@@ -204,6 +204,24 @@ func TestNewAsset_KeepsAssetWhenImmichOffline(t *testing.T) {
 	}
 }
 
+// TestNextHistoryAsset_KeepsAssetWhenImmichOffline checks the same for going
+// forward through history after going back.
+func TestNextHistoryAsset_KeepsAssetWhenImmichOffline(t *testing.T) {
+	rt := newRouteTest(t)
+	rt.immich.Handle("GET /api/server/ping", respondJSON(http.StatusBadGateway, `{"message":"bad gateway"}`))
+
+	// The current asset is img-1; img-2 is next in history.
+	form := url.Values{"history": {"*img-1:", "img-2:"}}
+	rec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", form)
+	if err != nil {
+		t.Fatalf("NewAsset() error = %v", err)
+	}
+
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusServiceUnavailable)
+	}
+}
+
 // TestNewAsset_RendersErrorWhenImmichOnline checks that errors from an Immich
 // that answers its ping still show the error page, so problems such as a bad
 // album ID stay visible.
