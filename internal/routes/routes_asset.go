@@ -147,25 +147,9 @@ func Image(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 			return err
 		}
 
-		decoded, imageMime, err := utils.BytesToImage(imgBytes, requestConfig.UseOriginalImage)
+		imgBytes, err = prepareRawImage(imgBytes, requestConfig)
 		if err != nil {
 			return err
-		}
-		img := decoded
-
-		// Optimize image if wanted
-		if requestConfig.OptimizeImages && requestConfig.ClientData.Width > 0 && requestConfig.ClientData.Height > 0 {
-			img, err = utils.OptimizeImage(img, requestConfig.ClientData.Width, requestConfig.ClientData.Height)
-			if err != nil {
-				return err
-			}
-		}
-
-		if !utils.CanSendUnmodified(imageMime, requestConfig.UseOriginalImage) || img != decoded {
-			imgBytes, err = utils.ImageToBytes(img)
-			if err != nil {
-				return err
-			}
 		}
 
 		c.Response().Header().Set("X-Immich-Asset-ID", immichAsset.ID)

@@ -171,6 +171,20 @@ func CanSendUnmodified(mimeType string, isOriginal bool) bool {
 	return !isOriginal && mimeType == kiosk.MimeTypeJpeg
 }
 
+// CanSendWithoutDecoding reports whether imgBytes can be sent to clients as-is, checking only its header.
+// It can be if CanSendUnmodified allows it and OptimizeImage wouldn't resize it to fit width x height.
+func CanSendWithoutDecoding(imgBytes []byte, isOriginal bool, width, height int) bool {
+	if !CanSendUnmodified(ImageMimeType(bytes.NewReader(imgBytes)), isOriginal) {
+		return false
+	}
+	if width <= 0 || height <= 0 {
+		return true
+	}
+
+	imgConfig, _, err := image.DecodeConfig(bytes.NewReader(imgBytes))
+	return err == nil && !needsOptimizing(imgConfig.Width, imgConfig.Height, width, height)
+}
+
 func readOrientation(r io.Reader) orientation {
 	const (
 		markerSOI      = 0xffd8
