@@ -246,6 +246,27 @@ func TestNewAsset_RendersErrorWhenImmichOnline(t *testing.T) {
 	}
 }
 
+// TestNewAsset_RendersErrorOverMessage checks that a request with history
+// gets the error page, not an empty 503, while Immich is offline and the
+// client shows an error page or a message instead of an asset.
+func TestNewAsset_RendersErrorOverMessage(t *testing.T) {
+	rt := newRouteTest(t)
+	offlineImmich(rt)
+
+	form := url.Values{"history": {"*img-1:"}, "client_message_shown": {"true"}}
+	rec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", form)
+	if err != nil {
+		t.Fatalf("NewAsset() error = %v", err)
+	}
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	if !strings.Contains(rec.Body.String(), "frame-error") {
+		t.Errorf("body is not the error page; body starts: %.300s", rec.Body.String())
+	}
+}
+
 // TestNewAsset_AssetShownResetsGracePeriod checks that an asset shown while
 // Immich is back ends the outage, so a new outage gets a full grace period.
 func TestNewAsset_AssetShownResetsGracePeriod(t *testing.T) {

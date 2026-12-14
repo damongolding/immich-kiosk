@@ -61,7 +61,7 @@ func withinGracePeriod(gracePeriod int, since time.Time) bool {
 // RenderAssetError keeps the asset on screen while Immich is offline, for up
 // to immich_offline_grace_period: it answers 503 with no body, which htmx does
 // not swap, and the frontend shows the offline icon. Errors from an Immich
-// that is online, a first load with no asset on screen and an outage longer
+// that is online, a request with no asset on screen and an outage longer
 // than the grace period render the error page.
 func RenderAssetError(c *echo.Context, requestConfig config.Config, err error, message string) error {
 	ctx, cancel := context.WithTimeout(c.Request().Context(), immichPingTimeout)
@@ -73,10 +73,17 @@ func RenderAssetError(c *echo.Context, requestConfig config.Config, err error, m
 	}
 
 	since := markImmichOffline(requestConfig.ImmichURL)
-	if len(requestConfig.History) > 0 && withinGracePeriod(requestConfig.Kiosk.ImmichOfflineGracePeriod, since) {
+	if assetOnScreen(requestConfig) && withinGracePeriod(requestConfig.Kiosk.ImmichOfflineGracePeriod, since) {
 		log.Error("Immich is offline, keeping current asset", "offline_since", since, "err", err)
 		return c.NoContent(http.StatusServiceUnavailable)
 	}
 
 	return RenderError(c, err, message, requestConfig.Duration)
+}
+
+// assetOnScreen reports whether the client shows an asset. History stays
+// after an error page or a message replaces the asset, so it alone is not
+// enough.
+func assetOnScreen(requestConfig config.Config) bool {
+	return len(requestConfig.History) > 0 && !requestConfig.ClientData.MessageShown
 }

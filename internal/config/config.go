@@ -242,6 +242,8 @@ type ClientData struct {
 	Width int `json:"client_width" query:"client_width" form:"client_width"`
 	// Height represents the client's viewport height in pixels
 	Height int `json:"client_height" query:"client_height" form:"client_height"`
+	// MessageShown is true while the client shows an error page or a message instead of an asset
+	MessageShown bool `json:"client_message_shown" query:"client_message_shown" form:"client_message_shown"`
 
 	// FullyScreenOrientation stores the screen orientation from Fully Kiosk Browser
 	FullyScreenOrientation int `json:"fully_screen_orientation" query:"fully_screen_orientation" form:"fully_screen_orientation"`

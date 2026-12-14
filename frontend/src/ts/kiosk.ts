@@ -104,6 +104,11 @@ let consecutiveFailedRequests = 0;
 // while the user has paused, as no asset requests run then to clear it.
 let assetRequestsFailing = false;
 
+// Set when an asset request swaps in an error page or a message instead of
+// an asset. Sent with each request, so the server only keeps the screen as
+// it is while Immich is offline when an asset is on screen.
+let messageShown = false;
+
 // Parse kiosk data from the HTML element
 const kioskData: KioskData = JSON.parse(
     document.getElementById("kiosk-data")?.textContent || "{}",
@@ -447,6 +452,20 @@ function addEventListeners(): void {
         }
     });
 
+    htmx.on("htmx:afterSwap", (event: Event) => {
+        if (event.target !== kiosk) return;
+
+        // htmx marks swapped-in elements with addedClass until they settle.
+        const frame = kiosk?.querySelector(
+            `:scope > .frame.${htmx.config.addedClass}`,
+        );
+        if (!frame) return;
+
+        messageShown =
+            frame.classList.contains("frame-error") ||
+            frame.classList.contains("frame-message");
+    });
+
     htmx.on("htmx:beforeSend", (event: Event) => {
         const e = event as HTMXEvent;
         if (isAssetRequestPath(e.detail?.pathInfo?.requestPath || "")) {
@@ -720,6 +739,7 @@ type BrowserData = {
     client_time: string;
     client_width: number;
     client_height: number;
+    client_message_shown: boolean;
     fully_version?: string;
     fully_webview_version?: string;
     fully_android_version?: string;
@@ -739,6 +759,7 @@ function clientData(): BrowserData {
         client_time: formatRFC3339(new Date()),
         client_width: fullyKiosk.getDisplayDimensions().width,
         client_height: fullyKiosk.getDisplayDimensions().height,
+        client_message_shown: messageShown,
     };
 
     if (kioskData.debug && fullyKiosk.fully !== undefined) {
