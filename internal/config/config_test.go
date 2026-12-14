@@ -1055,8 +1055,11 @@ func TestImmichOfflineGracePeriod(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Setenv("KIOSK_IMMICH_URL", "http://immich.local")
 			t.Setenv("KIOSK_IMMICH_API_KEY", "12345")
-			if tt.env != "" {
-				t.Setenv("KIOSK_IMMICH_OFFLINE_GRACE_PERIOD", tt.env)
+			t.Setenv("KIOSK_IMMICH_OFFLINE_GRACE_PERIOD", tt.env)
+			if tt.env == "" {
+				if err := os.Unsetenv("KIOSK_IMMICH_OFFLINE_GRACE_PERIOD"); err != nil {
+					t.Fatalf("Unsetenv() error = %v", err)
+				}
 			}
 
 			c := New()
