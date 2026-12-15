@@ -52,7 +52,7 @@ const (
 	sigmaConstant          float64 = 1300.0
 	blurredImageBrightness float64 = -20
 
-	// maxBlurSigma is the largest sigma (in pixels) used to blur a (non-optimized) image.
+	// maxBlurSigma is the largest sigma (in pixels) used to blur an image.
 	// Images needing a stronger blur are shrunk instead.
 	// The value 3 was chosen as it produces small images that don't generally have visible
 	// artifacts when the browser scales the image back up.
@@ -391,9 +391,9 @@ func ImageMimeType(r io.Reader) string {
 }
 
 // BlurImage applies a Gaussian blur to an image with normalized sigma based on image dimensions.
-// The image is first shrunk to fit the client dimensions (if provided) and, unless isOptimized
-// is set, shrunk further to as small as the blur can hide.
-func BlurImage(img image.Image, blurrAmount int, isOptimized bool, clientWidth, clientHeight int) (image.Image, error) {
+// The image is first shrunk to fit the client dimensions (if provided), then shrunk further to as
+// small as the blur can hide.
+func BlurImage(img image.Image, blurrAmount int, clientWidth, clientHeight int) (image.Image, error) {
 	width, height := img.Bounds().Dx(), img.Bounds().Dy()
 	sigma := calculateNormalizedSigma(blurrAmount, width, height, sigmaConstant)
 
@@ -401,7 +401,7 @@ func BlurImage(img image.Image, blurrAmount int, isOptimized bool, clientWidth, 
 	if clientWidth != 0 && clientHeight != 0 {
 		scale = min(scale, float64(clientWidth)/float64(width), float64(clientHeight)/float64(height))
 	}
-	if !isOptimized && sigma > 0 {
+	if sigma > 0 {
 		scale = min(scale, maxBlurSigma/sigma)
 	}
 
