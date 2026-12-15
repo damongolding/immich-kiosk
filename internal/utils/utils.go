@@ -393,7 +393,7 @@ func ImageMimeType(r io.Reader) string {
 // BlurImage applies a Gaussian blur to an image with normalized sigma based on image dimensions.
 // The image is first shrunk to fit the client dimensions (if provided), then shrunk further to as
 // small as the blur can hide.
-func BlurImage(img image.Image, blurrAmount int, clientWidth, clientHeight int) (image.Image, error) {
+func BlurImage(img image.Image, blurrAmount, clientWidth, clientHeight int) (image.Image, error) {
 	width, height := img.Bounds().Dx(), img.Bounds().Dy()
 	sigma := calculateNormalizedSigma(blurrAmount, width, height, sigmaConstant)
 
