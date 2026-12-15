@@ -3,6 +3,7 @@ package routes
 import (
 	"bytes"
 	"errors"
+	"image"
 	"net/http"
 	"slices"
 	"strconv"
@@ -15,6 +16,7 @@ import (
 	"github.com/damongolding/immich-kiosk/internal/common"
 	"github.com/damongolding/immich-kiosk/internal/config"
 	"github.com/damongolding/immich-kiosk/internal/i18n"
+	"github.com/damongolding/immich-kiosk/internal/imagestore"
 	"github.com/damongolding/immich-kiosk/internal/immich"
 	"github.com/damongolding/immich-kiosk/internal/kiosk"
 	imageComponent "github.com/damongolding/immich-kiosk/internal/templates/components/image"
@@ -101,68 +103,126 @@ func NewAsset(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 	}
 }
 
+// pickedImage is the image picked for /image and /image/data.
+type pickedImage struct {
+	img           image.Image
+	asset         immich.Asset
+	requestConfig config.Config
+}
+
+var errRefreshingClients = errors.New("refreshing clients")
+
+// pickImage returns errRefreshingClients when clients are being refreshed.
+func pickImage(c *echo.Context, baseConfig *config.Config, com *common.Common) (*pickedImage, error) {
+	requestData, err := InitializeRequestData(c, baseConfig)
+	if err != nil {
+		return nil, err
+	}
+
+	if requestData == nil {
+		log.Info("Refreshing clients")
+		return nil, errRefreshingClients
+	}
+
+	requestConfig := requestData.RequestConfig
+	requestID := requestData.RequestID
+
+	requestConfig.ShowVideos = false
+	requestConfig.LivePhotos = false
+
+	layout := strings.ToLower(strings.TrimSpace(c.QueryParam("layout")))
+
+	log.Debug(
+		requestID,
+		"method", c.Request().Method,
+		"path", c.Request().URL.String(),
+		"requestConfig", requestConfig.String(),
+	)
+
+	immichAsset := immich.New(com.Context(), requestConfig)
+
+	switch layout {
+	case kiosk.PortraitOrientation:
+		immichAsset.RatioWanted = immich.PortraitOrientation
+	case kiosk.LandscapeOrientation:
+		immichAsset.RatioWanted = immich.LandscapeOrientation
+	default:
+	}
+
+	fakeDeviceID := requestID
+
+	img, err := processAsset(&immichAsset, requestConfig, requestID, fakeDeviceID, "", false)
+	if err != nil {
+		return nil, err
+	}
+
+	// Optimize image if wanted
+	if requestConfig.OptimizeImages && requestConfig.ClientData.Width > 0 && requestConfig.ClientData.Height > 0 {
+		img, err = utils.OptimizeImage(img, requestConfig.ClientData.Width, requestConfig.ClientData.Height)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return &pickedImage{img: img, asset: immichAsset, requestConfig: requestConfig}, nil
+}
+
 // Image returns an echo.HandlerFunc that handles requests for raw images.
 // It processes the image without any additional transformations and returns it as a blob.
 func Image(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 	return func(c *echo.Context) error {
-		requestData, err := InitializeRequestData(c, baseConfig)
-		if err != nil {
-			return err
-		}
-
-		if requestData == nil {
-			log.Info("Refreshing clients")
+		picked, err := pickImage(c, baseConfig, com)
+		if errors.Is(err, errRefreshingClients) {
 			return nil
 		}
-
-		requestConfig := requestData.RequestConfig
-		requestID := requestData.RequestID
-
-		requestConfig.ShowVideos = false
-		requestConfig.LivePhotos = false
-
-		layout := strings.ToLower(strings.TrimSpace(c.QueryParam("layout")))
-
-		log.Debug(
-			requestID,
-			"method", c.Request().Method,
-			"path", c.Request().URL.String(),
-			"requestConfig", requestConfig.String(),
-		)
-
-		immichAsset := immich.New(com.Context(), requestConfig)
-
-		switch layout {
-		case kiosk.PortraitOrientation:
-			immichAsset.RatioWanted = immich.PortraitOrientation
-		case kiosk.LandscapeOrientation:
-			immichAsset.RatioWanted = immich.LandscapeOrientation
-		default:
-		}
-
-		fakeDeviceID := requestID
-
-		img, err := processAsset(&immichAsset, requestConfig, requestID, fakeDeviceID, "", false)
 		if err != nil {
 			return err
 		}
 
-		// Optimize image if wanted
-		if requestConfig.OptimizeImages && requestConfig.ClientData.Width > 0 && requestConfig.ClientData.Height > 0 {
-			img, err = utils.OptimizeImage(img, requestConfig.ClientData.Width, requestConfig.ClientData.Height)
-			if err != nil {
-				return err
-			}
-		}
-
-		imgBytes, err := utils.ImageToBytes(img)
+		imgBytes, err := utils.ImageToBytes(picked.img)
 		if err != nil {
 			return err
 		}
 
-		c.Response().Header().Set("X-Immich-Asset-ID", immichAsset.ID)
+		c.Response().Header().Set("X-Immich-Asset-ID", picked.asset.ID)
 
 		return c.Blob(http.StatusOK, kiosk.MimeTypeJpeg, imgBytes)
+	}
+}
+
+// ImageDataResponse is the JSON /image/data responds with.
+type ImageDataResponse struct {
+	ID  string `json:"id"`
+	URL string `json:"url"`
+	partials.AssetMetadataText
+}
+
+// ImageData returns a random image's URL and its metadata as plain text.
+func ImageData(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
+	return func(c *echo.Context) error {
+		picked, err := pickImage(c, baseConfig, com)
+		if errors.Is(err, errRefreshingClients) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+
+		imgBytes, err := utils.ImageToBytes(picked.img)
+		if err != nil {
+			return err
+		}
+
+		viewData := common.ViewData{
+			Config: picked.requestConfig,
+			Assets: []common.ViewImageData{{ImmichAsset: picked.asset, User: picked.asset.SelectedUser()}},
+		}
+
+		return c.JSON(http.StatusOK, ImageDataResponse{
+			ID:                picked.asset.ID,
+			URL:               imagestore.PublishBytes(imgBytes, kiosk.MimeTypeJpeg),
+			AssetMetadataText: partials.AssetMetadataPlainText(viewData, 0),
+		})
 	}
 }
 

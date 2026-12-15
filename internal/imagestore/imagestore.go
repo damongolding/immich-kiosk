@@ -58,6 +58,11 @@ func Publish(src string) string {
 	return defaultStore.Publish(src)
 }
 
+// PublishBytes stores data in the default store. See Store.PublishBytes.
+func PublishBytes(data []byte, mimeType string) string {
+	return defaultStore.PublishBytes(data, mimeType)
+}
+
 // Get returns the bytes and MIME type for token from the default store.
 func Get(token string) ([]byte, string, bool) {
 	return defaultStore.Get(token)
@@ -74,6 +79,11 @@ func (s *Store) Publish(src string) string {
 		return src
 	}
 
+	return s.PublishBytes(data, mimeType)
+}
+
+// PublishBytes stores data and returns the URL it is served from.
+func (s *Store) PublishBytes(data []byte, mimeType string) string {
 	token := contentToken(data)
 	now := s.now()
 
