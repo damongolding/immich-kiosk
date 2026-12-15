@@ -232,6 +232,7 @@ func main() {
 
 	e.GET("/image", routes.Image(baseConfig, c))
 	e.GET("/image/reload", routes.ImageWithReload(baseConfig))
+	e.GET("/image/data", routes.ImageData(baseConfig, c))
 
 	e.GET("/image/:imageID", routes.ImageWithID(baseConfig, c), AssetCacheMiddlewareWithConfig(baseConfig))
 

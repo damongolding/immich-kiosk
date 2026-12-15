@@ -33,6 +33,15 @@ func TestPublishAndGet(t *testing.T) {
 	}
 }
 
+func TestPublishBytesMatchesPublish(t *testing.T) {
+	s := New(time.Minute)
+	payload := []byte("image")
+
+	if a, b := s.PublishBytes(payload, "image/jpeg"), s.Publish(dataURI("image/jpeg", payload)); a != b {
+		t.Errorf("PublishBytes() = %q, Publish() = %q, want the same URL", a, b)
+	}
+}
+
 func TestPublishSameImageSameURL(t *testing.T) {
 	s := New(time.Minute)
 
