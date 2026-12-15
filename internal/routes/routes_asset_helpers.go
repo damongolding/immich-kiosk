@@ -638,7 +638,7 @@ func processBlurredImage(img image.Image, assetType immich.AssetType, config con
 	}
 
 	startTime := time.Now()
-	imgBlur, err := utils.BlurImage(img, config.BackgroundBlurAmount, config.OptimizeImages, config.ClientData.Width, config.ClientData.Height)
+	imgBlur, err := utils.BlurImage(img, config.BackgroundBlurAmount, config.ClientData.Width, config.ClientData.Height)
 	if err != nil {
 		return "", fmt.Errorf("blurring image: %w", err)
 	}

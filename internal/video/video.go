@@ -311,7 +311,7 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 		return
 	}
 
-	imgBlur, imgBlurErr := utils.BlurImage(img, requestConfig.BackgroundBlurAmount, false, 0, 0)
+	imgBlur, imgBlurErr := utils.BlurImage(img, requestConfig.BackgroundBlurAmount, 0, 0)
 	if imgBlurErr != nil {
 		log.Error("Getting blurred image preview", "err", imgBlurErr)
 		return
