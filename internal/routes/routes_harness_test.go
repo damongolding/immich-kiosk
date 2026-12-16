@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/jpeg"
 	"image/png"
 	"io"
 	"net/http"
@@ -134,6 +135,28 @@ func respondPNG(t *testing.T, width, height int) http.HandlerFunc {
 		w.Header().Set("Content-Type", "image/png")
 		_, _ = w.Write(buf.Bytes())
 	}
+}
+
+// respondJPEG returns a handler that serves a solid-colour JPEG, and the JPEG's bytes.
+func respondJPEG(t *testing.T, width, height int) (http.HandlerFunc, []byte) {
+	t.Helper()
+
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	for x := range width {
+		for y := range height {
+			img.Set(x, y, color.RGBA{R: 200, G: 100, B: 50, A: 255})
+		}
+	}
+
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 50}); err != nil {
+		t.Fatalf("respondJPEG: encoding: %v", err)
+	}
+
+	return func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "image/jpeg")
+		_, _ = w.Write(buf.Bytes())
+	}, buf.Bytes()
 }
 
 // imageAssetJSON returns the JSON for a minimal, valid Immich image asset.

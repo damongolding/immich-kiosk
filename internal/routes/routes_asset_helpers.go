@@ -811,23 +811,29 @@ func handleFaceProcessing(img image.Image, asset *immich.Asset, config config.Co
 
 // prepareImageForView decodes the image, applies face processing, optimizes it (if wanted) and calls convertImages
 func prepareImageForView(imgBytes []byte, asset *immich.Asset, requestConfig config.Config, metadata requestMetadata, isPrefetch bool) (string, string, color.RGBA, error) {
-	decoded, imageMime, err := utils.BytesToImage(imgBytes, requestConfig.UseOriginalImage)
+	var width, height int
+	if requestConfig.OptimizeImages {
+		width, height = requestConfig.ClientData.Width, requestConfig.ClientData.Height
+	}
+
+	imageMime, sendAsIs := utils.CanSendWithoutDecoding(imgBytes, requestConfig.UseOriginalImage, width, height)
+	sendAsIs = sendAsIs && !ShouldDrawFacesOnImages()
+
+	img, _, err := utils.BytesToImage(imgBytes, requestConfig.UseOriginalImage)
 	if err != nil {
 		return "", "", color.RGBA{}, err
 	}
 
-	img := handleFaceProcessing(decoded, asset, requestConfig, metadata)
+	img = handleFaceProcessing(img, asset, requestConfig, metadata)
 
-	if requestConfig.OptimizeImages {
-		img, err = utils.OptimizeImage(img, requestConfig.ClientData.Width, requestConfig.ClientData.Height)
-		if err != nil {
-			return "", "", color.RGBA{}, err
-		}
+	img, err = utils.OptimizeImage(img, width, height)
+	if err != nil {
+		return "", "", color.RGBA{}, err
 	}
 
 	var unmodifiedBytes []byte
 	mimeType := outputMimeType(requestConfig, asset)
-	if utils.CanSendUnmodified(imageMime, requestConfig.UseOriginalImage) && img == decoded {
+	if sendAsIs {
 		unmodifiedBytes = imgBytes
 		mimeType = imageMime
 	}
