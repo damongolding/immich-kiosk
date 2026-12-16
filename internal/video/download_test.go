@@ -23,14 +23,24 @@ const (
 	testRequestURL = "/asset/new"
 )
 
-// fakeImmich serves a video and a preview image. The preview handler blocks
-// until release is closed so tests can inspect state mid-download.
-func fakeImmich(t *testing.T, release <-chan struct{}, previewRequested chan<- struct{}, previewHits *atomic.Int32) *httptest.Server {
+// testJPEG returns a valid 8x8 JPEG.
+func testJPEG(t *testing.T) []byte {
 	t.Helper()
 
 	var jpg bytes.Buffer
 	if err := jpeg.Encode(&jpg, image.NewRGBA(image.Rect(0, 0, 8, 8)), nil); err != nil {
 		t.Fatal(err)
+	}
+	return jpg.Bytes()
+}
+
+// fakeImmich serves a video and preview, or a valid JPEG if preview is nil. The preview
+// handler blocks until release is closed so tests can inspect state mid-download.
+func fakeImmich(t *testing.T, preview []byte, release <-chan struct{}, previewRequested chan<- struct{}, previewHits *atomic.Int32) *httptest.Server {
+	t.Helper()
+
+	if preview == nil {
+		preview = testJPEG(t)
 	}
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -47,7 +57,7 @@ func fakeImmich(t *testing.T, release <-chan struct{}, previewRequested chan<- s
 				<-release
 			}
 			w.Header().Set("Content-Type", "image/jpeg")
-			_, _ = w.Write(jpg.Bytes())
+			_, _ = w.Write(preview)
 		default:
 			http.NotFound(w, r)
 		}
@@ -93,7 +103,7 @@ func TestDownloadVideo_NotDownloadedUntilCached(t *testing.T) {
 	previewRequested := make(chan struct{}, 1)
 	var previewHits atomic.Int32
 
-	srv := fakeImmich(t, release, previewRequested, &previewHits)
+	srv := fakeImmich(t, nil, release, previewRequested, &previewHits)
 	v, cfg, asset := setupDownloadTest(t, srv, true)
 
 	done := make(chan struct{})
@@ -156,7 +166,7 @@ func TestDownloadVideo_NotDownloadedUntilCached(t *testing.T) {
 func TestDownloadVideo_NoPrefetchSkipsPreview(t *testing.T) {
 	var previewHits atomic.Int32
 
-	srv := fakeImmich(t, nil, nil, &previewHits)
+	srv := fakeImmich(t, nil, nil, nil, &previewHits)
 	v, cfg, asset := setupDownloadTest(t, srv, false)
 
 	v.DownloadVideo(asset, cfg, testDeviceID, testRequestURL)
@@ -169,5 +179,29 @@ func TestDownloadVideo_NoPrefetchSkipsPreview(t *testing.T) {
 	}
 	if _, ok := cache.PopView[common.ViewData](&cfg, testDeviceID, testRequestURL); ok {
 		t.Error("video view was cached with prefetch off")
+	}
+}
+
+// TestDownloadVideo_UndecodablePreviewNotCached checks that a preview whose header and end
+// marker look valid but which can't be decoded isn't cached as the video's poster.
+func TestDownloadVideo_UndecodablePreviewNotCached(t *testing.T) {
+	full := testJPEG(t)
+	corrupt := append(append([]byte{}, full[:len(full)-10]...), 0xff, 0xd9)
+
+	var previewHits atomic.Int32
+	srv := fakeImmich(t, corrupt, nil, nil, &previewHits)
+	v, cfg, asset := setupDownloadTest(t, srv, true)
+
+	v.DownloadVideo(asset, cfg, testDeviceID, testRequestURL)
+
+	if !v.IsDownloaded("vid") {
+		t.Error("video not marked as downloaded")
+	}
+	cached, ok := cache.PopView[common.ViewData](&cfg, testDeviceID, testRequestURL)
+	if !ok {
+		t.Fatal("video view was not cached")
+	}
+	if got := cached.Assets[0].ImageData; got != "" {
+		t.Errorf("cached poster = %.40s…, want none", got)
 	}
 }

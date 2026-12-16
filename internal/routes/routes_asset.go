@@ -3,7 +3,6 @@ package routes
 import (
 	"bytes"
 	"errors"
-	"image"
 	"net/http"
 	"slices"
 	"strconv"
@@ -105,7 +104,7 @@ func NewAsset(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 
 // pickedImage is the image picked for /image and /image/data.
 type pickedImage struct {
-	img           image.Image
+	imgBytes      []byte // always a JPEG
 	asset         immich.Asset
 	requestConfig config.Config
 }
@@ -151,20 +150,17 @@ func pickImage(c *echo.Context, baseConfig *config.Config, com *common.Common) (
 
 	fakeDeviceID := requestID
 
-	img, err := processAsset(&immichAsset, requestConfig, requestID, fakeDeviceID, "", false)
+	imgBytes, err := processAsset(&immichAsset, requestConfig, requestID, fakeDeviceID, "", false)
 	if err != nil {
 		return nil, err
 	}
 
-	// Optimize image if wanted
-	if requestConfig.OptimizeImages && requestConfig.ClientData.Width > 0 && requestConfig.ClientData.Height > 0 {
-		img, err = utils.OptimizeImage(img, requestConfig.ClientData.Width, requestConfig.ClientData.Height)
-		if err != nil {
-			return nil, err
-		}
+	imgBytes, err = prepareRawImage(imgBytes, requestConfig)
+	if err != nil {
+		return nil, err
 	}
 
-	return &pickedImage{img: img, asset: immichAsset, requestConfig: requestConfig}, nil
+	return &pickedImage{imgBytes: imgBytes, asset: immichAsset, requestConfig: requestConfig}, nil
 }
 
 // Image returns an echo.HandlerFunc that handles requests for raw images.
@@ -179,14 +175,9 @@ func Image(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 			return err
 		}
 
-		imgBytes, err := utils.ImageToBytes(picked.img)
-		if err != nil {
-			return err
-		}
-
 		c.Response().Header().Set("X-Immich-Asset-ID", picked.asset.ID)
 
-		return c.Blob(http.StatusOK, kiosk.MimeTypeJpeg, imgBytes)
+		return c.Blob(http.StatusOK, kiosk.MimeTypeJpeg, picked.imgBytes)
 	}
 }
 
@@ -208,11 +199,6 @@ func ImageData(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 			return err
 		}
 
-		imgBytes, err := utils.ImageToBytes(picked.img)
-		if err != nil {
-			return err
-		}
-
 		viewData := common.ViewData{
 			Config: picked.requestConfig,
 			Assets: []common.ViewImageData{{ImmichAsset: picked.asset, User: picked.asset.SelectedUser()}},
@@ -220,7 +206,7 @@ func ImageData(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 
 		return c.JSON(http.StatusOK, ImageDataResponse{
 			ID:                picked.asset.ID,
-			URL:               imagestore.PublishBytes(imgBytes, kiosk.MimeTypeJpeg),
+			URL:               imagestore.PublishBytes(picked.imgBytes, kiosk.MimeTypeJpeg),
 			AssetMetadataText: partials.AssetMetadataPlainText(viewData, 0),
 		})
 	}

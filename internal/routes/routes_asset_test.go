@@ -224,6 +224,57 @@ func TestPreviousAsset_MatchesNewAssetImage(t *testing.T) {
 	}
 }
 
+func TestNewAsset_SendsPreviewUnmodified(t *testing.T) {
+	tests := []struct {
+		name     string
+		form     url.Values
+		png      bool
+		wantAsIs bool
+	}{
+		{name: "JPEG preview", form: url.Values{}, wantAsIs: true},
+		{
+			name:     "JPEG preview that fits the client",
+			form:     url.Values{"optimize_images": {"true"}, "client_width": {"400"}, "client_height": {"300"}},
+			wantAsIs: true,
+		},
+		{
+			name: "JPEG preview larger than the client",
+			form: url.Values{"optimize_images": {"true"}, "client_width": {"200"}, "client_height": {"150"}},
+		},
+		{name: "PNG preview", form: url.Values{}, png: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rt := newRouteTest(t)
+			rt.cfg.BackgroundBlur = false
+			rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+imageAssetJSON("img-1", 400, 300)+"]"))
+
+			handler, preview := respondJPEG(t, 400, 300)
+			if tt.png {
+				handler, preview = respondPNG(t, 400, 300), nil
+			}
+			rt.immich.Handle("GET /api/assets/img-1/thumbnail", handler)
+
+			rec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", tt.form)
+			if err != nil {
+				t.Fatalf("NewAsset() error = %v", err)
+			}
+
+			img := fetchMainImage(t, rec.Body.String())
+			if got := img.Header().Get("Content-Type"); got != "image/jpeg" {
+				t.Errorf("Content-Type = %q, want image/jpeg", got)
+			}
+			if _, decodeErr := jpeg.Decode(bytes.NewReader(img.Body.Bytes())); decodeErr != nil {
+				t.Errorf("image is not a valid JPEG: %v", decodeErr)
+			}
+			if asIs := bytes.Equal(img.Body.Bytes(), preview); asIs != tt.wantAsIs {
+				t.Errorf("sent unmodified = %v, want %v", asIs, tt.wantAsIs)
+			}
+		})
+	}
+}
+
 // fetchMainImage serves the frame image behind the "Main image" src.
 func fetchMainImage(t *testing.T, body string) *httptest.ResponseRecorder {
 	t.Helper()
