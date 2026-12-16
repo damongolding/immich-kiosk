@@ -881,7 +881,7 @@ func convertImages(img image.Image, unmodifiedBytes []byte, assetType immich.Ass
 	var imgString string
 	var err error
 	if unmodifiedBytes != nil {
-		imgString, err = utils.BytesToBase64(unmodifiedBytes, mimeType)
+		imgString = utils.BytesToBase64(unmodifiedBytes, mimeType)
 	} else {
 		imgString, err = imageToBase64(img, mimeType, config.Kiosk.DebugVerbose, metadata.requestID, metadata.deviceID, "Converted", isPrefetch)
 	}

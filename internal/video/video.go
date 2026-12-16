@@ -295,11 +295,7 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 
 	mimeType, sendAsIs := utils.CanSendWithoutDecoding(imgBytes, false, width, height)
 	if sendAsIs {
-		var imageDataErr error
-		imageData, imageDataErr = utils.BytesToBase64(imgBytes, mimeType)
-		if imageDataErr != nil {
-			log.Error("Converting image to base64", "err", imageDataErr)
-		}
+		imageData = utils.BytesToBase64(imgBytes, mimeType)
 
 		// Without a blurred image to make, there's no need to decode the image
 		if !requestConfig.BackgroundBlur {

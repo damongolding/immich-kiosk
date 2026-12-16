@@ -378,15 +378,15 @@ func ImageToBase64(img image.Image, mimeType string) (string, error) {
 		}
 	}
 
-	return BytesToBase64(buf.Bytes(), mimeType)
+	return BytesToBase64(buf.Bytes(), mimeType), nil
 }
 
 // BytesToBase64 converts a byte slice to a base64 encoded data URI string with
 // the given MIME type. It takes a byte slice representing an image and a mime
 // type and returns a data URI string suitable for use in HTML/CSS, such as
 // "data:image/jpeg;base64,/9j/4AAQSkZJ...".
-func BytesToBase64(imgBytes []byte, mimeType string) (string, error) {
-	return "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(imgBytes), nil
+func BytesToBase64(imgBytes []byte, mimeType string) string {
+	return "data:" + mimeType + ";base64," + base64.StdEncoding.EncodeToString(imgBytes)
 }
 
 // imageFormat retrieves the format name from the image decode config
@@ -796,13 +796,7 @@ func CreateQrCode(link string) string {
 		return ""
 	}
 
-	i, err := BytesToBase64(png, kiosk.MimeTypePng)
-	if err != nil {
-		log.Error("QR code base64 encoding failed", "link", link, "err", err)
-		return ""
-	}
-
-	return i
+	return BytesToBase64(png, kiosk.MimeTypePng)
 }
 
 // GenerateSharedSecret generates a random 256-bit (32-byte) secret and returns it as a hex string.
