@@ -179,12 +179,16 @@ func CanSendUnmodified(mimeType string, isOriginal bool) bool {
 	return !isOriginal && mimeType == kiosk.MimeTypeJpeg
 }
 
-// CanSendWithoutDecoding reports whether imgBytes can be sent to clients as-is, checking only its header,
-// along with the MIME type it detected.
-// It can be if CanSendUnmodified allows it and OptimizeImage wouldn't resize it to fit width x height.
+// jpegEOI is the marker that ends a JPEG.
+var jpegEOI = []byte{0xff, 0xd9}
+
+// CanSendWithoutDecoding reports whether imgBytes can be sent to clients as-is, checking only its header
+// and end marker, along with the MIME type it detected.
+// It can be if CanSendUnmodified allows it, the JPEG isn't truncated and OptimizeImage wouldn't resize it
+// to fit width x height.
 func CanSendWithoutDecoding(imgBytes []byte, isOriginal bool, width, height int) (string, bool) {
 	mimeType := ImageMimeType(bytes.NewReader(imgBytes))
-	if !CanSendUnmodified(mimeType, isOriginal) {
+	if !CanSendUnmodified(mimeType, isOriginal) || !bytes.HasSuffix(imgBytes, jpegEOI) {
 		return mimeType, false
 	}
 	if width <= 0 || height <= 0 {

@@ -1045,6 +1045,42 @@ func TestCanSendUnmodified(t *testing.T) {
 	}
 }
 
+func TestCanSendWithoutDecoding(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 8, 8))
+
+	var jpegImg, pngImg bytes.Buffer
+	if err := jpeg.Encode(&jpegImg, img, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := png.Encode(&pngImg, img); err != nil {
+		t.Fatal(err)
+	}
+	full := jpegImg.Bytes()
+
+	tests := []struct {
+		name       string
+		imgBytes   []byte
+		isOriginal bool
+		client     image.Point
+		want       bool
+	}{
+		{name: "JPEG preview", imgBytes: full, want: true},
+		{name: "JPEG preview that fits the client", imgBytes: full, client: image.Pt(8, 8), want: true},
+		{name: "JPEG preview larger than the client", imgBytes: full, client: image.Pt(4, 4)},
+		{name: "truncated JPEG preview", imgBytes: full[:len(full)-10]},
+		{name: "JPEG original", imgBytes: full, isOriginal: true},
+		{name: "PNG preview", imgBytes: pngImg.Bytes()},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, got := CanSendWithoutDecoding(tt.imgBytes, tt.isOriginal, tt.client.X, tt.client.Y); got != tt.want {
+				t.Errorf("CanSendWithoutDecoding() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestOptimizeImage(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 720, 540))
 

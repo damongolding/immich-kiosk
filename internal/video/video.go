@@ -306,6 +306,7 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 	img, _, imgErr := utils.BytesToImage(imgBytes, false)
 	if imgErr != nil {
 		log.Error("Image BytesToImage", "err", imgErr)
+		imageData = ""
 		return
 	}
 
