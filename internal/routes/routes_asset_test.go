@@ -44,7 +44,7 @@ func TestImage_ServesRandomAssetAsJPEG(t *testing.T) {
 	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+imageAssetJSON("img-1", 4, 3)+"]"))
 	rt.immich.Handle("GET /api/assets/img-1/thumbnail", respondPNG(t, 4, 3))
 
-	rec, err := rt.serve(Image(rt.cfg, rt.com), http.MethodGet, "/image")
+	rec, err := rt.serve(Image(rt.cfg, rt.com), "/image")
 	if err != nil {
 		t.Fatalf("Image() error = %v", err)
 	}
@@ -83,7 +83,7 @@ func TestNewAsset_RendersRandomImage(t *testing.T) {
 	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+imageAssetJSON("img-1", 4, 3)+"]"))
 	rt.immich.Handle("GET /api/assets/img-1/thumbnail", respondPNG(t, 4, 3))
 
-	rec, err := rt.serve(NewAsset(rt.cfg, rt.com), http.MethodGet, "/asset/new")
+	rec, err := rt.serve(NewAsset(rt.cfg, rt.com), "/asset/new")
 	if err != nil {
 		t.Fatalf("NewAsset() error = %v", err)
 	}
@@ -165,7 +165,7 @@ func TestNewAsset_RendersErrorWhenImmichFails(t *testing.T) {
 	rt := newRouteTest(t)
 	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusInternalServerError, `{"message":"immich is down"}`))
 
-	rec, err := rt.serve(NewAsset(rt.cfg, rt.com), http.MethodGet, "/asset/new")
+	rec, err := rt.serve(NewAsset(rt.cfg, rt.com), "/asset/new")
 	if err != nil {
 		t.Fatalf("NewAsset() error = %v, want the error rendered as a page", err)
 	}
