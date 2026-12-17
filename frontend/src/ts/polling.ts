@@ -409,6 +409,7 @@ class PollingController {
     private checkPlaybackEnd = (): boolean => {
         if (
             !this.video ||
+            this.pausedByUser ||
             this.videoPlaybackEnd === null ||
             this.video.currentTime < this.videoPlaybackEnd
         ) {
