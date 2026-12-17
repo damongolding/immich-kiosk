@@ -174,13 +174,41 @@
       "type": "boolean",
       "description": "Filter to only show favorite assets"
     },
+    "videos": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "show": {
+          "type": "boolean",
+          "description": "Display videos"
+        },
+        "exclude_over": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Exclude videos over X seconds"
+        },
+        "playback_limit": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Play at most X seconds of each video. 0 plays the whole video"
+        },
+        "playback_start": {
+          "type": "string",
+          "enum": ["beginning", "random"],
+          "description": "Where a limited video playback starts. Only used when playback_limit is above 0"
+        }
+      }
+    },
     "show_videos": {
-      "type": "boolean"
+      "type": "boolean",
+      "deprecated": true,
+      "description": "Deprecated: use videos.show"
     },
     "exclude_videos_over": {
       "type": "integer",
       "minimum": 0,
-      "description": "Exclude videos over X seconds"
+      "deprecated": true,
+      "description": "Deprecated: use videos.exclude_over"
     },
     "live_photos": {
       "type": "boolean"

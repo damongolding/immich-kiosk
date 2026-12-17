@@ -47,6 +47,9 @@ const (
 	CollageSourceSame   string = "same"
 	CollageSourceRandom string = "random"
 
+	VideoPlaybackStartBeginning string = "beginning"
+	VideoPlaybackStartRandom    string = "random"
+
 	CollageLayoutSideBySide string = "2-side-by-side"
 	CollageLayoutWideTop    string = "3-wide-top"
 	CollageLayoutTallLeft   string = "3-tall-left"

@@ -79,7 +79,7 @@ func (a *Asset) AssetsWithTagCount(tagID string, requestID, deviceID string) (in
 	}
 
 	filter := NewSearchFilterBuilder().
-		WithVideos(a.requestConfig.ShowVideos).
+		WithVideos(a.requestConfig.Videos.Show).
 		WithTagsAll(tagID).
 		WithArchived(a.requestConfig.ShowArchived).
 		ExcludePeople(a.requestConfig.ExcludedPeople).
@@ -112,7 +112,7 @@ func (a *Asset) AssetsWithTagCount(tagID string, requestID, deviceID string) (in
 // It returns the list of assets, the API URL used, and any error encountered.
 func (a *Asset) AssetsWithTag(tagID string, requestID, deviceID string) ([]Asset, string, error) {
 	filter := NewSearchFilterBuilder().
-		WithVideos(a.requestConfig.ShowVideos).
+		WithVideos(a.requestConfig.Videos.Show).
 		WithTagsAll(tagID).
 		WithArchived(a.requestConfig.ShowArchived).
 		ExcludePeople(a.requestConfig.ExcludedPeople).
@@ -171,7 +171,7 @@ func (a *Asset) RandomAssetWithTag(tagID string, requestID, deviceID string, isP
 		}
 
 		wantedAssetType := ImageOnlyAssetTypes
-		if a.requestConfig.ShowVideos {
+		if a.requestConfig.Videos.Show {
 			wantedAssetType = AllAssetTypes
 		}
 

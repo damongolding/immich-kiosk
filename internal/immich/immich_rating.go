@@ -23,7 +23,7 @@ func (a *Asset) AssetsWithRatingCount(rating float32, requestID, deviceID string
 	}
 
 	filter := NewSearchFilterBuilder().
-		WithVideos(a.requestConfig.ShowVideos).
+		WithVideos(a.requestConfig.Videos.Show).
 		WithRating(&rating).
 		WithArchived(a.requestConfig.ShowArchived).
 		ExcludePeople(a.requestConfig.ExcludedPeople).
@@ -52,7 +52,7 @@ func (a *Asset) AssetsWithRatingCount(rating float32, requestID, deviceID string
 
 func (a *Asset) AssetsWithRating(rating float32, requestID, deviceID string) ([]Asset, string, error) {
 	filter := NewSearchFilterBuilder().
-		WithVideos(a.requestConfig.ShowVideos).
+		WithVideos(a.requestConfig.Videos.Show).
 		WithRating(&rating).
 		WithArchived(a.requestConfig.ShowArchived).
 		ExcludePeople(a.requestConfig.ExcludedPeople).
@@ -118,7 +118,7 @@ func (a *Asset) RandomAssetWithRating(ratingID string, requestID, deviceID strin
 		}
 
 		wantedAssetType := ImageOnlyAssetTypes
-		if a.requestConfig.ShowVideos {
+		if a.requestConfig.Videos.Show {
 			wantedAssetType = AllAssetTypes
 		}
 

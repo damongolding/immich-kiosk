@@ -189,7 +189,7 @@ func TestProcessViewImageData_SkipsVideosWithoutVideoManager(t *testing.T) {
 	cfg.Albums = []string{"album-1"}
 	cfg.AlbumOrder = "asc"
 	cfg.Kiosk.Cache = false
-	cfg.ShowVideos = true
+	cfg.Videos.Show = true
 
 	ctxCopy := common.ContextCopy{
 		RequestHeader:  http.Header{},

@@ -20,7 +20,7 @@ func (a *Asset) favouriteAssetsCount(requestID, deviceID string) (int, error) {
 	}
 
 	filter := NewSearchFilterBuilder().
-		WithVideos(a.requestConfig.ShowVideos).
+		WithVideos(a.requestConfig.Videos.Show).
 		WithArchived(a.requestConfig.ShowArchived).
 		ExcludePeople(a.requestConfig.ExcludedPeople).
 		ExcludeAlbums(a.requestConfig.ExcludedAlbums).
@@ -79,7 +79,7 @@ func (a *Asset) RandomAssetFromFavourites(requestID, deviceID string, isPrefetch
 	for range MaxRetries {
 
 		filter := NewSearchFilterBuilder().
-			WithVideos(a.requestConfig.ShowVideos).
+			WithVideos(a.requestConfig.Videos.Show).
 			WithArchived(a.requestConfig.ShowArchived).
 			ExcludePeople(a.requestConfig.ExcludedPeople).
 			ExcludeAlbums(a.requestConfig.ExcludedAlbums).
@@ -108,7 +108,7 @@ func (a *Asset) RandomAssetFromFavourites(requestID, deviceID string, isPrefetch
 		}
 
 		wantedAssetType := ImageOnlyAssetTypes
-		if a.requestConfig.ShowVideos {
+		if a.requestConfig.Videos.Show {
 			wantedAssetType = AllAssetTypes
 		}
 

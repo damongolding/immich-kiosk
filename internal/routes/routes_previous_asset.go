@@ -153,7 +153,7 @@ func historyAsset(baseConfig *config.Config, com *common.Common, c *echo.Context
 
 	s := transitionHandler(useNextImage, requestConfig.Transition)
 
-	if len(viewData.Assets) > 0 && requestConfig.ShowVideos && viewData.Assets[0].ImmichAsset.Type == immich.VideoType {
+	if len(viewData.Assets) > 0 && requestConfig.Videos.Show && viewData.Assets[0].ImmichAsset.Type == immich.VideoType {
 		return Render(c, http.StatusOK, videoComponent.Video(viewData, com.Secret(), s...))
 	}
 

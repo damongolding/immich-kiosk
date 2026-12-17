@@ -641,6 +641,31 @@ func (c *Config) checkCollageSource() {
 	}
 }
 
+// checkVideos moves deprecated top-level video keys into videos and
+// falls back to beginning for unknown videos.playback_start values.
+func (c *Config) checkVideos() {
+	if c.ShowVideosDeprecated && !c.Videos.Show {
+		log.Warn("show_videos is deprecated, use videos.show instead")
+		c.Videos.Show = true
+	}
+	c.ShowVideosDeprecated = false
+
+	if c.ExcludeVideosOverDeprecated > 0 && c.Videos.ExcludeOver == 0 {
+		log.Warn("exclude_videos_over is deprecated, use videos.exclude_over instead")
+		c.Videos.ExcludeOver = c.ExcludeVideosOverDeprecated
+	}
+	c.ExcludeVideosOverDeprecated = 0
+
+	c.Videos.PlaybackStart = normaliseLowercaseValue(c.Videos.PlaybackStart)
+
+	switch c.Videos.PlaybackStart {
+	case kiosk.VideoPlaybackStartBeginning, kiosk.VideoPlaybackStartRandom:
+	default:
+		log.Warn("Invalid videos.playback_start value, using default", "value", c.Videos.PlaybackStart, "default", kiosk.VideoPlaybackStartBeginning)
+		c.Videos.PlaybackStart = kiosk.VideoPlaybackStartBeginning
+	}
+}
+
 // checkCollageLayouts drops unknown and repeated collage layouts.
 func (c *Config) checkCollageLayouts() {
 	valid := make([]string, 0, len(c.CollageLayouts))

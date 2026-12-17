@@ -37,6 +37,8 @@ class PollingController {
     private playTimeout!: number | null;
     // True while a video is waiting for the user to resume before it starts.
     private videoStartPending: boolean = false;
+    private videoPlaybackStart: number = 0;
+    private videoPlaybackEnd: number | null = null;
     private triggerRetryTimeout: number | null = null;
 
     private constructor() {
@@ -94,7 +96,19 @@ class PollingController {
         if (this.currentProgressSource.type === "video") {
             if (!this.currentProgressSource.element) return;
             const video = this.currentProgressSource.element;
-            progress = video.currentTime / video.duration;
+            if (this.videoPlaybackEnd !== null) {
+                if (video.currentTime >= this.videoPlaybackEnd) {
+                    this.videoEndedHandler();
+                    return;
+                }
+                progress = Math.max(
+                    (video.currentTime - this.videoPlaybackStart) /
+                        (this.videoPlaybackEnd - this.videoPlaybackStart),
+                    0,
+                );
+            } else {
+                progress = video.currentTime / video.duration;
+            }
         } else {
             let elapsed = timestamp;
             if (this.lastPollTime !== null) {
@@ -304,6 +318,8 @@ class PollingController {
             once: true,
         });
 
+        this.setupPlaybackLimit(this.video);
+
         this.lastPollTime = performance.now();
 
         this.currentProgressSource = {
@@ -372,6 +388,19 @@ class PollingController {
         }
     };
 
+    /**
+     * Limits playback to the window set by data-playback-start and
+     * data-playback-end
+     */
+    private setupPlaybackLimit = (video: HTMLVideoElement) => {
+        const start = Number(video.dataset.playbackStart);
+        const end = Number(video.dataset.playbackEnd);
+        const limited = Number.isFinite(start) && end > start;
+
+        this.videoPlaybackStart = limited ? start : 0;
+        this.videoPlaybackEnd = limited ? end : null;
+    };
+
     private handleVideoTimeout = () => {
         console.error("Video playback timeout");
 
@@ -394,6 +423,8 @@ class PollingController {
         this.video?.pause();
         this.video = null;
         this.videoStartPending = false;
+        this.videoPlaybackStart = 0;
+        this.videoPlaybackEnd = null;
 
         this.currentProgressSource = null;
 

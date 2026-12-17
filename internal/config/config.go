@@ -246,6 +246,17 @@ type ClientData struct {
 	FullyScreenBrightness int `json:"fully_screen_brightness" query:"fully_screen_brightness" form:"fully_screen_brightness"`
 }
 
+type Videos struct {
+	// Show whether to display videos
+	Show bool `json:"show" yaml:"show" mapstructure:"show" query:"show_videos" form:"show_videos" default:"false"`
+	// ExcludeOver excludes videos longer than the specified duration in seconds. 0 means no limit.
+	ExcludeOver int `json:"excludeOver" yaml:"exclude_over" mapstructure:"exclude_over" query:"exclude_videos_over" form:"exclude_videos_over" default:"0"`
+	// PlaybackLimit limits how many seconds of a video are played. 0 means play the whole video.
+	PlaybackLimit int `json:"playbackLimit" yaml:"playback_limit" mapstructure:"playback_limit" query:"videos_playback_limit" form:"videos_playback_limit" default:"0"`
+	// PlaybackStart where a limited playback starts: beginning or random.
+	PlaybackStart string `json:"playbackStart" yaml:"playback_start" mapstructure:"playback_start" query:"videos_playback_start" form:"videos_playback_start" default:"beginning" lowercase:"true"`
+}
+
 type ImageLocation struct {
 	// HideCity hide city from location UI
 	HideCity bool `json:"hideCity" yaml:"hide_city" mapstructure:"hide_city" query:"image_location_hide_city" form:"image_location_hide_city" default:"false"`
@@ -475,10 +486,12 @@ type Config struct {
 	// UseOriginalImage use the original image
 	UseOriginalImage bool `json:"useOriginalImage" yaml:"use_original_image" mapstructure:"use_original_image" query:"use_original_image" form:"use_original_image" default:"false"`
 
-	// ShowVideos whether to display videos
-	ShowVideos bool `json:"showVideos" yaml:"show_videos" mapstructure:"show_videos" query:"show_videos" form:"show_videos" default:"false"`
-	// ExcludeVideosOver excludes videos longer than the specified duration in seconds. 0 means no limit.
-	ExcludeVideosOver int `json:"excludeVideosOver" yaml:"exclude_videos_over" mapstructure:"exclude_videos_over" query:"exclude_videos_over" form:"exclude_videos_over" default:"0"`
+	// Videos video display and playback options
+	Videos Videos `json:"videos" yaml:"videos" mapstructure:"videos"`
+	// ShowVideosDeprecated replaced by videos.show
+	ShowVideosDeprecated bool `json:"-" yaml:"show_videos" mapstructure:"show_videos"`
+	// ExcludeVideosOverDeprecated replaced by videos.exclude_over
+	ExcludeVideosOverDeprecated int `json:"-" yaml:"exclude_videos_over" mapstructure:"exclude_videos_over"`
 	// LivePhotos show live photos
 	LivePhotos         bool `json:"livePhotos" yaml:"live_photos" mapstructure:"live_photos" query:"live_photos" form:"live_photos" default:"false"`
 	LivePhotoLoopDelay int  `json:"livePhotoLoopDelay" yaml:"live_photo_loop_delay" mapstructure:"live_photo_loop_delay" query:"live_photo_loop_delay" form:"live_photo_loop_delay" default:"0"`
@@ -598,6 +611,10 @@ func bindEnvironmentVariables(v *viper.Viper) error {
 		{"image_location.hide_city", "KIOSK_IMAGE_LOCATION_HIDE_CITY"},
 		{"image_location.hide_state", "KIOSK_IMAGE_LOCATION_HIDE_STATE"},
 		{"image_location.hide_country", "KIOSK_IMAGE_LOCATION_HIDE_COUNTRY"},
+		{"videos.show", "KIOSK_SHOW_VIDEOS"},
+		{"videos.exclude_over", "KIOSK_EXCLUDE_VIDEOS_OVER"},
+		{"videos.playback_limit", "KIOSK_VIDEOS_PLAYBACK_LIMIT"},
+		{"videos.playback_start", "KIOSK_VIDEOS_PLAYBACK_START"},
 		{"more_info.display", "KIOSK_MORE_INFO_DISPLAY"},
 		{"more_info.like_button_action", "KIOSK_MORE_INFO_LIKE_BUTTON_ACTION"},
 		{"more_info.hide_button_action", "KIOSK_MORE_INFO_HIDE_BUTTON_ACTION"},
@@ -783,6 +800,7 @@ func (c *Config) Load() error {
 	c.checkBurnIn()
 	c.checkImageDelivery()
 	c.checkCollageSource()
+	c.checkVideos()
 	c.checkCollageLayouts()
 	c.checkFilterNewest()
 
@@ -881,11 +899,12 @@ func (c *Config) ConfigWithOverrides(queries url.Values, e *echo.Context) error 
 	c.checkTimelines()
 	c.checkImageDelivery()
 	c.checkCollageSource()
+	c.checkVideos()
 	c.checkCollageLayouts()
 
 	// Disabled features in demo mode
 	if c.Kiosk.DemoMode {
-		c.ShowVideos = false
+		c.Videos.Show = false
 		c.UseOriginalImage = false
 		c.OptimizeImages = false
 		c.Memories = false

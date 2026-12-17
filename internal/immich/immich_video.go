@@ -46,7 +46,7 @@ func (a *Asset) durationCheck() bool {
 	}
 
 	// Check maximum duration if configured
-	if a.requestConfig.ExcludeVideosOver > 0 && a.Duration > int64(a.requestConfig.ExcludeVideosOver)*1000 {
+	if a.requestConfig.Videos.ExcludeOver > 0 && a.Duration > int64(a.requestConfig.Videos.ExcludeOver)*1000 {
 		return false
 	}
 

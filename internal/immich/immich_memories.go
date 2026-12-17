@@ -307,7 +307,7 @@ func (a *Asset) RandomMemoryAsset(requestID, deviceID string) error {
 		})
 
 		wantedAssetType := ImageOnlyAssetTypes
-		if a.requestConfig.ShowVideos {
+		if a.requestConfig.Videos.Show {
 			wantedAssetType = AllAssetTypes
 		}
 

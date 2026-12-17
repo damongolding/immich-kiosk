@@ -69,7 +69,7 @@ func NewAsset(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 			// Pop atomically before starting the next prefetch, so the asset shown
 			// here can't be re-queued or overwritten by a concurrent cache write.
 			cachedViewData, ok := cache.PopView[common.ViewData](&requestConfig, deviceID, requestCtx.URL.String())
-			if ok && requestConfig.ShowVideos && cachedViewData.Assets[0].ImmichAsset.Type == immich.VideoType {
+			if ok && requestConfig.Videos.Show && cachedViewData.Assets[0].ImmichAsset.Type == immich.VideoType {
 				// The video may have been cleaned up since its view was cached
 				ok = videosAvailable() && VideoManager.IsDownloaded(cachedViewData.Assets[0].ImmichAsset.ID)
 			}
@@ -94,7 +94,7 @@ func NewAsset(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 
 		go webhooks.Trigger(com.Context(), requestData, KioskVersion, webhooks.NewAsset, viewData)
 
-		if len(viewData.Assets) > 0 && requestConfig.ShowVideos && viewData.Assets[0].ImmichAsset.Type == immich.VideoType {
+		if len(viewData.Assets) > 0 && requestConfig.Videos.Show && viewData.Assets[0].ImmichAsset.Type == immich.VideoType {
 			return Render(c, http.StatusOK, videoComponent.Video(viewData, com.Secret()))
 		}
 
@@ -126,7 +126,7 @@ func pickImage(c *echo.Context, baseConfig *config.Config, com *common.Common) (
 	requestConfig := requestData.RequestConfig
 	requestID := requestData.RequestID
 
-	requestConfig.ShowVideos = false
+	requestConfig.Videos.Show = false
 	requestConfig.LivePhotos = false
 
 	layout := strings.ToLower(strings.TrimSpace(c.QueryParam("layout")))
