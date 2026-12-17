@@ -62,25 +62,25 @@ templ AssetMetadata(viewData common.ViewData, assetIndex int) {
 			@userIcon(cases.Title(language.English).String(viewData.Assets[assetIndex].User))
 		}
 		if viewData.ShowOwner {
-			@uploadIcon(viewData.Assets[assetIndex].ImmichAsset.Owner.Name)
+			@uploadIcon(templ.EscapeString(viewData.Assets[assetIndex].ImmichAsset.Owner.Name))
 		}
 		if viewData.Assets[assetIndex].ImmichAsset.MemoryTitle != "" {
-			@memoryIcon(viewData.Assets[assetIndex].ImmichAsset.MemoryTitle)
+			@memoryIcon(templ.EscapeString(viewData.Assets[assetIndex].ImmichAsset.MemoryTitle))
 		}
 		if (viewData.ShowPersonName || viewData.ShowPersonAge) && names != "" {
 			@templ.Raw(AssetPeople(names))
 		}
 		if viewData.ShowAlbumName && len(viewData.Assets[assetIndex].ImmichAsset.AppearsIn) != 0 {
-			@albumIcon(joinAlbumNames(viewData.Assets[assetIndex].ImmichAsset.AppearsIn))
+			@albumIcon(templ.EscapeString(joinAlbumNames(viewData.Assets[assetIndex].ImmichAsset.AppearsIn)))
 		}
 		if showDateTime {
 			@calendarIcon(AssetDateTime(viewData, assetIndex, false))
 		}
 		if showDescription && len(viewData.Assets[assetIndex].ImmichAsset.ExifInfo.Description) > 0 {
-			@descriptionIcon(viewData.Assets[assetIndex].ImmichAsset.ExifInfo.Description)
+			@descriptionIcon(templ.EscapeString(viewData.Assets[assetIndex].ImmichAsset.ExifInfo.Description))
 		}
 		if viewData.ShowImageCamera {
-			@cameraIcon(AssetCameraData(viewData.Assets[assetIndex].ImmichAsset.ExifInfo))
+			@cameraIcon(templ.EscapeString(AssetCameraData(viewData.Assets[assetIndex].ImmichAsset.ExifInfo)))
 		}
 		if viewData.ShowImageExif {
 			@exifIcon(AssetExif(viewData.Assets[assetIndex].ImmichAsset.ExifInfo))
@@ -111,18 +111,18 @@ func AssetLocation(info immich.ExifInfo, l config.ImageLocation, hideCountries [
 	var parts []string
 
 	if info.City != "" && !l.HideCity {
-		parts = append(parts, info.City)
+		parts = append(parts, templ.EscapeString(info.City))
 	}
 
 	if info.State != "" && !l.HideState {
-		parts = append(parts, info.State)
+		parts = append(parts, templ.EscapeString(info.State))
 	}
 
 	if info.Country != "" && !l.HideCountry && !slices.Contains(hideCountries, strings.ToLower(info.Country)) {
 		if len(parts) > 0 {
-			parts = append(parts, "<br class=\"responsive-break\"/>"+info.Country)
+			parts = append(parts, "<br class=\"responsive-break\"/>"+templ.EscapeString(info.Country))
 		} else {
-			parts = append(parts, info.Country)
+			parts = append(parts, templ.EscapeString(info.Country))
 		}
 	}
 
@@ -363,7 +363,7 @@ func formatPersonName(person immich.Person, showName, showAge, addYearUnit bool,
 		return ""
 	}
 
-	name := person.Name
+	name := templ.EscapeString(person.Name)
 
 	if showAge && person.BirthDate != "" {
 		if age := getPersonAge(person, addYearUnit, switchToYears, assetDate); age != "" {
