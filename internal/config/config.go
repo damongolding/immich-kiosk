@@ -489,9 +489,9 @@ type Config struct {
 	// Videos video display and playback options
 	Videos Videos `json:"videos" yaml:"videos" mapstructure:"videos"`
 	// ShowVideosDeprecated replaced by videos.show
-	ShowVideosDeprecated bool `json:"-" yaml:"show_videos" mapstructure:"show_videos"`
+	ShowVideosDeprecated bool `json:"-" yaml:"-" mapstructure:"show_videos"`
 	// ExcludeVideosOverDeprecated replaced by videos.exclude_over
-	ExcludeVideosOverDeprecated int `json:"-" yaml:"exclude_videos_over" mapstructure:"exclude_videos_over"`
+	ExcludeVideosOverDeprecated int `json:"-" yaml:"-" mapstructure:"exclude_videos_over"`
 	// LivePhotos show live photos
 	LivePhotos         bool `json:"livePhotos" yaml:"live_photos" mapstructure:"live_photos" query:"live_photos" form:"live_photos" default:"false"`
 	LivePhotoLoopDelay int  `json:"livePhotoLoopDelay" yaml:"live_photo_loop_delay" mapstructure:"live_photo_loop_delay" query:"live_photo_loop_delay" form:"live_photo_loop_delay" default:"0"`
