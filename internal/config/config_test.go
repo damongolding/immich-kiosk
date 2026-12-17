@@ -820,6 +820,7 @@ func TestCheckVideos_Deprecated(t *testing.T) {
 		{name: "deprecated keys", yaml: "show_videos: true\nexclude_videos_over: 60\n", wantShow: true, wantExclude: 60},
 		{name: "grouped keys", yaml: "videos:\n  show: true\n  exclude_over: 60\n", wantShow: true, wantExclude: 60},
 		{name: "grouped keys win", yaml: "exclude_videos_over: 60\nvideos:\n  exclude_over: 30\n", wantExclude: 30},
+		{name: "explicit false and zero win", yaml: "show_videos: true\nexclude_videos_over: 60\nvideos:\n  show: false\n  exclude_over: 0\n"},
 		{name: "neither", yaml: "duration: 10\n"},
 	}
 

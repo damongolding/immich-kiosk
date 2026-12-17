@@ -97,10 +97,7 @@ class PollingController {
             if (!this.currentProgressSource.element) return;
             const video = this.currentProgressSource.element;
             if (this.videoPlaybackEnd !== null) {
-                if (video.currentTime >= this.videoPlaybackEnd) {
-                    this.videoEndedHandler();
-                    return;
-                }
+                if (this.checkPlaybackEnd()) return;
                 progress = Math.max(
                     (video.currentTime - this.videoPlaybackStart) /
                         (this.videoPlaybackEnd - this.videoPlaybackStart),
@@ -399,6 +396,26 @@ class PollingController {
 
         this.videoPlaybackStart = limited ? start : 0;
         this.videoPlaybackEnd = limited ? end : null;
+
+        // Animation frames stop in background tabs; timeupdate does not.
+        if (limited) {
+            video.addEventListener("timeupdate", this.checkPlaybackEnd);
+        }
+    };
+
+    /**
+     * Moves on once a limited video reaches its end point
+     */
+    private checkPlaybackEnd = (): boolean => {
+        if (
+            !this.video ||
+            this.videoPlaybackEnd === null ||
+            this.video.currentTime < this.videoPlaybackEnd
+        ) {
+            return false;
+        }
+        this.videoEndedHandler();
+        return true;
     };
 
     private handleVideoTimeout = () => {
@@ -417,6 +434,12 @@ class PollingController {
     private videoCleanup = () => {
         this.video?.removeEventListener("ended", this.videoEndedHandler);
         this.video?.removeEventListener("error", this.handleVideoError);
+        this.video?.removeEventListener("timeupdate", this.checkPlaybackEnd);
+
+        if (this.playTimeout) {
+            clearTimeout(this.playTimeout);
+            this.playTimeout = null;
+        }
 
         this.progressBarElement?.classList.add("progress--bar-paused");
 

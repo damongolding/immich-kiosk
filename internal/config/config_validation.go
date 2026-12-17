@@ -641,16 +641,17 @@ func (c *Config) checkCollageSource() {
 	}
 }
 
-// checkVideos moves deprecated top-level video keys into videos and
-// falls back to beginning for unknown videos.playback_start values.
+// checkVideos moves deprecated top-level video keys into videos, unless the
+// grouped key was set, and falls back to beginning for unknown
+// videos.playback_start values.
 func (c *Config) checkVideos() {
-	if c.ShowVideosDeprecated && !c.Videos.Show {
+	if c.ShowVideosDeprecated && !c.isSet("videos.show") {
 		log.Warn("show_videos is deprecated, use videos.show instead")
 		c.Videos.Show = true
 	}
 	c.ShowVideosDeprecated = false
 
-	if c.ExcludeVideosOverDeprecated > 0 && c.Videos.ExcludeOver == 0 {
+	if c.ExcludeVideosOverDeprecated > 0 && !c.isSet("videos.exclude_over") {
 		log.Warn("exclude_videos_over is deprecated, use videos.exclude_over instead")
 		c.Videos.ExcludeOver = c.ExcludeVideosOverDeprecated
 	}
@@ -664,6 +665,11 @@ func (c *Config) checkVideos() {
 		log.Warn("Invalid videos.playback_start value, using default", "value", c.Videos.PlaybackStart, "default", kiosk.VideoPlaybackStartBeginning)
 		c.Videos.PlaybackStart = kiosk.VideoPlaybackStartBeginning
 	}
+}
+
+// isSet reports whether key was set in the config file or environment.
+func (c *Config) isSet(key string) bool {
+	return c.V != nil && c.V.IsSet(key)
 }
 
 // checkCollageLayouts drops unknown and repeated collage layouts.
