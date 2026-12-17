@@ -36,7 +36,7 @@ func TestImageData_ReturnsFrameImageURL(t *testing.T) {
 	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+imageAssetWithMetadataJSON("img-1")+"]"))
 	rt.immich.Handle("GET /api/assets/img-1/thumbnail", respondPNG(t, 4, 3))
 
-	rec, err := rt.serve(ImageData(rt.cfg, rt.com), http.MethodGet, "/image/data")
+	rec, err := rt.serve(ImageData(rt.cfg, rt.com), "/image/data")
 	if err != nil {
 		t.Fatalf("ImageData() error = %v", err)
 	}
@@ -79,7 +79,7 @@ func TestImageData_MetadataFollowsShowSettings(t *testing.T) {
 
 	target := "/image/data?show_image_date=true&show_image_location=true&show_person_name=true" +
 		"&show_image_camera=true&show_image_exif=true&show_image_description=true"
-	rec, err := rt.serve(ImageData(rt.cfg, rt.com), http.MethodGet, target)
+	rec, err := rt.serve(ImageData(rt.cfg, rt.com), target)
 	if err != nil {
 		t.Fatalf("ImageData() error = %v", err)
 	}
