@@ -31,7 +31,7 @@ func markImmichOnline(immichURL string) {
 
 	if since, ok := immichOffline.since[immichURL]; ok {
 		delete(immichOffline.since, immichURL)
-		log.Info("Immich is back online", "offline_for", timeNow().Sub(since).Round(time.Second))
+		log.Warn("Immich is back online", "offline_for", timeNow().Sub(since).Round(time.Second))
 	}
 }
 
