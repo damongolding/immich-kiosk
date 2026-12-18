@@ -309,8 +309,7 @@ func TestNewAsset_AssetShownResetsGracePeriod(t *testing.T) {
 	}
 }
 
-// fakeClock replaces timeNow for the test and returns a function that moves
-// it forward.
+// fakeClock replaces timeNow and returns a function that moves it forward.
 func fakeClock(t *testing.T) func(time.Duration) {
 	t.Helper()
 

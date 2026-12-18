@@ -16,8 +16,7 @@ import (
 
 const immichPingTimeout = 5 * time.Second
 
-// immichOffline holds, per Immich URL, when asset requests first found
-// Immich offline. The entry is removed when Immich answers again.
+// immichOffline holds when each Immich URL went offline.
 var immichOffline = struct {
 	mu    sync.Mutex
 	since map[string]time.Time
@@ -30,40 +29,37 @@ func markImmichOnline(immichURL string) {
 	immichOffline.mu.Lock()
 	defer immichOffline.mu.Unlock()
 
-	delete(immichOffline.since, immichURL)
+	if since, ok := immichOffline.since[immichURL]; ok {
+		delete(immichOffline.since, immichURL)
+		log.Info("Immich is back online", "offline_for", timeNow().Sub(since).Round(time.Second))
+	}
 }
 
-// markImmichOffline returns when the current outage of immichURL started.
-func markImmichOffline(immichURL string) time.Time {
+// markImmichOffline returns when the current outage started and whether this call started it.
+func markImmichOffline(immichURL string, now time.Time) (time.Time, bool) {
 	immichOffline.mu.Lock()
 	defer immichOffline.mu.Unlock()
 
-	since, ok := immichOffline.since[immichURL]
-	if !ok {
-		since = timeNow()
-		immichOffline.since[immichURL] = since
+	if since, ok := immichOffline.since[immichURL]; ok {
+		return since, false
 	}
-	return since
+
+	immichOffline.since[immichURL] = now
+	return now, true
 }
 
-// withinGracePeriod reports whether an outage that started at since is still
-// inside gracePeriod minutes.
-func withinGracePeriod(gracePeriod int, since time.Time) bool {
+func withinGracePeriod(gracePeriod int, since, now time.Time) bool {
 	switch {
 	case gracePeriod == kiosk.ImmichOfflineGracePeriodForever:
 		return true
 	case gracePeriod <= 0:
 		return false
 	}
-	return timeNow().Sub(since) < time.Duration(gracePeriod)*time.Minute
+	return now.Sub(since) < time.Duration(gracePeriod)*time.Minute
 }
 
-// RenderAssetError keeps the asset on screen while Immich is offline, for up
-// to immich_offline_grace_period: it answers 503 with no body, which htmx does
-// not swap, and the frontend shows the offline icon. Errors from an Immich
-// that is online, a request with no asset on screen and an outage longer
-// than the grace period render the error page.
-func RenderAssetError(c *echo.Context, requestConfig config.Config, err error, message string) error {
+// renderAssetError keeps the asset on screen while Immich is offline, up to the grace period.
+func renderAssetError(c *echo.Context, requestConfig config.Config, err error, message string) error {
 	ctx, cancel := context.WithTimeout(c.Request().Context(), immichPingTimeout)
 	defer cancel()
 
@@ -72,18 +68,20 @@ func RenderAssetError(c *echo.Context, requestConfig config.Config, err error, m
 		return RenderError(c, err, message, requestConfig.Duration)
 	}
 
-	since := markImmichOffline(requestConfig.ImmichURL)
-	if assetOnScreen(requestConfig) && withinGracePeriod(requestConfig.Kiosk.ImmichOfflineGracePeriod, since) {
-		log.Error("Immich is offline, keeping current asset", "offline_since", since, "err", err)
+	now := timeNow()
+	since, started := markImmichOffline(requestConfig.ImmichURL, now)
+	if started {
+		log.Warn("Immich is offline, keeping current asset", "err", err)
+	}
+
+	if assetOnScreen(requestConfig) && withinGracePeriod(requestConfig.Kiosk.ImmichOfflineGracePeriod, since, now) {
 		return c.NoContent(http.StatusServiceUnavailable)
 	}
 
 	return RenderError(c, err, message, requestConfig.Duration)
 }
 
-// assetOnScreen reports whether the client shows an asset. History stays
-// after an error page or a message replaces the asset, so it alone is not
-// enough.
+// assetOnScreen reports whether the client shows an asset rather than an error page or message.
 func assetOnScreen(requestConfig config.Config) bool {
 	return len(requestConfig.History) > 0 && !requestConfig.ClientData.MessageShown
 }

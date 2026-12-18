@@ -85,7 +85,7 @@ func NewAsset(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 		viewData, err := generateViewData(requestConfig, requestCtx, requestID, deviceID, false)
 		if err != nil {
 			t := i18n.T()
-			return RenderAssetError(c, requestConfig, err, t("retrieving_asset"))
+			return renderAssetError(c, requestConfig, err, t("retrieving_asset"))
 		}
 		markImmichOnline(requestConfig.ImmichURL)
 

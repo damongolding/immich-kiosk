@@ -99,14 +99,10 @@ const timeouts: Record<string, number> = {};
 const FAILED_REQUEST_RETRIES: number = 3 as const;
 let consecutiveFailedRequests = 0;
 
-// Set while asset requests fail (e.g. Immich is offline), so other requests
-// that succeed, such as /refresh/check, don't hide the offline icon. Cleared
-// while the user has paused, as no asset requests run then to clear it.
+// Set while asset requests fail, so other successful requests don't hide the offline icon
 let assetRequestsFailing = false;
 
-// Set when an asset request swaps in an error page or a message instead of
-// an asset. Sent with each request, so the server only keeps the screen as
-// it is while Immich is offline when an asset is on screen.
+// Set while an error page or message is on screen instead of an asset
 let messageShown = false;
 
 // Parse kiosk data from the HTML element
@@ -455,7 +451,6 @@ function addEventListeners(): void {
     htmx.on("htmx:afterSwap", (event: Event) => {
         if (event.target !== kiosk) return;
 
-        // htmx marks swapped-in elements with addedClass until they settle.
         const frame = kiosk?.querySelector(
             `:scope > .frame.${htmx.config.addedClass}`,
         );

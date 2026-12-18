@@ -141,7 +141,7 @@ type KioskSettings struct {
 	// VideoCacheDuration minutes a downloaded video is kept after it was last used
 	VideoCacheDuration int `json:"videoCacheDuration" yaml:"video_cache_duration" mapstructure:"video_cache_duration" default:"10"`
 
-	// ImmichOfflineGracePeriod minutes the current asset stays on screen while Immich is offline. 0 shows the error page at once, -1 keeps the asset until Immich is back
+	// ImmichOfflineGracePeriod minutes the current asset stays on screen while Immich is offline
 	ImmichOfflineGracePeriod int `json:"immichOfflineGracePeriod" yaml:"immich_offline_grace_period" mapstructure:"immich_offline_grace_period" default:"5"`
 
 	// BehindProxy specifies whether the kiosk is behind a proxy
@@ -242,7 +242,7 @@ type ClientData struct {
 	Width int `json:"client_width" query:"client_width" form:"client_width"`
 	// Height represents the client's viewport height in pixels
 	Height int `json:"client_height" query:"client_height" form:"client_height"`
-	// MessageShown is true while the client shows an error page or a message instead of an asset
+	// MessageShown is true while the client shows an error page or message
 	MessageShown bool `json:"client_message_shown" query:"client_message_shown" form:"client_message_shown"`
 
 	// FullyScreenOrientation stores the screen orientation from Fully Kiosk Browser

@@ -409,8 +409,7 @@ func (c *Config) checkFetchedAssetsSize() {
 	}
 }
 
-// checkImmichOfflineGracePeriod allows -1 (no limit), 0 and whole minutes up
-// to what a time.Duration can hold.
+// checkImmichOfflineGracePeriod allows -1 (no limit) up to what a time.Duration can hold.
 func (c *Config) checkImmichOfflineGracePeriod() {
 	switch {
 	case c.Kiosk.ImmichOfflineGracePeriod < kiosk.ImmichOfflineGracePeriodForever:
