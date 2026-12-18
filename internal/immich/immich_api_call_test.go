@@ -171,14 +171,36 @@ func TestImmichAPICall_RetriesTransportErrors(t *testing.T) {
 	t.Run("gives up after maxAPIRetries", func(t *testing.T) {
 		noRetryBackoff(t)
 		srv := newFakeImmich(t, dropConnection(t))
+		t.Cleanup(func() { MarkOnline(srv.URL) })
 		a := newTestAsset(t, testConfig(srv.URL))
 
 		_, _, _, err := a.immichAPICall(t.Context(), http.MethodPost, srv.URL+"/api/x", []byte(`{}`))
 		if err == nil || !strings.Contains(err.Error(), "max retries exceeded") {
 			t.Fatalf("error = %v, want it to contain %q", err, "max retries exceeded")
 		}
-		if got := srv.RequestCount(); got != maxAPIRetries {
-			t.Errorf("requests = %d, want %d", got, maxAPIRetries)
+		// the attempts, then a ping that confirms Immich is offline
+		if got := srv.RequestCount(); got != maxAPIRetries+1 {
+			t.Errorf("requests = %d, want %d", got, maxAPIRetries+1)
+		}
+		if !IsMarkedOffline(srv.URL) {
+			t.Fatal("Immich not marked offline after its ping failed")
+		}
+
+		_, _, _, _ = a.immichAPICall(t.Context(), http.MethodPost, srv.URL+"/api/x", []byte(`{}`))
+		if got := srv.RequestCount(); got != maxAPIRetries+2 {
+			t.Errorf("requests after marked offline = %d, want %d (one attempt, no ping)", got, maxAPIRetries+2)
+		}
+	})
+
+	t.Run("stays online when the ping answers", func(t *testing.T) {
+		noRetryBackoff(t)
+		srv := newFakeImmich(t, dropConnection(t), dropConnection(t), dropConnection(t), respondJSON(http.StatusOK, `{"res":"pong"}`))
+		t.Cleanup(func() { MarkOnline(srv.URL) })
+		a := newTestAsset(t, testConfig(srv.URL))
+
+		_, _, _, _ = a.immichAPICall(t.Context(), http.MethodPost, srv.URL+"/api/x", []byte(`{}`))
+		if IsMarkedOffline(srv.URL) {
+			t.Error("Immich marked offline although its ping answered")
 		}
 	})
 }

@@ -109,19 +109,19 @@ func IsOnline(ctx context.Context, immichURL string) bool {
 	defer res.Body.Close()
 
 	if res.StatusCode != http.StatusOK {
-		log.Error("Immich server Ping", "status", res.StatusCode)
+		logRequestError(immichURL, "Immich server Ping", "status", res.StatusCode)
 		return false
 	}
 
 	responseBody, responseBodyErr := io.ReadAll(res.Body)
 	if responseBodyErr != nil {
-		log.Error("reading response body", "method", "GET", "url", apiURL.String(), "err", responseBodyErr)
+		logRequestError(immichURL, "reading response body", "method", "GET", "url", apiURL.String(), "err", responseBodyErr)
 		return false
 	}
 
 	err = json.Unmarshal(responseBody, &pong)
 	if err != nil {
-		log.Error("Immich server Ping", "err", err)
+		logRequestError(immichURL, "Immich server Ping", "err", err)
 		return false
 	}
 

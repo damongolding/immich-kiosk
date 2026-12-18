@@ -6,11 +6,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"charm.land/log/v2"
 
 	"github.com/damongolding/immich-kiosk/internal/imagestore"
 	"github.com/damongolding/immich-kiosk/internal/kiosk"
@@ -387,6 +390,36 @@ func TestNewAsset_ImmichOfflineGracePeriod(t *testing.T) {
 				t.Errorf("status after %v = %d, want %d", tt.elapsed, got, tt.want)
 			}
 		})
+	}
+}
+
+func TestNewAsset_QuietLogsDuringOutage(t *testing.T) {
+	rt := newRouteTest(t)
+	rt.cfg.ImmichUsersAPIKeys = map[string]string{"default": rt.cfg.ImmichAPIKey}
+	rt.cfg.Kiosk.ImmichOfflineGracePeriod = 5
+	advance := fakeClock(t)
+	offlineImmich(rt)
+
+	postNewAssetWithHistory(t, rt)
+
+	var buf bytes.Buffer
+	prevLevel := log.GetLevel()
+	log.SetOutput(&buf)
+	log.SetLevel(log.WarnLevel)
+	t.Cleanup(func() {
+		log.SetOutput(os.Stderr)
+		log.SetLevel(prevLevel)
+	})
+
+	advance(time.Minute)
+	postNewAssetWithHistory(t, rt)
+	advance(5 * time.Minute)
+	if got := postNewAssetWithHistory(t, rt); got != http.StatusOK {
+		t.Fatalf("status after grace period = %d, want %d", got, http.StatusOK)
+	}
+
+	if buf.Len() != 0 {
+		t.Errorf("logged above debug during a known outage:\n%s", buf.String())
 	}
 }
 

@@ -33,10 +33,10 @@ func immichAPIFail[T APIResponse](value T, err error, body []byte, apiURL string
 	var immichError ErrorResponse
 	errorUnmarshalErr := json.Unmarshal(body, &immichError)
 	if errorUnmarshalErr != nil {
-		log.Error("Couldn't read error", "err", errorUnmarshalErr, "body", string(body), "url", utils.TruncateAfter(apiURL, "?"))
+		logRequestError(apiURL, "Couldn't read error", "err", errorUnmarshalErr, "body", string(body), "url", utils.TruncateAfter(apiURL, "?"))
 		return value, apiURL, err
 	}
-	log.Errorf("%s : %v", immichError.Message, immichError.Errors)
+	logRequestError(apiURL, fmt.Sprintf("%s : %v", immichError.Message, immichError.Errors))
 	return value, apiURL, fmt.Errorf("%s : %v", immichError.Message, immichError.Errors)
 }
 
@@ -72,7 +72,7 @@ func withImmichAPICache[T APIResponse](immichAPICall apiCall, requestID, deviceI
 
 		apiBody, contentType, _, err := immichAPICall(ctx, method, apiURL, body)
 		if err != nil {
-			log.Error(err)
+			logRequestError(apiURL, err)
 			return apiBody, contentType, usingCache, err
 		}
 
@@ -102,7 +102,7 @@ func withImmichAPICache[T APIResponse](immichAPICall apiCall, requestID, deviceI
 // operation when the error is a *url.Error.
 func logRequestFailure(attempt int, apiURL, method string, err error) {
 	if urlErr, ok := errors.AsType[*url.Error](err); ok {
-		log.Error("Request failed",
+		logRequestError(apiURL, "Request failed",
 			"attempt", attempt,
 			"URL", apiURL,
 			"method", method,
@@ -112,7 +112,7 @@ func logRequestFailure(attempt int, apiURL, method string, err error) {
 		return
 	}
 
-	log.Error("Request failed",
+	logRequestError(apiURL, "Request failed",
 		"attempt", attempt,
 		"URL", apiURL,
 		"method", method,
@@ -141,7 +141,9 @@ func (a *Asset) immichAPICall(ctx context.Context, method, apiURL string, body [
 		return responseBody, contentType, false, err
 	}
 
-	for attempts := range maxAPIRetries {
+	attemptLimit := apiAttempts(apiURL)
+
+	for attempts := range attemptLimit {
 
 		var bodyReader io.Reader
 		if body != nil {
@@ -195,7 +197,7 @@ func (a *Asset) immichAPICall(ctx context.Context, method, apiURL string, body [
 			logRequestFailure(attempts, apiURL, method, resErr)
 
 			// no point backing off after the final attempt
-			if attempts < maxAPIRetries-1 {
+			if attempts < attemptLimit-1 {
 				if sleepErr := utils.SleepWithContext(ctx, retryBackoff(attempts)); sleepErr != nil {
 					return responseBody, contentType, false, fmt.Errorf("request cancelled during retry: %w (last err=%w)", sleepErr, lastErr)
 				}
@@ -240,6 +242,10 @@ func (a *Asset) immichAPICall(ctx context.Context, method, apiURL string, body [
 		}
 
 		return responseBody, contentType, false, nil
+	}
+
+	if lastErr != nil {
+		confirmOffline(ctx, apiURL, lastErr)
 	}
 
 	return responseBody, contentType, false, fmt.Errorf("request failed: max retries exceeded. last err=%w", lastErr)

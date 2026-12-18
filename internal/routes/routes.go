@@ -122,13 +122,14 @@ func InitializeRequestData(c *echo.Context, baseConfig *config.Config) (*common.
 
 func RenderError(c *echo.Context, err error, message string, refresh int) error {
 	log.Error(message, "err", err)
+	return renderErrorPage(c, err, message, refresh)
+}
 
-	retry := refresh > 5
-
+func renderErrorPage(c *echo.Context, err error, message string, refresh int) error {
 	return Render(c, http.StatusOK, partials.Error(partials.ErrorData{
 		Title:   "Error " + message,
 		Message: err.Error(),
-		Retry:   retry,
+		Retry:   refresh > 5,
 	}))
 }
 
