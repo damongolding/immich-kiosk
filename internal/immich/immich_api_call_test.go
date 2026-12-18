@@ -171,7 +171,6 @@ func TestImmichAPICall_RetriesTransportErrors(t *testing.T) {
 	t.Run("gives up after maxAPIRetries", func(t *testing.T) {
 		noRetryBackoff(t)
 		srv := newFakeImmich(t, dropConnection(t))
-		t.Cleanup(func() { MarkOnline(srv.URL) })
 		a := newTestAsset(t, testConfig(srv.URL))
 
 		_, _, _, err := a.immichAPICall(t.Context(), http.MethodPost, srv.URL+"/api/x", []byte(`{}`))
@@ -195,7 +194,6 @@ func TestImmichAPICall_RetriesTransportErrors(t *testing.T) {
 	t.Run("stays online when the ping answers", func(t *testing.T) {
 		noRetryBackoff(t)
 		srv := newFakeImmich(t, dropConnection(t), dropConnection(t), dropConnection(t), respondJSON(http.StatusOK, `{"res":"pong"}`))
-		t.Cleanup(func() { MarkOnline(srv.URL) })
 		a := newTestAsset(t, testConfig(srv.URL))
 
 		_, _, _, _ = a.immichAPICall(t.Context(), http.MethodPost, srv.URL+"/api/x", []byte(`{}`))

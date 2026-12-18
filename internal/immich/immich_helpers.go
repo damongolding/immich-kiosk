@@ -143,7 +143,7 @@ func (a *Asset) immichAPICall(ctx context.Context, method, apiURL string, body [
 
 	attemptLimit := apiAttempts(apiURL)
 
-	for attempts := range attemptLimit {
+	for attempts := 0; attempts < attemptLimit; attempts++ {
 
 		var bodyReader io.Reader
 		if body != nil {
@@ -216,6 +216,8 @@ func (a *Asset) immichAPICall(ctx context.Context, method, apiURL string, body [
 				if err != nil {
 					return responseBody, contentType, false, err
 				}
+				// Immich answered, so replay with the new token
+				attemptLimit = maxAPIRetries
 				continue
 			}
 		}

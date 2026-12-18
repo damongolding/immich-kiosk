@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/damongolding/immich-kiosk/internal/config"
 	"github.com/damongolding/immich-kiosk/internal/demo"
@@ -77,6 +78,24 @@ func TestImmichAPICall_DemoModeReloginOnExpiredToken(t *testing.T) {
 	if got := reqs[4].Header.Get("Authorization"); got != "Bearer new-token" {
 		t.Errorf("retried call Authorization = %q, want %q", got, "Bearer new-token")
 	}
+}
+
+func TestImmichAPICall_DemoModeReloginWhileMarkedOffline(t *testing.T) {
+	srv := newFakeImmich(t,
+		respondJSON(http.StatusOK, `{"accessToken":"old-token"}`),  // login
+		respondJSON(http.StatusUnauthorized, `{"message":"nope"}`), // call with old token
+		respondJSON(http.StatusOK, `{"authStatus":false}`),         // validateToken
+		respondJSON(http.StatusOK, `{"accessToken":"new-token"}`),  // re-login
+		respondJSON(http.StatusOK, `{"ok":true}`),                  // retried call
+	)
+	a := newTestAsset(t, demoConfig(t, srv))
+	MarkOffline(srv.URL, time.Now())
+
+	body, _, _, err := a.immichAPICall(t.Context(), http.MethodGet, srv.URL+"/api/x", nil)
+	if err != nil {
+		t.Fatalf("immichAPICall() error = %v", err)
+	}
+	assertJSONEq(t, `{"ok":true}`, string(body))
 }
 
 // TestImmichAPICall_DemoLoginUsesCallerContext checks demo login honours the
