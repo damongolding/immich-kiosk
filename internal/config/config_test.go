@@ -1036,6 +1036,43 @@ func TestCheckSchemaVideoCacheDuration(t *testing.T) {
 	}
 }
 
+// TestImmichOfflineGracePeriod checks the default, -1, 0 and the limits.
+func TestImmichOfflineGracePeriod(t *testing.T) {
+	tests := []struct {
+		name string
+		env  string
+		want int
+	}{
+		{name: "default", env: "", want: kiosk.DefaultImmichOfflineGracePeriod},
+		{name: "env", env: "60", want: 60},
+		{name: "zero", env: "0", want: 0},
+		{name: "minus one keeps the asset", env: "-1", want: kiosk.ImmichOfflineGracePeriodForever},
+		{name: "below minus one uses default", env: "-5", want: kiosk.DefaultImmichOfflineGracePeriod},
+		{name: "too large is clamped", env: "9000000000000000000", want: kiosk.MaxImmichOfflineGracePeriod},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("KIOSK_IMMICH_URL", "http://immich.local")
+			t.Setenv("KIOSK_IMMICH_API_KEY", "12345")
+			t.Setenv("KIOSK_IMMICH_OFFLINE_GRACE_PERIOD", tt.env)
+			if tt.env == "" {
+				if err := os.Unsetenv("KIOSK_IMMICH_OFFLINE_GRACE_PERIOD"); err != nil {
+					t.Fatalf("Unsetenv() error = %v", err)
+				}
+			}
+
+			c := New()
+			if err := c.Load(); err != nil {
+				t.Fatalf("Load() error = %v", err)
+			}
+			if c.Kiosk.ImmichOfflineGracePeriod != tt.want {
+				t.Errorf("ImmichOfflineGracePeriod = %d, want %d", c.Kiosk.ImmichOfflineGracePeriod, tt.want)
+			}
+		})
+	}
+}
+
 // TestVideoCacheDuration checks the default, the env var and the minimum.
 func TestVideoCacheDuration(t *testing.T) {
 	tests := []struct {

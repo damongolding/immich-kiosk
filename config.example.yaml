@@ -183,6 +183,7 @@ kiosk:
   fetched_assets_size: 1000
   http_timeout: 20
   video_cache_duration: 10 # minutes a downloaded video is kept after it was last used
+  immich_offline_grace_period: 5 # minutes the current asset stays on screen while Immich is offline (-1 = until Immich is back)
   password: ""
   cache: true # cache select api calls
   prefetch: true # fetch assets in the background

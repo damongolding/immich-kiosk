@@ -8,7 +8,9 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/damongolding/immich-kiosk/internal/imagestore"
 	"github.com/damongolding/immich-kiosk/internal/kiosk"
@@ -179,6 +181,235 @@ func TestNewAsset_RendersErrorWhenImmichFails(t *testing.T) {
 	}
 	if n := len(rt.immich.RequestsTo(http.MethodGet, "/api/assets/img-1/thumbnail")); n != 0 {
 		t.Errorf("thumbnail requests = %d, want 0", n)
+	}
+}
+
+// TestNewAsset_KeepsAssetWhenImmichOffline checks that a kiosk already showing
+// an asset gets an error status, not the error page, while Immich is offline.
+// htmx does not swap error responses, so the current asset stays on screen.
+func TestNewAsset_KeepsAssetWhenImmichOffline(t *testing.T) {
+	rt := newRouteTest(t)
+	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusBadGateway, `{"message":"bad gateway"}`))
+	rt.immich.Handle("GET /api/server/ping", respondJSON(http.StatusBadGateway, `{"message":"bad gateway"}`))
+
+	form := url.Values{"history": {"*img-1:"}}
+	rec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", form)
+	if err != nil {
+		t.Fatalf("NewAsset() error = %v", err)
+	}
+
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusServiceUnavailable)
+	}
+	if rec.Body.Len() != 0 {
+		t.Errorf("body = %.300s, want empty", rec.Body.String())
+	}
+}
+
+// TestNextHistoryAsset_KeepsAssetWhenImmichOffline checks the same for going
+// forward through history after going back.
+func TestNextHistoryAsset_KeepsAssetWhenImmichOffline(t *testing.T) {
+	rt := newRouteTest(t)
+	rt.immich.Handle("GET /api/server/ping", respondJSON(http.StatusBadGateway, `{"message":"bad gateway"}`))
+
+	// The current asset is img-1; img-2 is next in history.
+	form := url.Values{"history": {"*img-1:", "img-2:"}}
+	rec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", form)
+	if err != nil {
+		t.Fatalf("NewAsset() error = %v", err)
+	}
+
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusServiceUnavailable)
+	}
+}
+
+// TestNewAsset_RendersErrorWhenImmichOnline checks that errors from an Immich
+// that answers its ping still show the error page, so problems such as a bad
+// album ID stay visible.
+func TestNewAsset_RendersErrorWhenImmichOnline(t *testing.T) {
+	rt := newRouteTest(t)
+	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusBadRequest, `{"message":"bad request"}`))
+	rt.immich.Handle("GET /api/server/ping", respondJSON(http.StatusOK, `{"res":"pong"}`))
+
+	form := url.Values{"history": {"*img-1:"}}
+	rec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", form)
+	if err != nil {
+		t.Fatalf("NewAsset() error = %v", err)
+	}
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	if body := rec.Body.String(); !strings.Contains(body, "bad request") {
+		t.Errorf("error page does not include Immich's message; body starts: %.300s", body)
+	}
+}
+
+// TestNewAsset_RendersErrorOverMessage checks that a request with history
+// gets the error page, not an empty 503, while Immich is offline and the
+// client shows an error page or a message instead of an asset.
+func TestNewAsset_RendersErrorOverMessage(t *testing.T) {
+	rt := newRouteTest(t)
+	offlineImmich(rt)
+
+	form := url.Values{"history": {"*img-1:"}, "client_message_shown": {"true"}}
+	rec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", form)
+	if err != nil {
+		t.Fatalf("NewAsset() error = %v", err)
+	}
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	if !strings.Contains(rec.Body.String(), "frame-error") {
+		t.Errorf("body is not the error page; body starts: %.300s", rec.Body.String())
+	}
+}
+
+// TestNewAsset_AssetShownResetsGracePeriod checks that an asset shown while
+// Immich is back ends the outage, so a new outage gets a full grace period.
+func TestNewAsset_AssetShownResetsGracePeriod(t *testing.T) {
+	rt := newRouteTest(t)
+	rt.cfg.Kiosk.ImmichOfflineGracePeriod = 5
+	advance := fakeClock(t)
+
+	var offline atomic.Bool
+	offline.Store(true)
+	whenOnline := func(h http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if offline.Load() {
+				respondJSON(http.StatusBadGateway, `{"message":"bad gateway"}`)(w, r)
+				return
+			}
+			h(w, r)
+		}
+	}
+	rt.immich.Handle("POST /api/search/random", whenOnline(respondJSON(http.StatusOK, "["+imageAssetJSON("img-2", 4, 3)+"]")))
+	rt.immich.Handle("GET /api/assets/img-2/thumbnail", whenOnline(respondPNG(t, 4, 3)))
+	rt.immich.Handle("GET /api/server/ping", whenOnline(respondJSON(http.StatusOK, `{"res":"pong"}`)))
+
+	if got := postNewAssetWithHistory(t, rt); got != http.StatusServiceUnavailable {
+		t.Fatalf("first outage status = %d, want %d", got, http.StatusServiceUnavailable)
+	}
+
+	advance(4 * time.Minute)
+	offline.Store(false)
+	if got := postNewAssetWithHistory(t, rt); got != http.StatusOK {
+		t.Fatalf("status with Immich back = %d, want %d", got, http.StatusOK)
+	}
+	if n := len(rt.immich.RequestsTo(http.MethodGet, "/api/server/ping")); n != 1 {
+		t.Fatalf("ping requests = %d, want 1 (only during the first outage)", n)
+	}
+
+	advance(4 * time.Minute)
+	offline.Store(true)
+	if got := postNewAssetWithHistory(t, rt); got != http.StatusServiceUnavailable {
+		t.Errorf("second outage status = %d, want %d", got, http.StatusServiceUnavailable)
+	}
+}
+
+// fakeClock replaces timeNow and returns a function that moves it forward.
+func fakeClock(t *testing.T) func(time.Duration) {
+	t.Helper()
+
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	prev := timeNow
+	timeNow = func() time.Time { return now }
+	t.Cleanup(func() { timeNow = prev })
+
+	return func(d time.Duration) { now = now.Add(d) }
+}
+
+// offlineImmich makes the fake Immich answer 502 to search and ping while
+// offline is true, and answer search with 400 and ping with 200 otherwise.
+func offlineImmich(rt *routeTest) *atomic.Bool {
+	var offline atomic.Bool
+	offline.Store(true)
+
+	respond := func(onlineStatus int, onlineBody string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if offline.Load() {
+				respondJSON(http.StatusBadGateway, `{"message":"bad gateway"}`)(w, r)
+				return
+			}
+			respondJSON(onlineStatus, onlineBody)(w, r)
+		}
+	}
+	rt.immich.Handle("POST /api/search/random", respond(http.StatusBadRequest, `{"message":"bad request"}`))
+	rt.immich.Handle("GET /api/server/ping", respond(http.StatusOK, `{"res":"pong"}`))
+
+	return &offline
+}
+
+// postNewAssetWithHistory requests a new asset with an asset on screen and
+// returns the status code.
+func postNewAssetWithHistory(t *testing.T, rt *routeTest) int {
+	t.Helper()
+
+	rec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", url.Values{"history": {"*img-1:"}})
+	if err != nil {
+		t.Fatalf("NewAsset() error = %v", err)
+	}
+	return rec.Code
+}
+
+// TestNewAsset_ImmichOfflineGracePeriod checks how long the asset stays on
+// screen (503) before the error page (200) is shown.
+func TestNewAsset_ImmichOfflineGracePeriod(t *testing.T) {
+	tests := []struct {
+		name        string
+		gracePeriod int
+		elapsed     time.Duration
+		want        int
+	}{
+		{name: "inside grace period", gracePeriod: 5, elapsed: 4 * time.Minute, want: http.StatusServiceUnavailable},
+		{name: "grace period over", gracePeriod: 5, elapsed: 5 * time.Minute, want: http.StatusOK},
+		{name: "zero shows the error page at once", gracePeriod: 0, elapsed: 0, want: http.StatusOK},
+		{name: "minus one never runs out", gracePeriod: kiosk.ImmichOfflineGracePeriodForever, elapsed: 365 * 24 * time.Hour, want: http.StatusServiceUnavailable},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rt := newRouteTest(t)
+			rt.cfg.Kiosk.ImmichOfflineGracePeriod = tt.gracePeriod
+			advance := fakeClock(t)
+			offlineImmich(rt)
+
+			first := postNewAssetWithHistory(t, rt)
+			advance(tt.elapsed)
+			got := postNewAssetWithHistory(t, rt)
+
+			if tt.elapsed > 0 && first != http.StatusServiceUnavailable {
+				t.Errorf("first request status = %d, want %d", first, http.StatusServiceUnavailable)
+			}
+			if got != tt.want {
+				t.Errorf("status after %v = %d, want %d", tt.elapsed, got, tt.want)
+			}
+		})
+	}
+}
+
+// TestNewAsset_ImmichBackResetsGracePeriod checks that a new outage gets a
+// full grace period of its own.
+func TestNewAsset_ImmichBackResetsGracePeriod(t *testing.T) {
+	rt := newRouteTest(t)
+	rt.cfg.Kiosk.ImmichOfflineGracePeriod = 5
+	advance := fakeClock(t)
+	offline := offlineImmich(rt)
+
+	if got := postNewAssetWithHistory(t, rt); got != http.StatusServiceUnavailable {
+		t.Fatalf("first outage status = %d, want %d", got, http.StatusServiceUnavailable)
+	}
+
+	advance(4 * time.Minute)
+	offline.Store(false)
+	postNewAssetWithHistory(t, rt)
+
+	advance(4 * time.Minute)
+	offline.Store(true)
+	if got := postNewAssetWithHistory(t, rt); got != http.StatusServiceUnavailable {
+		t.Errorf("second outage status = %d, want %d", got, http.StatusServiceUnavailable)
 	}
 }
 

@@ -63,6 +63,10 @@ const (
 	DefaultVideoCacheDuration int = 10
 	MaxVideoCacheDuration     int = int(math.MaxInt64 / int64(time.Minute))
 
+	DefaultImmichOfflineGracePeriod int = 5
+	ImmichOfflineGracePeriodForever int = -1
+	MaxImmichOfflineGracePeriod     int = int(math.MaxInt64 / int64(time.Minute))
+
 	PortraitOrientation  string = LayoutPortrait
 	LandscapeOrientation string = LayoutLandscape
 	SquareOrientation    string = "square"
