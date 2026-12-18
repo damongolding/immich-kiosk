@@ -740,6 +740,11 @@
           "default": 10,
           "description": "Minutes a downloaded video is kept after it was last used. Values below 1 use the default."
         },
+        "immich_offline_grace_period": {
+          "type": "integer",
+          "default": 5,
+          "description": "Minutes the current asset stays on screen while Immich is offline before the error page is shown. 0 shows the error page at once, -1 keeps the asset until Immich is back. Values below -1 use the default."
+        },
         "password": {
           "type": "string"
         },

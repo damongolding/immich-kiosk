@@ -143,6 +143,7 @@ func historyAsset(baseConfig *config.Config, com *common.Common, c *echo.Context
 		t := i18n.T()
 		return RenderAssetError(c, requestConfig, errGroupWait, t("processing_images"))
 	}
+	markImmichOnline(requestConfig.ImmichURL)
 
 	webhookEvent := webhooks.PreviousHistoryAsset
 	if useNextImage {

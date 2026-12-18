@@ -8,7 +8,9 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/damongolding/immich-kiosk/internal/imagestore"
 	"github.com/damongolding/immich-kiosk/internal/kiosk"
@@ -241,6 +243,111 @@ func TestNewAsset_RendersErrorWhenImmichOnline(t *testing.T) {
 	}
 	if body := rec.Body.String(); !strings.Contains(body, "bad request") {
 		t.Errorf("error page does not include Immich's message; body starts: %.300s", body)
+	}
+}
+
+// fakeClock replaces timeNow for the test and returns a function that moves
+// it forward.
+func fakeClock(t *testing.T) func(time.Duration) {
+	t.Helper()
+
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	prev := timeNow
+	timeNow = func() time.Time { return now }
+	t.Cleanup(func() { timeNow = prev })
+
+	return func(d time.Duration) { now = now.Add(d) }
+}
+
+// offlineImmich makes the fake Immich answer 502 to search and ping while
+// offline is true, and answer search with 400 and ping with 200 otherwise.
+func offlineImmich(rt *routeTest) *atomic.Bool {
+	var offline atomic.Bool
+	offline.Store(true)
+
+	respond := func(onlineStatus int, onlineBody string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if offline.Load() {
+				respondJSON(http.StatusBadGateway, `{"message":"bad gateway"}`)(w, r)
+				return
+			}
+			respondJSON(onlineStatus, onlineBody)(w, r)
+		}
+	}
+	rt.immich.Handle("POST /api/search/random", respond(http.StatusBadRequest, `{"message":"bad request"}`))
+	rt.immich.Handle("GET /api/server/ping", respond(http.StatusOK, `{"res":"pong"}`))
+
+	return &offline
+}
+
+// postNewAssetWithHistory requests a new asset with an asset on screen and
+// returns the status code.
+func postNewAssetWithHistory(t *testing.T, rt *routeTest) int {
+	t.Helper()
+
+	rec, err := rt.servePost(NewAsset(rt.cfg, rt.com), "/asset/new", url.Values{"history": {"*img-1:"}})
+	if err != nil {
+		t.Fatalf("NewAsset() error = %v", err)
+	}
+	return rec.Code
+}
+
+// TestNewAsset_ImmichOfflineGracePeriod checks how long the asset stays on
+// screen (503) before the error page (200) is shown.
+func TestNewAsset_ImmichOfflineGracePeriod(t *testing.T) {
+	tests := []struct {
+		name        string
+		gracePeriod int
+		elapsed     time.Duration
+		want        int
+	}{
+		{name: "inside grace period", gracePeriod: 5, elapsed: 4 * time.Minute, want: http.StatusServiceUnavailable},
+		{name: "grace period over", gracePeriod: 5, elapsed: 5 * time.Minute, want: http.StatusOK},
+		{name: "zero shows the error page at once", gracePeriod: 0, elapsed: 0, want: http.StatusOK},
+		{name: "minus one never runs out", gracePeriod: kiosk.ImmichOfflineGracePeriodForever, elapsed: 365 * 24 * time.Hour, want: http.StatusServiceUnavailable},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rt := newRouteTest(t)
+			rt.cfg.Kiosk.ImmichOfflineGracePeriod = tt.gracePeriod
+			advance := fakeClock(t)
+			offlineImmich(rt)
+
+			first := postNewAssetWithHistory(t, rt)
+			advance(tt.elapsed)
+			got := postNewAssetWithHistory(t, rt)
+
+			if tt.elapsed > 0 && first != http.StatusServiceUnavailable {
+				t.Errorf("first request status = %d, want %d", first, http.StatusServiceUnavailable)
+			}
+			if got != tt.want {
+				t.Errorf("status after %v = %d, want %d", tt.elapsed, got, tt.want)
+			}
+		})
+	}
+}
+
+// TestNewAsset_ImmichBackResetsGracePeriod checks that a new outage gets a
+// full grace period of its own.
+func TestNewAsset_ImmichBackResetsGracePeriod(t *testing.T) {
+	rt := newRouteTest(t)
+	rt.cfg.Kiosk.ImmichOfflineGracePeriod = 5
+	advance := fakeClock(t)
+	offline := offlineImmich(rt)
+
+	if got := postNewAssetWithHistory(t, rt); got != http.StatusServiceUnavailable {
+		t.Fatalf("first outage status = %d, want %d", got, http.StatusServiceUnavailable)
+	}
+
+	advance(4 * time.Minute)
+	offline.Store(false)
+	postNewAssetWithHistory(t, rt)
+
+	advance(4 * time.Minute)
+	offline.Store(true)
+	if got := postNewAssetWithHistory(t, rt); got != http.StatusServiceUnavailable {
+		t.Errorf("second outage status = %d, want %d", got, http.StatusServiceUnavailable)
 	}
 }
 

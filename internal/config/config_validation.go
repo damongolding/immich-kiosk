@@ -409,6 +409,19 @@ func (c *Config) checkFetchedAssetsSize() {
 	}
 }
 
+// checkImmichOfflineGracePeriod allows -1 (no limit), 0 and whole minutes up
+// to what a time.Duration can hold.
+func (c *Config) checkImmichOfflineGracePeriod() {
+	switch {
+	case c.Kiosk.ImmichOfflineGracePeriod < kiosk.ImmichOfflineGracePeriodForever:
+		log.Warn("immich_offline_grace_period must be -1 or more, using default", "value", c.Kiosk.ImmichOfflineGracePeriod, "default", kiosk.DefaultImmichOfflineGracePeriod)
+		c.Kiosk.ImmichOfflineGracePeriod = kiosk.DefaultImmichOfflineGracePeriod
+	case c.Kiosk.ImmichOfflineGracePeriod > kiosk.MaxImmichOfflineGracePeriod:
+		log.Warn("immich_offline_grace_period too large, setting to maximum value", "value", c.Kiosk.ImmichOfflineGracePeriod, "max", kiosk.MaxImmichOfflineGracePeriod)
+		c.Kiosk.ImmichOfflineGracePeriod = kiosk.MaxImmichOfflineGracePeriod
+	}
+}
+
 // checkVideoCacheDuration makes sure downloaded videos are kept for at least
 // a minute, and for no longer than a time.Duration can hold.
 func (c *Config) checkVideoCacheDuration() {

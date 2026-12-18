@@ -6,10 +6,8 @@
 package routes
 
 import (
-	"context"
 	"net/http"
 	"sync"
-	"time"
 
 	"charm.land/log/v2"
 	"github.com/a-h/templ"
@@ -17,7 +15,6 @@ import (
 
 	"github.com/damongolding/immich-kiosk/internal/common"
 	"github.com/damongolding/immich-kiosk/internal/config"
-	"github.com/damongolding/immich-kiosk/internal/immich"
 	"github.com/damongolding/immich-kiosk/internal/templates/partials"
 	"github.com/damongolding/immich-kiosk/internal/utils"
 	"github.com/damongolding/immich-kiosk/internal/video"
@@ -28,7 +25,6 @@ const (
 	maxProcessAssetRetries = 10
 	maxRedirects           = 10
 	redirectCountHeader    = "X-Redirect-Count"
-	immichPingTimeout      = 5 * time.Second
 )
 
 var (
@@ -134,24 +130,6 @@ func RenderError(c *echo.Context, err error, message string, refresh int) error 
 		Message: err.Error(),
 		Retry:   retry,
 	}))
-}
-
-// RenderAssetError keeps the asset on screen while Immich is offline: it
-// answers 503 with no body, which htmx does not swap, and the frontend shows
-// the offline icon. Other errors, and a first load with no asset on screen,
-// render the error page.
-func RenderAssetError(c *echo.Context, requestConfig config.Config, err error, message string) error {
-	if len(requestConfig.History) > 0 {
-		ctx, cancel := context.WithTimeout(c.Request().Context(), immichPingTimeout)
-		defer cancel()
-
-		if !immich.IsOnline(ctx, requestConfig.ImmichURL) {
-			log.Error("Immich is offline, keeping current asset", "err", err)
-			return c.NoContent(http.StatusServiceUnavailable)
-		}
-	}
-
-	return RenderError(c, err, message, requestConfig.Duration)
 }
 
 func RenderUnauthorized(c *echo.Context) error {

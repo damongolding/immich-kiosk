@@ -141,6 +141,9 @@ type KioskSettings struct {
 	// VideoCacheDuration minutes a downloaded video is kept after it was last used
 	VideoCacheDuration int `json:"videoCacheDuration" yaml:"video_cache_duration" mapstructure:"video_cache_duration" default:"10"`
 
+	// ImmichOfflineGracePeriod minutes the current asset stays on screen while Immich is offline. 0 shows the error page at once, -1 keeps the asset until Immich is back
+	ImmichOfflineGracePeriod int `json:"immichOfflineGracePeriod" yaml:"immich_offline_grace_period" mapstructure:"immich_offline_grace_period" default:"5"`
+
 	// BehindProxy specifies whether the kiosk is behind a proxy
 	BehindProxy bool `json:"behindProxy" yaml:"behind_proxy" mapstructure:"behind_proxy" default:"false"`
 
@@ -632,6 +635,7 @@ func bindEnvironmentVariables(v *viper.Viper) error {
 		{"kiosk.fetched_assets_size", "KIOSK_FETCHED_ASSETS_SIZE"},
 		{"kiosk.http_timeout", "KIOSK_HTTP_TIMEOUT"},
 		{"kiosk.video_cache_duration", "KIOSK_VIDEO_CACHE_DURATION"},
+		{"kiosk.immich_offline_grace_period", "KIOSK_IMMICH_OFFLINE_GRACE_PERIOD"},
 		{"kiosk.password", "KIOSK_PASSWORD"},
 		{"kiosk.cache", "KIOSK_CACHE"},
 		{"kiosk.prefetch", "KIOSK_PREFETCH"},
@@ -795,6 +799,7 @@ func (c *Config) Load() error {
 	c.checkDebuging()
 	c.checkFetchedAssetsSize()
 	c.checkVideoCacheDuration()
+	c.checkImmichOfflineGracePeriod()
 	c.checkRedirects()
 	c.checkOffline()
 	c.checkBurnIn()
