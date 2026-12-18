@@ -54,6 +54,7 @@ func newFakeImmich(t *testing.T, handlers ...http.HandlerFunc) *fakeImmich {
 	f := &fakeImmich{handlers: handlers}
 	f.Server = httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(f.Close)
+	t.Cleanup(func() { MarkOnline(f.URL) })
 
 	return f
 }

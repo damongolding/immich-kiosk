@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/damongolding/immich-kiosk/internal/config"
 	"github.com/damongolding/immich-kiosk/internal/demo"
@@ -76,6 +77,53 @@ func TestImmichAPICall_DemoModeReloginOnExpiredToken(t *testing.T) {
 	}
 	if got := reqs[4].Header.Get("Authorization"); got != "Bearer new-token" {
 		t.Errorf("retried call Authorization = %q, want %q", got, "Bearer new-token")
+	}
+}
+
+func TestImmichAPICall_DemoModeReloginWhileMarkedOffline(t *testing.T) {
+	srv := newFakeImmich(t,
+		respondJSON(http.StatusOK, `{"accessToken":"old-token"}`),  // login
+		respondJSON(http.StatusUnauthorized, `{"message":"nope"}`), // call with old token
+		respondJSON(http.StatusOK, `{"authStatus":false}`),         // validateToken
+		respondJSON(http.StatusOK, `{"accessToken":"new-token"}`),  // re-login
+		respondJSON(http.StatusOK, `{"ok":true}`),                  // retried call
+	)
+	a := newTestAsset(t, demoConfig(t, srv))
+	MarkOffline(srv.URL, time.Now())
+
+	body, _, _, err := a.immichAPICall(t.Context(), http.MethodGet, srv.URL+"/api/x", nil)
+	if err != nil {
+		t.Fatalf("immichAPICall() error = %v", err)
+	}
+	assertJSONEq(t, `{"ok":true}`, string(body))
+}
+
+func TestImmichAPICall_DemoModeReloginKeepsTransportRetries(t *testing.T) {
+	noRetryBackoff(t)
+	srv := newFakeImmich(t,
+		respondJSON(http.StatusOK, `{"accessToken":"old-token"}`),  // login
+		respondJSON(http.StatusUnauthorized, `{"message":"nope"}`), // call with old token
+		respondJSON(http.StatusOK, `{"authStatus":false}`),         // validateToken
+		respondJSON(http.StatusOK, `{"accessToken":"new-token"}`),  // re-login
+		dropConnection(t),
+	)
+	a := newTestAsset(t, demoConfig(t, srv))
+
+	_, _, _, _ = a.immichAPICall(t.Context(), http.MethodPost, srv.URL+"/api/x", []byte(`{}`))
+
+	var calls []string
+	for _, r := range srv.Requests() {
+		if r.Path == "/api/x" {
+			calls = append(calls, r.Header.Get("Authorization"))
+		}
+	}
+	if len(calls) != 1+maxAPIRetries {
+		t.Fatalf("calls = %d, want %d (the expired token, then every transport retry)", len(calls), 1+maxAPIRetries)
+	}
+	for i, auth := range calls[1:] {
+		if auth != "Bearer new-token" {
+			t.Errorf("replay %d Authorization = %q, want %q", i+1, auth, "Bearer new-token")
+		}
 	}
 }
 

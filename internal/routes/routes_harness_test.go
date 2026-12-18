@@ -20,6 +20,7 @@ import (
 	"github.com/damongolding/immich-kiosk/internal/common"
 	"github.com/damongolding/immich-kiosk/internal/config"
 	"github.com/damongolding/immich-kiosk/internal/i18n"
+	"github.com/damongolding/immich-kiosk/internal/immich"
 	"github.com/labstack/echo/v5"
 )
 
@@ -202,6 +203,7 @@ func newRouteTest(t *testing.T) *routeTest {
 	t.Cleanup(func() { VideoManager = prevVideoManager })
 
 	srv := newFakeImmich(t)
+	t.Cleanup(func() { immich.MarkOnline(srv.URL) })
 
 	cfg := config.New()
 	cfg.ImmichURL = srv.URL
