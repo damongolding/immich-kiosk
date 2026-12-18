@@ -14,9 +14,9 @@ func renderVideo(t *testing.T, durationMs int64, playbackLimit int, start string
 	t.Helper()
 
 	viewData := common.ViewData{
-		Assets: []common.ViewImageData{{ImmichAsset: immich.Asset{ID: "video-id", Duration: durationMs}}},
+		Assets:    []common.ViewImageData{{ImmichAsset: immich.Asset{ID: "video-id", Duration: durationMs}}},
+		DisableUI: true,
 	}
-	viewData.DisableUI = true
 	viewData.Videos.PlaybackLimit = playbackLimit
 	viewData.Videos.PlaybackStart = start
 
