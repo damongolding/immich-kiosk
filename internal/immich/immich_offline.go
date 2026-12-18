@@ -62,6 +62,13 @@ func confirmOffline(ctx context.Context, apiURL string, err error) {
 	}
 }
 
+// ReportOnline ends the outage of immichURL and logs it once.
+func ReportOnline(immichURL string) {
+	if since, ok := MarkOnline(immichURL); ok {
+		log.Warn("Immich is back online", "offline_for", time.Since(since).Round(time.Second))
+	}
+}
+
 // MarkOnline ends the current outage and returns when it started, if there was one.
 func MarkOnline(immichURL string) (time.Time, bool) {
 	offline.mu.Lock()

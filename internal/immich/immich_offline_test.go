@@ -75,3 +75,32 @@ func TestLogRequestFailure_QuietWhileOffline(t *testing.T) {
 		t.Errorf("failure logged above debug while offline; got %q", buf.String())
 	}
 }
+
+func TestImmichAPICall_SuccessEndsOutage(t *testing.T) {
+	srv := newFakeImmich(t, respondJSON(http.StatusOK, `{"ok":true}`))
+	a := newTestAsset(t, testConfig(srv.URL))
+
+	var buf bytes.Buffer
+	prevLevel := log.GetLevel()
+	log.SetOutput(&buf)
+	log.SetLevel(log.WarnLevel)
+	t.Cleanup(func() {
+		log.SetOutput(os.Stderr)
+		log.SetLevel(prevLevel)
+	})
+
+	MarkOffline(srv.URL, time.Now())
+
+	for range 2 {
+		if _, _, _, err := a.immichAPICall(t.Context(), http.MethodGet, srv.URL+"/api/x", nil); err != nil {
+			t.Fatalf("immichAPICall() error = %v", err)
+		}
+	}
+
+	if IsMarkedOffline(srv.URL) {
+		t.Error("still marked offline after Immich answered")
+	}
+	if n := strings.Count(buf.String(), "Immich is back online"); n != 1 {
+		t.Errorf("back online logged %d times, want 1; log:\n%s", n, buf.String())
+	}
+}

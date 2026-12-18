@@ -87,7 +87,6 @@ func NewAsset(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 			t := i18n.T()
 			return renderAssetError(c, requestConfig, err, t("retrieving_asset"))
 		}
-		markImmichOnline(requestConfig.ImmichURL)
 
 		if requestConfig.Kiosk.PreFetch {
 			go assetPreFetch(com, requestData, requestCtx)

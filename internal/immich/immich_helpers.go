@@ -243,6 +243,7 @@ func (a *Asset) immichAPICall(ctx context.Context, method, apiURL string, body [
 			return responseBody, contentType, false, err
 		}
 
+		ReportOnline(apiURL)
 		return responseBody, contentType, false, nil
 	}
 

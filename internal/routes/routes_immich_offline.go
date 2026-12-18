@@ -18,12 +18,6 @@ const immichPingTimeout = 5 * time.Second
 // timeNow is replaced in tests.
 var timeNow = time.Now
 
-func markImmichOnline(immichURL string) {
-	if since, ok := immich.MarkOnline(immichURL); ok {
-		log.Warn("Immich is back online", "offline_for", timeNow().Sub(since).Round(time.Second))
-	}
-}
-
 func withinGracePeriod(gracePeriod int, since, now time.Time) bool {
 	switch {
 	case gracePeriod == kiosk.ImmichOfflineGracePeriodForever:
@@ -40,7 +34,7 @@ func renderAssetError(c *echo.Context, requestConfig config.Config, err error, m
 	defer cancel()
 
 	if immich.IsOnline(ctx, requestConfig.ImmichURL) {
-		markImmichOnline(requestConfig.ImmichURL)
+		immich.ReportOnline(requestConfig.ImmichURL)
 		return RenderError(c, err, message, requestConfig.Duration)
 	}
 
