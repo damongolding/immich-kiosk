@@ -216,8 +216,8 @@ func (a *Asset) immichAPICall(ctx context.Context, method, apiURL string, body [
 				if err != nil {
 					return responseBody, contentType, false, err
 				}
-				// Immich answered, so replay with the new token
-				attemptLimit = maxAPIRetries
+				// replay with the new token without using up a transport retry
+				attemptLimit = min(attemptLimit+1, maxAPIRetries+1)
 				continue
 			}
 		}

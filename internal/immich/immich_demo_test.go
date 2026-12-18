@@ -98,6 +98,35 @@ func TestImmichAPICall_DemoModeReloginWhileMarkedOffline(t *testing.T) {
 	assertJSONEq(t, `{"ok":true}`, string(body))
 }
 
+func TestImmichAPICall_DemoModeReloginKeepsTransportRetries(t *testing.T) {
+	noRetryBackoff(t)
+	srv := newFakeImmich(t,
+		respondJSON(http.StatusOK, `{"accessToken":"old-token"}`),  // login
+		respondJSON(http.StatusUnauthorized, `{"message":"nope"}`), // call with old token
+		respondJSON(http.StatusOK, `{"authStatus":false}`),         // validateToken
+		respondJSON(http.StatusOK, `{"accessToken":"new-token"}`),  // re-login
+		dropConnection(t),
+	)
+	a := newTestAsset(t, demoConfig(t, srv))
+
+	_, _, _, _ = a.immichAPICall(t.Context(), http.MethodPost, srv.URL+"/api/x", []byte(`{}`))
+
+	var calls []string
+	for _, r := range srv.Requests() {
+		if r.Path == "/api/x" {
+			calls = append(calls, r.Header.Get("Authorization"))
+		}
+	}
+	if len(calls) != 1+maxAPIRetries {
+		t.Fatalf("calls = %d, want %d (the expired token, then every transport retry)", len(calls), 1+maxAPIRetries)
+	}
+	for i, auth := range calls[1:] {
+		if auth != "Bearer new-token" {
+			t.Errorf("replay %d Authorization = %q, want %q", i+1, auth, "Bearer new-token")
+		}
+	}
+}
+
 // TestImmichAPICall_DemoLoginUsesCallerContext checks demo login honours the
 // ctx passed to immichAPICall, not the context the Asset was created with.
 func TestImmichAPICall_DemoLoginUsesCallerContext(t *testing.T) {
