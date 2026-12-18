@@ -59,7 +59,7 @@ func (a *Asset) RandomAssetInDateRange(dateRange, requestID, deviceID string, is
 		}
 
 		filter := NewSearchFilterBuilder().
-			WithVideos(a.requestConfig.ShowVideos).
+			WithVideos(a.requestConfig.Videos.Show).
 			WithArchived(a.requestConfig.ShowArchived).
 			ExcludePeople(a.requestConfig.ExcludedPeople).
 			ExcludeAlbums(a.requestConfig.ExcludedAlbums).
@@ -112,7 +112,7 @@ func (a *Asset) RandomAssetInDateRange(dateRange, requestID, deviceID string, is
 		}
 
 		wantedAssetType := ImageOnlyAssetTypes
-		if a.requestConfig.ShowVideos {
+		if a.requestConfig.Videos.Show {
 			wantedAssetType = AllAssetTypes
 		}
 

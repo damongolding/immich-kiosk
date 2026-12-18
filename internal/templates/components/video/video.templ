@@ -26,6 +26,16 @@ templ Video(viewData common.ViewData, secret string, JSScripts ...components.Ass
 		if video.ImmichAsset.IsPortrait {
 			videoOrientation = kiosk.PortraitOrientation
 		}
+
+		videoSrc := fmt.Sprintf("/video/%s", video.ImmichAsset.ID)
+		if viewData.Kiosk.Password != "" {
+			videoSrc += "?password=" + url.QueryEscape(viewData.Kiosk.Password)
+		}
+
+		playbackStart, playbackEnd, limited := playbackWindow(video.ImmichAsset.Duration, viewData.Videos.PlaybackLimit, viewData.Videos.PlaybackStart)
+		if limited {
+			videoSrc += "#t=" + playbackStart
+		}
 	}}
 	<div class="frame" hx-on::load={ videoHandler(ID) }>
 		if viewData.BackgroundBlur && len(video.ImageBlurData) > 0 {
@@ -40,6 +50,10 @@ templ Video(viewData common.ViewData, secret string, JSScripts ...components.Ass
 				if len(video.ImmichAsset.Tags) > 0 {
 					data-tags={ components.CreateDataTag(video.ImmichAsset.Tags) }
 				}
+				if limited {
+					data-playback-start={ playbackStart }
+					data-playback-end={ playbackEnd }
+				}
 				autoplay
 				muted
 				playsinline
@@ -48,11 +62,7 @@ templ Video(viewData common.ViewData, secret string, JSScripts ...components.Ass
 				poster={ templ.SafeURL(components.ImageSrc(viewData.ImageDelivery, video.ImageData)) }
 			>
 				<source
-					if viewData.Kiosk.Password != "" {
-						src={ templ.SafeURL(fmt.Sprintf("/video/%s?password=%s", video.ImmichAsset.ID, url.QueryEscape(viewData.Kiosk.Password))) }
-					} else {
-						src={ templ.SafeURL(fmt.Sprintf("/video/%s", video.ImmichAsset.ID)) }
-					}
+					src={ templ.SafeURL(videoSrc) }
 					if video.ImmichAsset.ServedMimeType != "" {
 						type={ video.ImmichAsset.ServedMimeType }
 					} else {

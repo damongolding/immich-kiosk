@@ -36,7 +36,7 @@ func (a *Asset) RandomAsset(requestID, deviceID string, isPrefetch bool) error {
 	for range MaxRetries {
 
 		filter := NewSearchFilterBuilder().
-			WithVideos(a.requestConfig.ShowVideos).
+			WithVideos(a.requestConfig.Videos.Show).
 			WithArchived(a.requestConfig.ShowArchived).
 			ExcludePeople(a.requestConfig.ExcludedPeople).
 			ExcludeAlbums(a.requestConfig.ExcludedAlbums).
@@ -66,7 +66,7 @@ func (a *Asset) RandomAsset(requestID, deviceID string, isPrefetch bool) error {
 		}
 
 		wantedAssetType := ImageOnlyAssetTypes
-		if a.requestConfig.ShowVideos {
+		if a.requestConfig.Videos.Show {
 			wantedAssetType = AllAssetTypes
 		}
 

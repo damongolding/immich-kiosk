@@ -197,7 +197,7 @@ func (a *Asset) RandomAssetOfPerson(personID, requestID, deviceID string, isPref
 
 		filter := NewSearchFilterBuilder().
 			WithPeopleAll(personID).
-			WithVideos(a.requestConfig.ShowVideos).
+			WithVideos(a.requestConfig.Videos.Show).
 			WithArchived(a.requestConfig.ShowArchived).
 			ExcludePeople(a.requestConfig.ExcludedPeople).
 			ExcludeAlbums(a.requestConfig.ExcludedAlbums).
@@ -232,7 +232,7 @@ func (a *Asset) RandomAssetOfPerson(personID, requestID, deviceID string, isPref
 		}
 
 		wantedAssetType := ImageOnlyAssetTypes
-		if a.requestConfig.ShowVideos {
+		if a.requestConfig.Videos.Show {
 			wantedAssetType = AllAssetTypes
 		}
 

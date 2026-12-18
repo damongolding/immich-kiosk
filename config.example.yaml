@@ -96,7 +96,11 @@ image_effect_amount: 120
 use_original_image: false # use the original file.
 
 ## Video
-show_videos: false
+videos:
+  show: false
+  exclude_over: 0 # exclude videos over X seconds, 0 for no limit.
+  playback_limit: 0 # max seconds of each video to play, 0 plays the whole video.
+  playback_start: beginning # beginning | random. Only used when playback_limit is above 0.
 live_photos: false
 live_photo_loop_delay: 0
 show_animated_gifs: false

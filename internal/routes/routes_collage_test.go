@@ -369,7 +369,7 @@ func extraTileSearches(t *testing.T, layout string, width, height int) (int, int
 
 	rt := newRouteTest(t)
 	VideoManager = &video.Manager{}
-	rt.cfg.ShowVideos = true
+	rt.cfg.Videos.Show = true
 
 	assets := make([]string, 8)
 	for i := range assets {

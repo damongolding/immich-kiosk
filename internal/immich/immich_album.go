@@ -148,7 +148,7 @@ func (a *Asset) albumAssets(albumID, requestID, deviceID string, favoritesOnly b
 	}
 
 	filter := NewSearchFilterBuilder().
-		WithVideos(a.requestConfig.ShowVideos).
+		WithVideos(a.requestConfig.Videos.Show).
 		WithAlbumsAny(albumID).
 		WithArchived(a.requestConfig.ShowArchived).
 		WithFilterDate(a.requestConfig.FilterDate).
@@ -305,7 +305,7 @@ func (a *Asset) AssetFromAlbum(albumID string, requestID, deviceID string) error
 
 		allowedTypes := ImageOnlyAssetTypes
 
-		if a.requestConfig.ShowVideos {
+		if a.requestConfig.Videos.Show {
 			allowedTypes = AllAssetTypes
 		}
 

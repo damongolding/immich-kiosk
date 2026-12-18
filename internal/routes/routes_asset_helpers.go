@@ -519,7 +519,7 @@ func processAsset(asset *immich.Asset, requestConfig config.Config, requestID st
 		}
 
 		//  At this point immichAsset could be a video or an image
-		if requestConfig.ShowVideos && asset.Type == immich.VideoType {
+		if requestConfig.Videos.Show && asset.Type == immich.VideoType {
 			var imgBytes []byte
 			imgBytes, err = processVideo(asset, requestConfig, requestID, deviceID, requestURL, isPrefetch)
 			if err == nil {
@@ -950,7 +950,7 @@ func renderCachedViewData(c *echo.Context, viewDataToRender common.ViewData, req
 	utils.TrimHistory(&requestConfig.History, kiosk.HistoryLimit)
 	viewDataToRender.History = requestConfig.History
 
-	if requestConfig.ShowVideos && viewDataToRender.Assets[0].ImmichAsset.Type == immich.VideoType {
+	if requestConfig.Videos.Show && viewDataToRender.Assets[0].ImmichAsset.Type == immich.VideoType {
 		return Render(c, http.StatusOK, videoComponent.Video(viewDataToRender, secret))
 	}
 
@@ -964,7 +964,7 @@ func fetchSecondSplitViewAsset(viewData *common.ViewData, viewDataSplitView comm
 	const maxImageRetrievalAttempts = 3
 
 	requestConfig.SelectedUser = viewDataSplitView.User // use same user
-	requestConfig.ShowVideos = false
+	requestConfig.Videos.Show = false
 
 	for range maxImageRetrievalAttempts {
 		viewDataSplitViewSecond, err := ProcessViewImageDataWithOptions(requestConfig, c, isPrefetch, options)
@@ -1167,7 +1167,7 @@ func pinUser(requestConfig *config.Config, user string) {
 
 // fetchCollageAssets adds tiles until one of patterns is filled, and reports whether one was.
 func fetchCollageAssets(viewData *common.ViewData, patterns [][]immich.ImageOrientation, requestConfig config.Config, c common.ContextCopy, isPrefetch bool, options common.ViewImageDataOptions) (bool, error) {
-	requestConfig.ShowVideos = false
+	requestConfig.Videos.Show = false
 
 	candidates := collagePatternsFor(patterns, viewData.Assets)
 	if len(candidates) == 0 {

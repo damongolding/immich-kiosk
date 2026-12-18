@@ -35,13 +35,15 @@ func xssViewData() common.ViewData {
 		},
 	}
 
-	viewData := common.ViewData{Assets: []common.ViewImageData{{ImmichAsset: asset}}}
-	viewData.ShowOwner = true
-	viewData.ShowImageDescription = true
-	viewData.ShowPersonName = true
-	viewData.ShowAlbumName = true
-	viewData.ShowImageCamera = true
-	viewData.ShowImageLocation = true
+	viewData := common.ViewData{
+		Assets:               []common.ViewImageData{{ImmichAsset: asset}},
+		ShowOwner:            true,
+		ShowImageDescription: true,
+		ShowPersonName:       true,
+		ShowAlbumName:        true,
+		ShowImageCamera:      true,
+		ShowImageLocation:    true,
+	}
 	return viewData
 }
 

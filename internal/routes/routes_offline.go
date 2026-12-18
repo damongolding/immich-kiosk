@@ -58,7 +58,7 @@ func OfflineMode(baseConfig *config.Config, com *common.Common) echo.HandlerFunc
 
 		requestConfig := requestData.RequestConfig
 		requestConfig.Memories = false
-		requestConfig.ShowVideos = false
+		requestConfig.Videos.Show = false
 
 		if len(requestConfig.History) > 1 && !strings.HasPrefix(requestConfig.History[len(requestConfig.History)-1], "*") {
 			return NextHistoryAsset(baseConfig, com, c)
