@@ -9,6 +9,7 @@ import {
     toggleFullscreen,
 } from "./fullscreen";
 import fullyKiosk from "./fullykiosk";
+import { supportsJXL } from "./image-support";
 import { livePhoto } from "./live-photo";
 import {
     disableAssetNavigationButtons,
@@ -735,6 +736,7 @@ type BrowserData = {
     client_width: number;
     client_height: number;
     client_message_shown: boolean;
+    client_supports_jxl: boolean;
     fully_version?: string;
     fully_webview_version?: string;
     fully_android_version?: string;
@@ -755,6 +757,7 @@ function clientData(): BrowserData {
         client_width: fullyKiosk.getDisplayDimensions().width,
         client_height: fullyKiosk.getDisplayDimensions().height,
         client_message_shown: messageShown,
+        client_supports_jxl: supportsJXL(),
     };
 
     if (kioskData.debug && fullyKiosk.fully !== undefined) {

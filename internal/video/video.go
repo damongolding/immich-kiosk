@@ -293,7 +293,7 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 		width, height = requestConfig.ClientData.Width, requestConfig.ClientData.Height
 	}
 
-	mimeType, sendAsIs := utils.CanSendWithoutDecoding(imgBytes, false, width, height)
+	mimeType, sendAsIs := utils.CanSendWithoutDecoding(imgBytes, false, requestConfig.ClientData.SupportsJXL, width, height)
 	if sendAsIs {
 		imageData = utils.BytesToBase64(imgBytes, mimeType)
 
