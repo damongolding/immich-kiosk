@@ -116,6 +116,7 @@ var (
 	SupportedImageMimeTypes = []string{
 		MimeTypeJpeg,
 		MimeTypeJpg,
+		MimeTypeJxl,
 		MimeTypePng,
 		MimeTypeGif,
 		MimeTypeWebp,
