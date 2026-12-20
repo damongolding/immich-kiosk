@@ -102,6 +102,7 @@ const (
 	MimeTypePng  string = "image/png"
 	MimeTypeGif  string = "image/gif"
 	MimeTypeWebp string = "image/webp"
+	MimeTypeJxl  string = "image/jxl"
 	MimeTypeAvif string = "image/avif" // currently unsupported
 	MimeTypeBmp  string = "image/bmp"  // currently unsupported
 
@@ -115,6 +116,7 @@ var (
 	SupportedImageMimeTypes = []string{
 		MimeTypeJpeg,
 		MimeTypeJpg,
+		MimeTypeJxl,
 		MimeTypePng,
 		MimeTypeGif,
 		MimeTypeWebp,

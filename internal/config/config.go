@@ -244,6 +244,8 @@ type ClientData struct {
 	Height int `json:"client_height" query:"client_height" form:"client_height"`
 	// MessageShown is true while the client shows an error page or message
 	MessageShown bool `json:"client_message_shown" query:"client_message_shown" form:"client_message_shown"`
+	// SupportsJXL is true when the client can display JXL images
+	SupportsJXL bool `json:"client_supports_jxl" query:"client_supports_jxl" form:"client_supports_jxl"`
 
 	// FullyScreenOrientation stores the screen orientation from Fully Kiosk Browser
 	FullyScreenOrientation int `json:"fully_screen_orientation" query:"fully_screen_orientation" form:"fully_screen_orientation"`

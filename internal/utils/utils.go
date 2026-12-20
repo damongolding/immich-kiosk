@@ -144,7 +144,7 @@ func ImageToBytes(img image.Image) ([]byte, error) {
 
 // BytesToImage converts a byte slice to an image.Image.
 // It takes a byte slice as input and returns an image.Image and any error encountered.
-// It handles both WebP and other common image formats (JPEG, PNG, GIF) automatically
+// It handles both WebP and other common image formats (JPEG, PNG, GIF, JXL) automatically
 // by detecting the MIME type and using the appropriate decoder.
 func BytesToImage(imgBytes []byte, isOriginal bool) (image.Image, string, error) {
 	var img image.Image
@@ -155,6 +155,8 @@ func BytesToImage(imgBytes []byte, isOriginal bool) (image.Image, string, error)
 	switch imageMime {
 	case kiosk.MimeTypeWebp:
 		img, err = webp.Decode(bytes.NewReader(imgBytes))
+	case kiosk.MimeTypeJxl:
+		img, err = decodeJXL(imgBytes, isOriginal)
 	default:
 		img, err = imaging.Decode(bytes.NewReader(imgBytes), imaging.AutoOrientation(false))
 	}
@@ -174,9 +176,13 @@ func BytesToImage(imgBytes []byte, isOriginal bool) (image.Image, string, error)
 
 // CanSendUnmodified reports whether image bytes from Immich can be sent to clients as-is instead of re-encoding them.
 // Originals can't be, since their metadata can contain private information (like GPS coordinates).
-// Non-JPEG formats can't since devices may not support other formats (Immich can be set up to use WebP for previews).
-func CanSendUnmodified(mimeType string, isOriginal bool) bool {
-	return !isOriginal && mimeType == kiosk.MimeTypeJpeg
+// Other formats can't since devices may not support them (Immich can be set up to use WebP or JXL for previews),
+// except JXL for clients that support it.
+func CanSendUnmodified(mimeType string, isOriginal, clientSupportsJXL bool) bool {
+	if isOriginal {
+		return false
+	}
+	return mimeType == kiosk.MimeTypeJpeg || (clientSupportsJXL && mimeType == kiosk.MimeTypeJxl)
 }
 
 // jpegEOI is the marker that ends a JPEG.
@@ -184,11 +190,14 @@ var jpegEOI = []byte{0xff, 0xd9}
 
 // CanSendWithoutDecoding reports whether imgBytes can be sent to clients as-is, checking only its header
 // and end marker, along with the MIME type it detected.
-// It can be if CanSendUnmodified allows it, the JPEG isn't truncated and OptimizeImage wouldn't resize it
+// It can be if CanSendUnmodified allows it, a JPEG isn't truncated and OptimizeImage wouldn't resize it
 // to fit width x height.
-func CanSendWithoutDecoding(imgBytes []byte, isOriginal bool, width, height int) (string, bool) {
+func CanSendWithoutDecoding(imgBytes []byte, isOriginal, clientSupportsJXL bool, width, height int) (string, bool) {
 	mimeType := ImageMimeType(bytes.NewReader(imgBytes))
-	if !CanSendUnmodified(mimeType, isOriginal) || !bytes.HasSuffix(imgBytes, jpegEOI) {
+	if !CanSendUnmodified(mimeType, isOriginal, clientSupportsJXL) {
+		return mimeType, false
+	}
+	if mimeType == kiosk.MimeTypeJpeg && !bytes.HasSuffix(imgBytes, jpegEOI) {
 		return mimeType, false
 	}
 	if width <= 0 || height <= 0 {
@@ -399,12 +408,17 @@ func imageFormat(r io.Reader) (string, error) {
 	return format, err
 }
 
-// ImageMimeType returns the MIME type (gif/jpeg/png/webp) for an image reader
+// ImageMimeType returns the MIME type (gif/jpeg/png/webp/jxl) for an image reader
 func ImageMimeType(r io.Reader) string {
 	format, err := imageFormat(r)
 	if err != nil || format == "" {
 		log.Error("getting mime", "err", err)
 		return ""
+	}
+
+	// not in Go's built-in MIME table
+	if format == "jxl" {
+		return kiosk.MimeTypeJxl
 	}
 
 	return mime.TypeByExtension("." + format)
