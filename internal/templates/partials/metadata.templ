@@ -115,6 +115,9 @@ func AssetLocation(info immich.ExifInfo, l config.ImageLocation, hideCountries [
 	}
 
 	if info.State != "" && !l.HideState {
+		if l.AbbreviateUSStates {
+			info.State = abbreviateUSState(info.State, info.Country)
+		}
 		parts = append(parts, templ.EscapeString(info.State))
 	}
 

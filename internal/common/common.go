@@ -235,6 +235,7 @@ type URLBuilderRequest struct {
 	ImageLocationHideCity    *bool   `form:"image_location_hide_city" url:"image_location_hide_city,omitempty"`
 	ImageLocationHideState   *bool   `form:"image_location_hide_state" url:"image_location_hide_state,omitempty"`
 	ImageLocationHideCountry *bool   `form:"image_location_hide_country" url:"image_location_hide_country,omitempty"`
+	AbbreviateUSStates       *bool   `form:"image_location_abbreviate_us_states" url:"image_location_abbreviate_us_states,omitempty"`
 	ShowImageQR              *bool   `form:"show_image_qr" url:"show_image_qr,omitempty"`
 	ShowImageID              *bool   `form:"show_image_id" url:"show_image_id,omitempty"`
 
