@@ -9,9 +9,36 @@ import (
 	"testing"
 
 	"github.com/damongolding/immich-kiosk/internal/common"
+	"github.com/damongolding/immich-kiosk/internal/config"
 	"github.com/damongolding/immich-kiosk/internal/i18n"
 	"github.com/damongolding/immich-kiosk/internal/immich"
 )
+
+func TestAssetLocationAbbreviateUSStates(t *testing.T) {
+	check := func(state, country string, settings config.ImageLocation, hideCountries []string, want string) {
+		t.Helper()
+		info := immich.ExifInfo{City: "Springfield", State: state, Country: country}
+		if got := AssetLocation(info, settings, hideCountries); got != want {
+			t.Errorf("AssetLocation(%q, %q) = %q, want %q", state, country, got, want)
+		}
+	}
+
+	enabled := config.ImageLocation{AbbreviateUSStates: true}
+	noCountry := config.ImageLocation{AbbreviateUSStates: true, HideCountry: true}
+	stateOnly := config.ImageLocation{AbbreviateUSStates: true, HideCity: true, HideCountry: true}
+	cityOnly := config.ImageLocation{AbbreviateUSStates: true, HideState: true, HideCountry: true}
+	hideUS := []string{"united states"}
+
+	check("Illinois", "United States", config.ImageLocation{}, hideUS, "Springfield, Illinois")
+	check("Illinois", "United States", enabled, hideUS, "Springfield, IL")
+	check(" massachusetts ", "USA", enabled, nil, `Springfield, MA, <br class="responsive-break"/>USA`)
+	check("District of Columbia", "United States of America", stateOnly, nil, "DC")
+	check("Illinois", "United States", cityOnly, nil, "Springfield")
+	check("Illinois", "United Kingdom", noCountry, nil, "Springfield, Illinois")
+	check("Illinois", "", enabled, nil, "Springfield, Illinois")
+	check("North & South", "US", noCountry, nil, "Springfield, North &amp; South")
+	check("IL", "United States", noCountry, nil, "Springfield, IL")
+}
 
 func TestAssetCameraData(t *testing.T) {
 	tests := []struct {
