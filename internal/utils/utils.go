@@ -156,7 +156,7 @@ func BytesToImage(imgBytes []byte, isOriginal bool) (image.Image, string, error)
 	case kiosk.MimeTypeWebp:
 		img, err = webp.Decode(bytes.NewReader(imgBytes))
 	case kiosk.MimeTypeJxl:
-		img, err = decodeJXL(imgBytes)
+		img, err = decodeJXL(imgBytes, isOriginal)
 	default:
 		img, err = imaging.Decode(bytes.NewReader(imgBytes), imaging.AutoOrientation(false))
 	}
