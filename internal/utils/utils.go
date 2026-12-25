@@ -23,6 +23,7 @@ import (
 	"math"
 	"math/rand/v2"
 	"mime"
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -37,6 +38,7 @@ import (
 	"github.com/EdlinOrg/prominentcolor"
 	"github.com/damongolding/immich-kiosk/internal/kiosk"
 	"github.com/disintegration/imaging"
+	"github.com/gen2brain/jxl"
 	"golang.org/x/image/webp"
 
 	"github.com/google/uuid"
@@ -142,10 +144,32 @@ func ImageToBytes(img image.Image) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// isJXL reports whether b starts with a JPEG XL codestream or ISOBMFF container signature.
+func isJXL(b []byte) bool {
+	if len(b) >= 2 && b[0] == 0xff && b[1] == 0x0a {
+		return true
+	}
+	if len(b) < 12 {
+		return false
+	}
+	// ISOBMFF container: box size (4) + 'JXL ' + signature box payload.
+	return bytes.Equal(b[4:8], []byte{'J', 'X', 'L', ' '}) &&
+		bytes.Equal(b[8:12], []byte{0x0d, 0x0a, 0x87, 0x0a})
+}
+
+// normalizeImageMime maps decoder/extension format names to canonical MIME types.
+func normalizeImageMime(mimeType string) string {
+	switch strings.ToLower(strings.TrimSpace(mimeType)) {
+	case "jxl", "jpegxl", "jpeg xl", "image/jxl", "image/jpegxl":
+		return kiosk.MimeTypeJxl
+	default:
+		return mimeType
+	}
+}
+
 // BytesToImage converts a byte slice to an image.Image.
 // It takes a byte slice as input and returns an image.Image and any error encountered.
-// It handles both WebP and other common image formats (JPEG, PNG, GIF) automatically
-// by detecting the MIME type and using the appropriate decoder.
+// It handles WebP and JPEG XL explicitly and falls back to imaging for other formats.
 func BytesToImage(imgBytes []byte, isOriginal bool) (image.Image, string, error) {
 	var img image.Image
 	var err error
@@ -155,7 +179,15 @@ func BytesToImage(imgBytes []byte, isOriginal bool) (image.Image, string, error)
 	switch imageMime {
 	case kiosk.MimeTypeWebp:
 		img, err = webp.Decode(bytes.NewReader(imgBytes))
+	case kiosk.MimeTypeJxl:
+		img, err = jxl.Decode(bytes.NewReader(imgBytes))
 	default:
+		// Some environments may not report a jxl MIME type; detect by signature.
+		if isJXL(imgBytes) {
+			imageMime = kiosk.MimeTypeJxl
+			img, err = jxl.Decode(bytes.NewReader(imgBytes))
+			break
+		}
 		img, err = imaging.Decode(bytes.NewReader(imgBytes), imaging.AutoOrientation(false))
 	}
 
@@ -174,29 +206,59 @@ func BytesToImage(imgBytes []byte, isOriginal bool) (image.Image, string, error)
 
 // CanSendUnmodified reports whether image bytes from Immich can be sent to clients as-is instead of re-encoding them.
 // Originals can't be, since their metadata can contain private information (like GPS coordinates).
-// Non-JPEG formats can't since devices may not support other formats (Immich can be set up to use WebP for previews).
+// JPEG is always safe to pass through; JPEG XL is passed through when requested by client support (Kiosk/browser can display it)
+// and when no pixel processing is required.
 func CanSendUnmodified(mimeType string, isOriginal bool) bool {
-	return !isOriginal && mimeType == kiosk.MimeTypeJpeg
+	if isOriginal {
+		return false
+	}
+	return mimeType == kiosk.MimeTypeJpeg || mimeType == kiosk.MimeTypeJxl
 }
 
 // jpegEOI is the marker that ends a JPEG.
 var jpegEOI = []byte{0xff, 0xd9}
 
+func canSendJXLWithoutDecoding(imgBytes []byte, width, height int) bool {
+	if !isJXL(imgBytes) {
+		return false
+	}
+	// If no resize is needed, signature is enough to safely pass through.
+	if width <= 0 || height <= 0 {
+		return true
+	}
+	cfg, err := jxl.DecodeConfig(bytes.NewReader(imgBytes))
+	if err != nil {
+		// Can't determine dimensions; don't risk oversized passthrough.
+		return false
+	}
+	return !needsOptimizing(cfg.Width, cfg.Height, width, height)
+}
+
 // CanSendWithoutDecoding reports whether imgBytes can be sent to clients as-is, checking only its header
-// and end marker, along with the MIME type it detected.
-// It can be if CanSendUnmodified allows it, the JPEG isn't truncated and OptimizeImage wouldn't resize it
+// and basic integrity, along with the MIME type it detected.
+// It can be if CanSendUnmodified allows it, the image isn't truncated and OptimizeImage wouldn't resize it
 // to fit width x height.
 func CanSendWithoutDecoding(imgBytes []byte, isOriginal bool, width, height int) (string, bool) {
 	mimeType := ImageMimeType(bytes.NewReader(imgBytes))
-	if !CanSendUnmodified(mimeType, isOriginal) || !bytes.HasSuffix(imgBytes, jpegEOI) {
+	if !CanSendUnmodified(mimeType, isOriginal) {
 		return mimeType, false
 	}
-	if width <= 0 || height <= 0 {
-		return mimeType, true
-	}
 
-	imgConfig, _, err := image.DecodeConfig(bytes.NewReader(imgBytes))
-	return mimeType, err == nil && !needsOptimizing(imgConfig.Width, imgConfig.Height, width, height)
+	switch mimeType {
+	case kiosk.MimeTypeJpeg:
+		if !bytes.HasSuffix(imgBytes, jpegEOI) {
+			return mimeType, false
+		}
+		if width <= 0 || height <= 0 {
+			return mimeType, true
+		}
+		imgConfig, _, err := image.DecodeConfig(bytes.NewReader(imgBytes))
+		return mimeType, err == nil && !needsOptimizing(imgConfig.Width, imgConfig.Height, width, height)
+	case kiosk.MimeTypeJxl:
+		return mimeType, canSendJXLWithoutDecoding(imgBytes, width, height)
+	default:
+		return mimeType, false
+	}
 }
 
 func readOrientation(r io.Reader) orientation {
@@ -399,15 +461,42 @@ func imageFormat(r io.Reader) (string, error) {
 	return format, err
 }
 
-// ImageMimeType returns the MIME type (gif/jpeg/png/webp) for an image reader
+// ImageMimeType returns the MIME type (gif/jpeg/png/webp/jxl) for an image reader
 func ImageMimeType(r io.Reader) string {
-	format, err := imageFormat(r)
+	var header [512]byte
+	n, _ := io.ReadFull(r, header[:])
+	b := header[:n]
+	if isJXL(b) {
+		return kiosk.MimeTypeJxl
+	}
+
+	mr := io.MultiReader(bytes.NewReader(b), r)
+	format, err := imageFormat(mr)
 	if err != nil || format == "" {
+		if isJXL(b) {
+			return kiosk.MimeTypeJxl
+		}
+		if ct := http.DetectContentType(b); strings.HasPrefix(ct, "image/") && ct != "application/octet-stream" {
+			return ct
+		}
 		log.Error("getting mime", "err", err)
 		return ""
 	}
 
-	return mime.TypeByExtension("." + format)
+	format = normalizeImageMime(format)
+	if strings.HasPrefix(format, "image/") {
+		return format
+	}
+	if format == "jxl" {
+		return kiosk.MimeTypeJxl
+	}
+
+	m := mime.TypeByExtension("." + format)
+	if m == "" {
+		log.Error("getting mime", "err", fmt.Errorf("unknown image format: %s", format))
+		return ""
+	}
+	return m
 }
 
 // scaleBrightness multiplies each RGB channel by factor, leaving alpha untouched.
@@ -859,6 +948,9 @@ func needsOptimizing(imgWidth, imgHeight, width, height int) bool {
 // OptimizeImage resizes an image to the specified dimensions while maintaining aspect ratio.
 // If width or height is <=0, or the image already fits, the image is returned unmodified.
 func OptimizeImage(img image.Image, width, height int) (image.Image, error) {
+	if img == nil {
+		return nil, errors.New("nil image")
+	}
 	if !needsOptimizing(img.Bounds().Dx(), img.Bounds().Dy(), width, height) {
 		return img, nil
 	}

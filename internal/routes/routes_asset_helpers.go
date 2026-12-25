@@ -809,7 +809,9 @@ func handleFaceProcessing(img image.Image, asset *immich.Asset, config config.Co
 	return img
 }
 
-// prepareImageForView decodes the image, applies face processing, optimizes it (if wanted) and calls convertImages
+// prepareImageForView prepares an image for view. When possible it passes original bytes through
+// (preferred for JPEG/JPEG XL) to avoid unnecessary decode/re-encode; otherwise it decodes,
+// applies face processing, optimizes, and re-encodes.
 func prepareImageForView(imgBytes []byte, asset *immich.Asset, requestConfig config.Config, metadata requestMetadata, isPrefetch bool) (string, string, color.RGBA, error) {
 	var width, height int
 	if requestConfig.OptimizeImages {
@@ -819,16 +821,23 @@ func prepareImageForView(imgBytes []byte, asset *immich.Asset, requestConfig con
 	imageMime, sendAsIs := utils.CanSendWithoutDecoding(imgBytes, requestConfig.UseOriginalImage, width, height)
 	sendAsIs = sendAsIs && !ShouldDrawFacesOnImages()
 
-	img, _, err := utils.BytesToImage(imgBytes, requestConfig.UseOriginalImage)
-	if err != nil {
-		return "", "", color.RGBA{}, err
-	}
+	needsImage := !sendAsIs || requestConfig.BackgroundBlur || requestConfig.Theme == kiosk.ThemeBubble || requestConfig.UseOfflineMode
+	var img image.Image
+	var err error
+	if needsImage {
+		img, _, err = utils.BytesToImage(imgBytes, requestConfig.UseOriginalImage)
+		if err != nil {
+			return "", "", color.RGBA{}, err
+		}
 
-	img = handleFaceProcessing(img, asset, requestConfig, metadata)
+		if !sendAsIs {
+			img = handleFaceProcessing(img, asset, requestConfig, metadata)
 
-	img, err = utils.OptimizeImage(img, width, height)
-	if err != nil {
-		return "", "", color.RGBA{}, err
+			img, err = utils.OptimizeImage(img, width, height)
+			if err != nil {
+				return "", "", color.RGBA{}, err
+			}
+		}
 	}
 
 	var unmodifiedBytes []byte
@@ -841,8 +850,9 @@ func prepareImageForView(imgBytes []byte, asset *immich.Asset, requestConfig con
 	return convertImages(img, unmodifiedBytes, asset.Type, mimeType, requestConfig, metadata, isPrefetch)
 }
 
-// prepareRawImage returns the JPEG to send for a raw image request, optimized to fit the client (if wanted).
-// The image is only decoded if it can't be sent as-is.
+// prepareRawImage returns the image bytes to send for a raw image request.
+// JPEG/JPEG XL are passed through as-is when safe; otherwise the image is decoded,
+// optimized (if wanted), and re-encoded as JPEG.
 func prepareRawImage(imgBytes []byte, requestConfig config.Config) ([]byte, error) {
 	isOriginal := requestConfig.UseOriginalImage
 
@@ -870,10 +880,16 @@ func prepareRawImage(imgBytes []byte, requestConfig config.Config) ([]byte, erro
 
 // outputMimeType returns the format a processed image is encoded in: JPEG,
 // unless original images are requested and the original's format is one we
-// can encode.
+// can encode. JPEG XL is passed through only via the unmodified-bytes path;
+// when re-encoding is required we fall back to JPEG.
 func outputMimeType(requestConfig config.Config, asset *immich.Asset) string {
 	if requestConfig.UseOriginalImage && slices.Contains(kiosk.SupportedImageMimeTypes, asset.OriginalMimeType) {
-		return asset.OriginalMimeType
+		switch asset.OriginalMimeType {
+		case kiosk.MimeTypeJpeg, kiosk.MimeTypeJpg, kiosk.MimeTypePng, kiosk.MimeTypeGif, kiosk.MimeTypeWebp:
+			return asset.OriginalMimeType
+		default:
+			return kiosk.MimeTypeJpeg
+		}
 	}
 	return kiosk.MimeTypeJpeg
 }
@@ -893,6 +909,15 @@ func convertImages(img image.Image, unmodifiedBytes []byte, assetType immich.Ass
 	}
 	if err != nil {
 		return "", "", dominantColor, err
+	}
+
+	// If we passed the original bytes through (e.g. JPEG XL) but still need a blurred image
+	// or dominant color, decode lazily so we don't pay decode cost when not needed.
+	if (config.BackgroundBlur || config.Theme == kiosk.ThemeBubble || config.UseOfflineMode) && img == nil {
+		img, _, err = utils.BytesToImage(unmodifiedBytes, false)
+		if err != nil {
+			return "", "", dominantColor, err
+		}
 	}
 
 	imgBlurString, err := processBlurredImage(img, assetType, config, metadata.requestID, metadata.deviceID, isPrefetch)

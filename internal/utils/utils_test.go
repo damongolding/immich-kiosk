@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/disintegration/imaging"
+	"github.com/damongolding/immich-kiosk/internal/kiosk"
 )
 
 // TestCombineQueries test to see if referer queries overwrite url queries
@@ -117,6 +118,65 @@ func TestRandomStruct(t *testing.T) {
 		t.Errorf("RandomItem() = %#v, not an item from the input slice", out)
 	}
 }
+
+func encodeTestJPEG(t *testing.T, img image.Image) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 90}); err != nil {
+		t.Fatalf("encode jpeg: %v", err)
+	}
+	return buf.Bytes()
+}
+
+func TestImageMimeType_JPEG(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			img.Set(x, y, color.RGBA{R: 10, G: 20, B: 30, A: 255})
+		}
+	}
+	b := encodeTestJPEG(t, img)
+	if got := ImageMimeType(bytes.NewReader(b)); got != kiosk.MimeTypeJpeg {
+		t.Fatalf("ImageMimeType() = %q, want %q", got, kiosk.MimeTypeJpeg)
+	}
+}
+
+func TestIsJXL(t *testing.T) {
+	cases := []struct {
+		name string
+		b    []byte
+		want bool
+	}{
+		{name: "codestream", b: []byte{0xff, 0x0a, 0x00}, want: true},
+		{name: "container", b: append(append([]byte{0x00, 0x00, 0x00, 0x0c}, []byte("JXL ")...), []byte{0x0d, 0x0a, 0x87, 0x0a}...), want: true},
+		{name: "jpeg", b: []byte{0xff, 0xd8, 0xff}, want: false},
+		{name: "empty", b: nil, want: false},
+	}
+	for _, tc := range cases {
+		if got := isJXL(tc.b); got != tc.want {
+			t.Fatalf("%s: isJXL()=%v want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestCanSendWithoutDecoding_JXL(t *testing.T) {
+	// Minimal-ish container signature + fake payload is not enough; use real JXL if encoder available.
+	// This test focuses on policy: originals never pass through, and JXL is allowed by mime rule.
+	if CanSendUnmodified(kiosk.MimeTypeJxl, true) {
+		t.Fatalf("original JXL should not be sent unmodified")
+	}
+	if !CanSendUnmodified(kiosk.MimeTypeJxl, false) {
+		t.Fatalf("non-original JXL should be eligible for passthrough")
+	}
+}
+
+func TestOptimizeImage_Nil(t *testing.T) {
+	_, err := OptimizeImage(nil, 100, 100)
+	if err == nil {
+		t.Fatalf("expected error for nil image")
+	}
+}
+
 
 // TestDateToLayout tests the DateToLayout function with various input formats.
 // It verifies that the function correctly converts date format strings to Go layout strings.

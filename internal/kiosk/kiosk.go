@@ -102,6 +102,7 @@ const (
 	MimeTypePng  string = "image/png"
 	MimeTypeGif  string = "image/gif"
 	MimeTypeWebp string = "image/webp"
+	MimeTypeJxl  string = "image/jxl"
 	MimeTypeAvif string = "image/avif" // currently unsupported
 	MimeTypeBmp  string = "image/bmp"  // currently unsupported
 
@@ -118,6 +119,7 @@ var (
 		MimeTypePng,
 		MimeTypeGif,
 		MimeTypeWebp,
+		MimeTypeJxl,
 	}
 
 	DebugID = lipgloss.NewStyle().Bold(true).Padding(0, 1).Foreground(lipgloss.Color("#000000")).Background(lipgloss.Color("#1ed2bb")).Render("KIOSK")

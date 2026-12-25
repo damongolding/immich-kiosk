@@ -309,6 +309,11 @@ func (v *Manager) DownloadVideo(immichAsset immich.Asset, requestConfig config.C
 		imageData = ""
 		return
 	}
+	if img == nil {
+		log.Error("Image BytesToImage", "err", "decoded image was nil")
+		imageData = ""
+		return
+	}
 
 	img, imgErr = utils.OptimizeImage(img, width, height)
 	if imgErr != nil {
