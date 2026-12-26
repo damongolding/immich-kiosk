@@ -3,6 +3,7 @@ package components
 import (
 	"bytes"
 	"context"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -41,6 +42,27 @@ func TestVideo_PlaybackWindowAttributes(t *testing.T) {
 	} {
 		if strings.Contains(html, "data-playback-") || strings.Contains(html, "#t=") {
 			t.Errorf("%s: playback window rendered", name)
+		}
+	}
+}
+
+func TestVideo_RandomTransition(t *testing.T) {
+	for transition, want := range map[string]string{
+		"push-random":  `<div class="frame transition-push-(left|right|up|down)"`,
+		"slide-random": `<div class="frame transition-slide-(left|right|up|down)"`,
+		"push-left":    `<div class="frame"`,
+		"":             `<div class="frame"`,
+	} {
+		viewData := common.ViewData{Assets: []common.ViewImageData{{}}}
+		viewData.Transition = transition
+
+		var buf bytes.Buffer
+		if err := Video(viewData, "secret").Render(context.Background(), &buf); err != nil {
+			t.Fatalf("render: %v", err)
+		}
+
+		if !regexp.MustCompile(want).Match(buf.Bytes()) {
+			t.Errorf("%q: no match for %s in %.200s", transition, want, buf.String())
 		}
 	}
 }
