@@ -402,7 +402,7 @@ func joinAlbumNames(albums immich.Albums, albumsToHide []string) string {
 	albumNames := make([]string, 0, len(albums))
 
 	for _, album := range albums {
-		if slices.Contains(albumsToHide, album.AlbumName) {
+		if slices.Contains(albumsToHide, album.AlbumName) || slices.Contains(albumsToHide, album.ID) {
 			continue
 		}
 		albumNames = append(albumNames, album.AlbumName)
