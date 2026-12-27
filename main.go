@@ -33,6 +33,7 @@ import (
 	"github.com/damongolding/immich-kiosk/internal/i18n"
 	"github.com/damongolding/immich-kiosk/internal/imagestore"
 	"github.com/damongolding/immich-kiosk/internal/immich"
+	"github.com/damongolding/immich-kiosk/internal/regions"
 	"github.com/damongolding/immich-kiosk/internal/routes"
 	"github.com/damongolding/immich-kiosk/internal/templates/partials"
 	"github.com/damongolding/immich-kiosk/internal/utils"
@@ -54,6 +55,9 @@ var public embed.FS
 
 //go:embed locales/*.toml
 var localeFS embed.FS
+
+//go:embed regions/*.toml
+var regionFS embed.FS
 
 //go:embed config.schema.json
 var SchemaJSON string
@@ -114,6 +118,7 @@ func main() {
 	if i18nErr != nil {
 		log.Error("Failed to initialize i18n", "err", i18nErr)
 	}
+	regions.Init(regionFS)
 
 	configErr := baseConfig.Load()
 	if configErr != nil {

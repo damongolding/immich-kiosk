@@ -1,7 +1,6 @@
 package regions
 
 import (
-	"embed"
 	"io/fs"
 	"strings"
 
@@ -9,10 +8,7 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
-//go:embed *.toml
-var files embed.FS
-
-var abbreviations = load(files)
+var abbreviations map[string]map[string]string
 
 // Abbreviate returns the original region unless both country and region match.
 func Abbreviate(country, region string) string {
@@ -26,13 +22,14 @@ func key(s string) string {
 	return strings.ToLower(strings.TrimSpace(s))
 }
 
-func load(fsys fs.FS) map[string]map[string]string {
-	byCountry := make(map[string]map[string]string)
-	paths, globErr := fs.Glob(fsys, "*.toml")
+// Init loads the per-country region files at startup.
+func Init(fsys fs.FS) {
+	paths, globErr := fs.Glob(fsys, "regions/*.toml")
 	if globErr != nil {
 		log.Error("Failed to list region files", "err", globErr)
-		return byCountry
+		return
 	}
+	abbreviations = make(map[string]map[string]string)
 	for _, path := range paths {
 		var data struct {
 			Countries []string          `toml:"countries"`
@@ -52,8 +49,7 @@ func load(fsys fs.FS) map[string]map[string]string {
 			regions[key(name)] = short
 		}
 		for _, country := range data.Countries {
-			byCountry[key(country)] = regions
+			abbreviations[key(country)] = regions
 		}
 	}
-	return byCountry
 }

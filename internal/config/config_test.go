@@ -884,38 +884,42 @@ func TestVideosQueryOverride(t *testing.T) {
 }
 
 func TestAbbreviateRegionsConfig(t *testing.T) {
-	c := New()
-	c.V.SetConfigType("yaml")
-	if err := c.V.ReadConfig(strings.NewReader("image_location:\n  abbreviate_regions: true\n")); err != nil {
-		t.Fatal(err)
-	}
-	if err := bindEnvironmentVariables(c.V); err != nil {
-		t.Fatal(err)
+	tests := []struct {
+		name  string
+		env   string
+		query string
+		want  bool
+	}{
+		{name: "empty environment uses YAML", want: true},
+		{name: "environment overrides YAML", env: "false", want: false},
+		{name: "query enables", env: "false", query: "image_location_abbreviate_regions=true", want: true},
+		{name: "query disables", query: "image_location_abbreviate_regions=false", want: false},
 	}
 
-	// An empty environment value uses YAML. An explicit false overrides it.
-	for env, want := range map[string]bool{"": true, "false": false} {
-		t.Setenv("KIOSK_IMAGE_LOCATION_ABBREVIATE_REGIONS", env)
-		if err := c.V.Unmarshal(c); err != nil {
-			t.Fatal(err)
-		}
-		if got := c.ImageLocation.AbbreviateRegions; got != want {
-			t.Errorf("env %q gave AbbreviateRegions = %t, want %t", env, got, want)
-		}
-	}
-}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv("KIOSK_IMAGE_LOCATION_ABBREVIATE_REGIONS", tt.env)
+			c := New()
+			c.V.SetConfigType("yaml")
+			if err := c.V.ReadConfig(strings.NewReader("image_location:\n  abbreviate_regions: true\n")); err != nil {
+				t.Fatalf("ReadConfig: %v", err)
+			}
+			if err := bindEnvironmentVariables(c.V); err != nil {
+				t.Fatalf("bindEnvironmentVariables: %v", err)
+			}
+			if err := c.V.Unmarshal(c); err != nil {
+				t.Fatalf("Unmarshal: %v", err)
+			}
 
-func TestAbbreviateRegionsQueryOverride(t *testing.T) {
-	c := New()
-	for _, want := range []bool{true, false} {
-		req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/?image_location_abbreviate_regions=%t", want), nil)
-		ctx := echo.New().NewContext(req, httptest.NewRecorder())
-		if err := c.ConfigWithOverrides(ctx.QueryParams(), ctx); err != nil {
-			t.Fatalf("ConfigWithOverrides error: %v", err)
-		}
-		if got := c.ImageLocation.AbbreviateRegions; got != want {
-			t.Errorf("AbbreviateRegions = %t, want %t", got, want)
-		}
+			req := httptest.NewRequest(http.MethodGet, "/?"+tt.query, nil)
+			ctx := echo.New().NewContext(req, httptest.NewRecorder())
+			if err := c.ConfigWithOverrides(ctx.QueryParams(), ctx); err != nil {
+				t.Fatalf("ConfigWithOverrides: %v", err)
+			}
+			if got := c.ImageLocation.AbbreviateRegions; got != tt.want {
+				t.Errorf("AbbreviateRegions = %t, want %t", got, tt.want)
+			}
+		})
 	}
 }
 
