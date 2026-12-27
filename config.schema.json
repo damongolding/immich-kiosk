@@ -439,6 +439,11 @@
           "type": "boolean",
           "description": "Show the more info overlay"
         },
+        "allow_edit_description": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow viewers to change descriptions of owned photos in More Info"
+        },
         "like_button_action": {
           "type": "string",
           "enum": ["album", "favorite", "both"],

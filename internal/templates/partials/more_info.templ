@@ -81,10 +81,18 @@ templ RenderMoreInfo(viewData common.ViewData, secret string) {
 					@people(img.ImmichAsset.People, viewData.ShowAgeYearUnit, viewData.AgeSwitchToYearsAfter, img.ImmichAsset.LocalDateTime)
 					@tags(img.ImmichAsset.Tags)
 					<div class="more-info--button-group">
-						if viewData.MoreInfo.Show.AssetLink {
-							<a class="more-info--image-link" href={ templ.SafeURL(ImmichAssetUrl(viewData.ImmichURL, viewData.ImmichExternalURL, img.ImmichAsset.ID, viewData.ButtonOpenInApp, viewData.Kiosk.DemoMode)) } target="_blank">
-								{ t("immich_link_btn") }
-							</a>
+						{{ canEditDescription := viewData.MoreInfo.AllowEditDescription && !viewData.Kiosk.DemoMode && !viewData.UseOfflineMode && img.ImmichAsset.Type == immich.ImageType && img.ImmichAsset.OwnerID != "" && img.ImmichAsset.UserOwnsAsset(viewData.RequestID, viewData.DeviceID) }}
+						if canEditDescription || viewData.MoreInfo.Show.AssetLink {
+							<div class={ "more-info--photo-actions", templ.KV("more-info--description-actions", canEditDescription) }>
+								if canEditDescription {
+									@descriptionEditor(img.ImmichAsset.ID, img.ImmichAsset.SelectedUser(), viewData.DeviceID, img.ImmichAsset.ExifInfo.Description, secret)
+								}
+								if viewData.MoreInfo.Show.AssetLink {
+									<a class="more-info--image-link" href={ templ.SafeURL(ImmichAssetUrl(viewData.ImmichURL, viewData.ImmichExternalURL, img.ImmichAsset.ID, viewData.ButtonOpenInApp, viewData.Kiosk.DemoMode)) } target="_blank">
+										{ t("immich_link_btn") }
+									</a>
+								}
+							</div>
 						}
 						if viewData.Webhooks.ContainsEvent(webhooks.UserWebhookTriggerInfoOverlay.String()) {
 							<button
@@ -454,4 +462,31 @@ func ImmichAssetUrl(baseUrl, externalUrl, imageID string, useAppLink, demoMode b
 //   - A string containing the calculated signature
 func WebhookSignature(secret string) string {
 	return utils.CalculateSignature(secret, strconv.FormatInt(time.Now().Unix(), 10))
+}
+
+templ descriptionEditor(id, user, device, original, secret string) {
+	{{ t := i18n.T() }}
+	<div class="more-info--description-editor">
+		<button class="more-info--description-open" type="button" aria-haspopup="dialog">{ t("description_edit") }</button>
+		<dialog
+			aria-label={ t("description_edit") }
+			data-id={ id }
+			data-user={ user }
+			data-device={ device }
+			data-original={ original }
+			data-token={ utils.DescriptionSignature(secret, id, user, device) }
+			data-error={ t("description_error") }
+			data-conflict={ t("description_conflict") }
+		>
+			<label>
+				{ t("description_label") }
+				<textarea rows="4" dir="auto" autofocus></textarea>
+			</label>
+			<p role="alert"></p>
+			<div>
+				<button type="button" class="more-info--description-cancel">{ t("description_cancel") }</button>
+				<button type="button" class="more-info--description-save">{ t("description_save") }</button>
+			</div>
+		</dialog>
+	</div>
 }

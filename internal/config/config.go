@@ -110,6 +110,9 @@ type MoreInfoShowOptions struct {
 }
 
 type MoreInfo struct {
+	// Server setting only. No form or query override.
+	AllowEditDescription bool `json:"allowEditDescription" yaml:"allow_edit_description" mapstructure:"allow_edit_description" default:"false"`
+
 	Display bool `yaml:"display" mapstructure:"display" query:"more_info_display" form:"more_info_display" default:"true"`
 	// LikeButtonAction indicates the action to take when the like button is clicked
 	LikeButtonAction []string `json:"likeButtonAction" yaml:"like_button_action" mapstructure:"like_button_action" query:"more_info_like_button_action" form:"more_info_like_button_action" default:"[favorite]"`
@@ -621,6 +624,7 @@ func bindEnvironmentVariables(v *viper.Viper) error {
 		{"videos.playback_limit", "KIOSK_VIDEOS_PLAYBACK_LIMIT"},
 		{"videos.playback_start", "KIOSK_VIDEOS_PLAYBACK_START"},
 		{"more_info.display", "KIOSK_MORE_INFO_DISPLAY"},
+		{"more_info.allow_edit_description", "KIOSK_MORE_INFO_ALLOW_EDIT_DESCRIPTION"},
 		{"more_info.like_button_action", "KIOSK_MORE_INFO_LIKE_BUTTON_ACTION"},
 		{"more_info.hide_button_action", "KIOSK_MORE_INFO_HIDE_BUTTON_ACTION"},
 		{"more_info.show.asset_link", "KIOSK_MORE_INFO_SHOW_ASSET_LINK"},

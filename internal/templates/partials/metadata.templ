@@ -44,7 +44,7 @@ func bubbleBackground(c string, asset common.ViewImageData) string {
 templ AssetMetadata(viewData common.ViewData, assetIndex int) {
 	// {{ showSourceName := shouldShowSourceName(viewData, assetIndex) }}
 	{{ showDateTime := viewData.ShowImageDate || viewData.ShowImageTime }}
-	{{ showDescription := viewData.ShowImageDescription && viewData.Assets[assetIndex].ImmichAsset.ExifInfo.Description != "" }}
+	{{ asset := viewData.Assets[assetIndex].ImmichAsset }}
 	{{ rightAlignIcons := len(viewData.Assets) > 1 && assetIndex == 1 && viewData.Layout != kiosk.LayoutCollage }}
 	{{ names := peopleNames(viewData.Assets[assetIndex].ImmichAsset.People, viewData.ShowPersonName, viewData.ShowPersonAge, viewData.ShowAgeYearUnit, viewData.AgeSwitchToYearsAfter, viewData.Assets[assetIndex].ImmichAsset.LocalDateTime) }}
 	{{ showUser := viewData.ShowUser }}
@@ -76,8 +76,8 @@ templ AssetMetadata(viewData common.ViewData, assetIndex int) {
 		if showDateTime {
 			@calendarIcon(AssetDateTime(viewData, assetIndex, false))
 		}
-		if showDescription && len(viewData.Assets[assetIndex].ImmichAsset.ExifInfo.Description) > 0 {
-			@descriptionIcon(templ.EscapeString(viewData.Assets[assetIndex].ImmichAsset.ExifInfo.Description))
+		if viewData.ShowImageDescription && (asset.ExifInfo.Description != "" || viewData.MoreInfo.AllowEditDescription) {
+			@descriptionIcon(asset.ExifInfo.Description, asset.ID)
 		}
 		if viewData.ShowImageCamera {
 			@cameraIcon(templ.EscapeString(AssetCameraData(viewData.Assets[assetIndex].ImmichAsset.ExifInfo)))

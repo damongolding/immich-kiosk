@@ -247,6 +247,7 @@ func main() {
 
 	e.POST("/asset/tag", routes.TagAsset(baseConfig, c))
 
+	e.POST("/asset/description", routes.EditAssetDescription(baseConfig, c))
 	e.POST("/asset/rating", routes.RatingAsset(baseConfig, c))
 	e.POST("/asset/rating/clear", routes.ClearRatingAsset(baseConfig, c))
 

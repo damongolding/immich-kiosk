@@ -820,6 +820,12 @@ func CalculateSignature(secret, data string) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
+// DescriptionSignature binds the edit action to the frame rendered by Kiosk.
+// Never accept an arbitrary asset ID or API-key selector from a viewer.
+func DescriptionSignature(secret, id, user, device string) string {
+	return CalculateSignature(secret, fmt.Sprintf("description:%q:%q:%q", id, user, device))
+}
+
 // IsValidSignature performs a constant-time comparison of two signatures to prevent timing attacks
 func IsValidSignature(receivedSignature, calculatedSignature string) bool {
 	received, err := hex.DecodeString(receivedSignature)

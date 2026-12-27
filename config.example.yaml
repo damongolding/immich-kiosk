@@ -126,6 +126,7 @@ show_image_id: false
 
 more_info:
   display: true # show the more info overlay
+  allow_edit_description: false # allow editing descriptions of owned photos (requires asset.update permission)
   like_button_action: favorite # album, favorite or both [album, favorite]
   hide_button_action: tag # tag, archive, or both [tag, archive]
   show:

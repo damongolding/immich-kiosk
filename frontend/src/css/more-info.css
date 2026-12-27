@@ -117,7 +117,9 @@
 .more-info--like-asset,
 .more-info--hide-asset,
 .more-info--webhook,
-.more-info--image-link {
+.more-info--description-open,
+.more-info--image-link,
+.more-info--description-editor dialog button {
     padding: 0.5rem 2rem;
     font-family: Barlow, Arial, Helvetica, sans-serif;
     font-size: 1rem;
@@ -643,4 +645,94 @@
         height: 1.5rem;
         cursor: pointer;
     }
+}
+
+.asset--metadata--description[hidden] {
+    display: none;
+}
+
+.asset--metadata--description small {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.more-info--photo-actions {
+    display: contents;
+}
+
+.more-info--description-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: 1fr;
+    gap: 0.5rem;
+    max-width: 100%;
+    align-self: flex-start;
+}
+
+.more-info--description-actions .more-info--description-open,
+.more-info--description-actions .more-info--image-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding-inline: 1rem;
+    line-height: 1.2;
+    letter-spacing: inherit;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.more-info--description-editor dialog button {
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+}
+
+.more-info--description-editor dialog {
+    width: min(32rem, 94vw);
+    max-height: 90vh;
+    max-height: 90dvh;
+    padding: 1.25rem;
+    margin: auto;
+    overflow: auto;
+    color: white;
+    background: #222440;
+    border: 0;
+    border-radius: 0.75rem;
+    &::backdrop {
+        background: rgb(0 0 0 / 65%);
+    }
+    textarea {
+        display: block;
+        width: 100%;
+        padding: 0.7rem;
+        margin: 0.75rem 0;
+        font: inherit;
+        font-size: max(16px, 1rem);
+        color: #141630;
+        background: white;
+        border: 0;
+        border-radius: 0.4rem;
+    }
+    p:empty {
+        display: none;
+    }
+    div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        justify-content: flex-end;
+    }
+    .more-info--description-cancel {
+        color: white;
+        background: #494c70;
+    }
+    button:disabled {
+        opacity: 0.55;
+    }
+}
+
+.more-info--description-editor :focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
 }

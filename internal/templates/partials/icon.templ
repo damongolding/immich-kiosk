@@ -85,13 +85,8 @@ templ imageIcon(data string) {
 	</div>
 }
 
-templ descriptionIcon(data string) {
-	{{
-		if data == "" {
-			return
-		}
-	}}
-	<div class="asset--metadata--has-icon asset--metadata--description">
+templ descriptionIcon(data, assetID string) {
+	<div class="asset--metadata--has-icon asset--metadata--description" data-caption-for={ assetID } hidden?={ data == "" }>
 		<div class="asset--metadata--icon">
 			<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" width="448" height="512">
 				<!--! Font Awesome Pro 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2024 Fonticons, Inc. -->
@@ -100,7 +95,7 @@ templ descriptionIcon(data string) {
 		</div>
 		<div>
 			<small>
-				@templ.Raw(data)
+				{ data }
 			</small>
 		</div>
 	</div>

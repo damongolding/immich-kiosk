@@ -1,6 +1,7 @@
 import { formatRFC3339 } from "date-fns/formatRFC3339";
 import htmx from "htmx.org";
 import "htmx-ext-sse";
+import { initDescriptionEditor } from "./description";
 import type { TimeFormat } from "./clock";
 import { initClock } from "./clock";
 import {
@@ -170,6 +171,7 @@ async function init(): Promise<void> {
     }
 
     registerVideoMuteApi();
+    initDescriptionEditor();
 
     const MILLISECONDS_PER_SECOND = 1000;
     const TIMEOUT_GRACE_FACTOR = 3;
