@@ -877,6 +877,25 @@ func bindQueryAndForm(e *echo.Context, target any) error {
 	// pass, so a form value replaces the query value it overrides instead of
 	// that query value failing conversion on its own first.
 	if isForm && e.Request().ContentLength != 0 {
+		if mediaType == echo.MIMEMultipartForm {
+			// BindBody binds a multipart body from MultipartForm().Value, which
+			// excludes URL query parameters, so query-only overrides would be
+			// dropped. Merge them into the parsed form first: body values stay
+			// first for a key the form also sends, so form values take
+			// precedence, and query values only bind when the form omits the
+			// key.
+			form, err := e.MultipartForm()
+			if err != nil {
+				return err
+			}
+			for key, values := range e.QueryParams() {
+				if sent, ok := form.Value[key]; ok {
+					form.Value[key] = append(sent, values...)
+					continue
+				}
+				form.Value[key] = values
+			}
+		}
 		return echo.BindBody(e, target)
 	}
 

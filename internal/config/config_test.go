@@ -3,6 +3,7 @@ package config
 import (
 	"bytes"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -1164,5 +1165,68 @@ func TestConfigWithOverridesIgnoresJSONBody(t *testing.T) {
 	}
 	if c3.ClientData.Width != 1920 {
 		t.Errorf("form value did not override query value: client_width=%d, want 1920", c3.ClientData.Width)
+	}
+}
+
+// TestConfigWithOverridesMultipartKeepsQueryOverrides checks that query-only
+// overrides survive a multipart form submission and that form values take
+// precedence over query values for the same key.
+func TestConfigWithOverridesMultipartKeepsQueryOverrides(t *testing.T) {
+	e := echo.New()
+
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	field, err := mw.CreateFormField("image_delivery")
+	if err != nil {
+		t.Fatalf("CreateFormField() error = %v", err)
+	}
+	if _, err = field.Write([]byte("inline")); err != nil {
+		t.Fatalf("field.Write() error = %v", err)
+	}
+	if err = mw.Close(); err != nil {
+		t.Fatalf("multipart Close() error = %v", err)
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/?theme=solid", &body)
+	req.Header.Set(echo.HeaderContentType, mw.FormDataContentType())
+	ctx := e.NewContext(req, httptest.NewRecorder())
+
+	c := New()
+	if err = c.ConfigWithOverrides(ctx.QueryParams(), ctx); err != nil {
+		t.Fatalf("ConfigWithOverrides() error = %v", err)
+	}
+	if c.Theme != "solid" {
+		t.Errorf("Theme query override lost with multipart body: got %q, want %q", c.Theme, "solid")
+	}
+	if c.ImageDelivery != "inline" {
+		t.Errorf("multipart form value not bound: got %q, want %q", c.ImageDelivery, "inline")
+	}
+
+	// A query value that cannot be converted does not fail binding when the
+	// form sends a valid one for the same key.
+	c2 := New()
+	c2.Kiosk.DisableURLQueries = true
+	var body2 bytes.Buffer
+	mw2 := multipart.NewWriter(&body2)
+	field2, err := mw2.CreateFormField("client_width")
+	if err != nil {
+		t.Fatalf("CreateFormField() error = %v", err)
+	}
+	if _, err = field2.Write([]byte("1920")); err != nil {
+		t.Fatalf("field2.Write() error = %v", err)
+	}
+	if err = mw2.Close(); err != nil {
+		t.Fatalf("multipart Close() error = %v", err)
+	}
+
+	req2 := httptest.NewRequest(http.MethodGet, "/?client_width=abc", &body2)
+	req2.Header.Set(echo.HeaderContentType, mw2.FormDataContentType())
+	ctx2 := e.NewContext(req2, httptest.NewRecorder())
+
+	if err = c2.ConfigWithOverrides(ctx2.QueryParams(), ctx2); err != nil {
+		t.Fatalf("ConfigWithOverrides(multipart overriding query) error = %v", err)
+	}
+	if c2.ClientData.Width != 1920 {
+		t.Errorf("form value did not override query value: client_width=%d, want 1920", c2.ClientData.Width)
 	}
 }
