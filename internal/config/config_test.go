@@ -1110,3 +1110,45 @@ func TestVideoCacheDuration(t *testing.T) {
 		})
 	}
 }
+
+func TestConfigWithOverridesIgnoresJSONBody(t *testing.T) {
+	c := New()
+	e := echo.New()
+
+	body := `{"webhooks":[{"url":"http://127.0.0.1:45073/internal-target","event":"cache.flush"}],"kiosk":{"cache":false,"fetchedAssetsSize":99999}}`
+	req := httptest.NewRequest(http.MethodPost, "/cache/flush?theme=solid", strings.NewReader(body))
+	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
+	ctx := e.NewContext(req, httptest.NewRecorder())
+
+	if err := c.ConfigWithOverrides(ctx.QueryParams(), ctx); err != nil {
+		t.Fatalf("ConfigWithOverrides() error = %v", err)
+	}
+	if len(c.Webhooks) != 0 {
+		t.Errorf("Webhooks overwritten via JSON body: %+v", c.Webhooks)
+	}
+	if !c.Kiosk.Cache {
+		t.Errorf("Kiosk.Cache overwritten via JSON body: got false, want true")
+	}
+	if c.Kiosk.FetchedAssetsSize != 1000 {
+		t.Errorf("Kiosk.FetchedAssetsSize overwritten via JSON body: got %d, want 1000", c.Kiosk.FetchedAssetsSize)
+	}
+	if c.Theme != "solid" {
+		t.Errorf("Theme query override lost: got %q, want %q", c.Theme, "solid")
+	}
+
+	// Verify query + HTML form submissions still bind normally
+	c2 := New()
+	formReq := httptest.NewRequest(http.MethodPost, "/asset/new?theme=blur", strings.NewReader("image_delivery=inline"))
+	formReq.Header.Set(echo.HeaderContentType, echo.MIMEApplicationForm)
+	formCtx := e.NewContext(formReq, httptest.NewRecorder())
+	fv, err := formCtx.FormValues()
+	if err != nil {
+		t.Fatalf("FormValues() error = %v", err)
+	}
+	if err := c2.ConfigWithOverrides(fv, formCtx); err != nil {
+		t.Fatalf("ConfigWithOverrides(form) error = %v", err)
+	}
+	if c2.Theme != "blur" || c2.ImageDelivery != "inline" {
+		t.Errorf("query/form binding broken: theme=%q image_delivery=%q", c2.Theme, c2.ImageDelivery)
+	}
+}

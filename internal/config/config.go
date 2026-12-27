@@ -865,6 +865,23 @@ func (c *Config) RawFilterURLQueries(q []string) {
 	c.RawFilters = o
 }
 
+// bindQueryAndForm binds URL query and HTML form parameters only, ignoring
+// JSON/XML request bodies so non-query fields such as Webhooks or Kiosk
+// cannot be overwritten via request body mass assignment.
+func bindQueryAndForm(e *echo.Context, target any) error {
+	if err := echo.BindQueryParams(e, target); err != nil {
+		return err
+	}
+
+	mediaType, _, _ := strings.Cut(e.Request().Header.Get(echo.HeaderContentType), ";")
+	mediaType = strings.TrimSpace(strings.ToLower(mediaType))
+	if mediaType == echo.MIMEApplicationForm || mediaType == echo.MIMEMultipartForm {
+		return echo.BindBody(e, target)
+	}
+
+	return nil
+}
+
 // ConfigWithOverrides overwrites base config with ones supplied via URL queries
 // When URL queries are enabled and a source query is present, it resets the
 // existing buckets and selects raw filters by name. It returns binding errors
@@ -873,7 +890,7 @@ func (c *Config) ConfigWithOverrides(queries url.Values, e *echo.Context) error 
 	if c.Kiosk.DisableURLQueries {
 		c.History = getHistory(queries)
 		// Client data describes the device rather than overriding config, and is needed by features like optimize_images.
-		return e.Bind(&c.ClientData)
+		return bindQueryAndForm(e, &c.ClientData)
 	}
 
 	// check for person or album in quries and empty baseconfig slice if found
@@ -896,7 +913,7 @@ func (c *Config) ConfigWithOverrides(queries url.Values, e *echo.Context) error 
 		c.ExcludedPartners = []string{}
 	}
 
-	err := e.Bind(c)
+	err := bindQueryAndForm(e, c)
 	if err != nil {
 		return err
 	}
