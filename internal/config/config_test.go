@@ -883,10 +883,10 @@ func TestVideosQueryOverride(t *testing.T) {
 	}
 }
 
-func TestAbbreviateUSStatesConfig(t *testing.T) {
+func TestAbbreviateRegionsConfig(t *testing.T) {
 	c := New()
 	c.V.SetConfigType("yaml")
-	if err := c.V.ReadConfig(strings.NewReader("image_location:\n  abbreviate_us_states: true\n")); err != nil {
+	if err := c.V.ReadConfig(strings.NewReader("image_location:\n  abbreviate_regions: true\n")); err != nil {
 		t.Fatal(err)
 	}
 	if err := bindEnvironmentVariables(c.V); err != nil {
@@ -895,26 +895,26 @@ func TestAbbreviateUSStatesConfig(t *testing.T) {
 
 	// An empty environment value uses YAML. An explicit false overrides it.
 	for env, want := range map[string]bool{"": true, "false": false} {
-		t.Setenv("KIOSK_IMAGE_LOCATION_ABBREVIATE_US_STATES", env)
+		t.Setenv("KIOSK_IMAGE_LOCATION_ABBREVIATE_REGIONS", env)
 		if err := c.V.Unmarshal(c); err != nil {
 			t.Fatal(err)
 		}
-		if got := c.ImageLocation.AbbreviateUSStates; got != want {
-			t.Errorf("env %q gave AbbreviateUSStates = %t, want %t", env, got, want)
+		if got := c.ImageLocation.AbbreviateRegions; got != want {
+			t.Errorf("env %q gave AbbreviateRegions = %t, want %t", env, got, want)
 		}
 	}
 }
 
-func TestAbbreviateUSStatesQueryOverride(t *testing.T) {
+func TestAbbreviateRegionsQueryOverride(t *testing.T) {
 	c := New()
 	for _, want := range []bool{true, false} {
-		req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/?image_location_abbreviate_us_states=%t", want), nil)
+		req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("/?image_location_abbreviate_regions=%t", want), nil)
 		ctx := echo.New().NewContext(req, httptest.NewRecorder())
 		if err := c.ConfigWithOverrides(ctx.QueryParams(), ctx); err != nil {
 			t.Fatalf("ConfigWithOverrides error: %v", err)
 		}
-		if got := c.ImageLocation.AbbreviateUSStates; got != want {
-			t.Errorf("AbbreviateUSStates = %t, want %t", got, want)
+		if got := c.ImageLocation.AbbreviateRegions; got != want {
+			t.Errorf("AbbreviateRegions = %t, want %t", got, want)
 		}
 	}
 }

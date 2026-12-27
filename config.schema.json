@@ -416,9 +416,9 @@
           "type": "boolean",
           "description": "Hide country from the image location display"
         },
-        "abbreviate_us_states": {
+        "abbreviate_regions": {
           "type": "boolean",
-          "description": "Use two-letter US postal abbreviations for states in image location captions"
+          "description": "Abbreviate known regions in location captions"
         }
       }
     },
