@@ -865,6 +865,20 @@ func (c *Config) RawFilterURLQueries(q []string) {
 	c.RawFilters = o
 }
 
+// queryFormMergeKey stores the original multipart field names on the echo
+// context so the query merge below runs once per request.
+const queryFormMergeKey = "ucsurfQueryFormMerged"
+
+// hasFoldKey reports whether m has a key equal to s, ignoring ASCII case.
+func hasFoldKey(m map[string][]string, s string) bool {
+	for k := range m {
+		if strings.EqualFold(k, s) {
+			return true
+		}
+	}
+	return false
+}
+
 // bindQueryAndForm binds URL query and HTML form parameters only, ignoring
 // JSON/XML request bodies so non-query fields such as Webhooks or Kiosk
 // cannot be overwritten via request body mass assignment.
@@ -877,6 +891,7 @@ func bindQueryAndForm(e *echo.Context, target any) error {
 	// pass, so a form value replaces the query value it overrides instead of
 	// that query value failing conversion on its own first.
 	if isForm && e.Request().ContentLength != 0 {
+		var formKeys map[string][]string
 		if mediaType == echo.MIMEMultipartForm {
 			// BindBody binds a multipart body from MultipartForm().Value, which
 			// excludes URL query parameters, so query-only overrides would be
@@ -888,9 +903,27 @@ func bindQueryAndForm(e *echo.Context, target any) error {
 			if err != nil {
 				return err
 			}
+			// The parsed multipart form is cached on the request, so a
+			// repeated bind must not append the query values to the merged
+			// form again. formKeys keeps the original multipart field names so
+			// query keys can be checked against them by case-insensitive match.
+			if merged, ok := e.Get(queryFormMergeKey).(map[string][]string); ok {
+				formKeys = merged
+			} else {
+				formKeys = make(map[string][]string, len(form.Value))
+				for k, v := range form.Value {
+					formKeys[k] = v
+				}
+				e.Set(queryFormMergeKey, formKeys)
+			}
 			for key, values := range e.QueryParams() {
-				if sent, ok := form.Value[key]; ok {
-					form.Value[key] = append(sent, values...)
+				// Field matching is case-insensitive but prefers the exact
+				// key, so only add a query value when no multipart field
+				// matches it, in any case; otherwise the form value has to
+				// win and the query value must not be added at all. Skipping
+				// keys already present also keeps the merge idempotent on a
+				// repeated bind of the same request.
+				if form.Value[key] != nil || hasFoldKey(formKeys, key) {
 					continue
 				}
 				form.Value[key] = values

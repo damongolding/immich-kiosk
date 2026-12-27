@@ -1230,3 +1230,72 @@ func TestConfigWithOverridesMultipartKeepsQueryOverrides(t *testing.T) {
 		t.Errorf("form value did not override query value: client_width=%d, want 1920", c2.ClientData.Width)
 	}
 }
+
+// TestConfigWithOverridesMultipartMixedCaseFieldKeepsFormValue checks that a
+// query key does not override a multipart field whose name differs only in
+// case: field matching is case-insensitive but prefers the exact key, so the
+// added query entry would otherwise win and fail conversion.
+func TestConfigWithOverridesMultipartMixedCaseFieldKeepsFormValue(t *testing.T) {
+	e := echo.New()
+
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	field, err := mw.CreateFormField("CLIENT_WIDTH")
+	if err != nil {
+		t.Fatalf("CreateFormField() error = %v", err)
+	}
+	if _, err = field.Write([]byte("1920")); err != nil {
+		t.Fatalf("field.Write() error = %v", err)
+	}
+	if err = mw.Close(); err != nil {
+		t.Fatalf("multipart Close() error = %v", err)
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/asset/new?client_width=abc", &body)
+	req.Header.Set(echo.HeaderContentType, mw.FormDataContentType())
+	ctx := e.NewContext(req, httptest.NewRecorder())
+
+	c := New()
+	c.Kiosk.DisableURLQueries = true
+	if err = c.ConfigWithOverrides(ctx.QueryParams(), ctx); err != nil {
+		t.Fatalf("ConfigWithOverrides(mixed-case form field) error = %v", err)
+	}
+	if c.ClientData.Width != 1920 {
+		t.Errorf("mixed-case form field lost to query value: client_width=%d, want 1920", c.ClientData.Width)
+	}
+}
+
+// TestConfigWithOverridesMultipartRepeatedBindDoesNotDuplicateQueryValues
+// checks that binding the same multipart request twice does not append the
+// query values to the cached multipart form again.
+func TestConfigWithOverridesMultipartRepeatedBindDoesNotDuplicateQueryValues(t *testing.T) {
+	e := echo.New()
+
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	field, err := mw.CreateFormField("image_delivery")
+	if err != nil {
+		t.Fatalf("CreateFormField() error = %v", err)
+	}
+	if _, err = field.Write([]byte("inline")); err != nil {
+		t.Fatalf("field.Write() error = %v", err)
+	}
+	if err = mw.Close(); err != nil {
+		t.Fatalf("multipart Close() error = %v", err)
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/asset/new?person=alice", &body)
+	req.Header.Set(echo.HeaderContentType, mw.FormDataContentType())
+	ctx := e.NewContext(req, httptest.NewRecorder())
+
+	c := New()
+	queries := ctx.QueryParams()
+	for i := range 2 {
+		if err = c.ConfigWithOverrides(queries, ctx); err != nil {
+			t.Fatalf("ConfigWithOverrides() pass %d error = %v", i+1, err)
+		}
+	}
+	if !slices.Equal(c.People, []string{"alice"}) {
+		t.Errorf("repeated bind duplicated query values: person=%v, want [alice]", c.People)
+	}
+}
