@@ -869,14 +869,19 @@ func (c *Config) RawFilterURLQueries(q []string) {
 // JSON/XML request bodies so non-query fields such as Webhooks or Kiosk
 // cannot be overwritten via request body mass assignment.
 func bindQueryAndForm(e *echo.Context, target any) error {
-	if err := echo.BindQueryParams(e, target); err != nil {
-		return err
-	}
-
 	mediaType, _, _ := strings.Cut(e.Request().Header.Get(echo.HeaderContentType), ";")
 	mediaType = strings.TrimSpace(strings.ToLower(mediaType))
-	if mediaType == echo.MIMEApplicationForm || mediaType == echo.MIMEMultipartForm {
+	isForm := mediaType == echo.MIMEApplicationForm || mediaType == echo.MIMEMultipartForm
+
+	// A form submission is bound from the merged query and form values in one
+	// pass, so a form value replaces the query value it overrides instead of
+	// that query value failing conversion on its own first.
+	if isForm && e.Request().ContentLength != 0 {
 		return echo.BindBody(e, target)
+	}
+
+	if err := echo.BindQueryParams(e, target); err != nil {
+		return err
 	}
 
 	return nil

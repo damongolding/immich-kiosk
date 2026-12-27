@@ -1145,10 +1145,24 @@ func TestConfigWithOverridesIgnoresJSONBody(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FormValues() error = %v", err)
 	}
-	if err := c2.ConfigWithOverrides(fv, formCtx); err != nil {
+	if err = c2.ConfigWithOverrides(fv, formCtx); err != nil {
 		t.Fatalf("ConfigWithOverrides(form) error = %v", err)
 	}
 	if c2.Theme != "blur" || c2.ImageDelivery != "inline" {
 		t.Errorf("query/form binding broken: theme=%q image_delivery=%q", c2.Theme, c2.ImageDelivery)
+	}
+
+	// A form value replaces the query value it overrides, so a query value that
+	// cannot be converted does not fail binding when the form sends a valid one.
+	c3 := New()
+	c3.Kiosk.DisableURLQueries = true
+	overrideReq := httptest.NewRequest(http.MethodPost, "/asset/new?client_width=abc", strings.NewReader("client_width=1920"))
+	overrideReq.Header.Set(echo.HeaderContentType, echo.MIMEApplicationForm)
+	overrideCtx := e.NewContext(overrideReq, httptest.NewRecorder())
+	if err = c3.ConfigWithOverrides(overrideCtx.QueryParams(), overrideCtx); err != nil {
+		t.Fatalf("ConfigWithOverrides(form overriding query) error = %v", err)
+	}
+	if c3.ClientData.Width != 1920 {
+		t.Errorf("form value did not override query value: client_width=%d, want 1920", c3.ClientData.Width)
 	}
 }
