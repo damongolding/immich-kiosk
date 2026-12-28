@@ -138,19 +138,38 @@ func pickImage(c *echo.Context, baseConfig *config.Config, com *common.Common) (
 		"requestConfig", requestConfig.String(),
 	)
 
-	immichAsset := immich.New(com.Context(), requestConfig)
+	pick := func(pickConfig config.Config, maxRetries int) (immich.Asset, []byte, error) {
+		immichAsset := immich.New(com.Context(), pickConfig)
 
-	switch layout {
-	case kiosk.PortraitOrientation:
-		immichAsset.RatioWanted = immich.PortraitOrientation
-	case kiosk.LandscapeOrientation:
-		immichAsset.RatioWanted = immich.LandscapeOrientation
-	default:
+		switch layout {
+		case kiosk.PortraitOrientation:
+			immichAsset.RatioWanted = immich.PortraitOrientation
+		case kiosk.LandscapeOrientation:
+			immichAsset.RatioWanted = immich.LandscapeOrientation
+		default:
+		}
+
+		fakeDeviceID := requestID
+
+		imgBytes, pickErr := processAsset(&immichAsset, pickConfig, requestID, fakeDeviceID, "", false, maxRetries)
+		return immichAsset, imgBytes, pickErr
 	}
 
-	fakeDeviceID := requestID
+	seenIDs := historyAssetIDs(c.QueryParams()["history"])
 
-	imgBytes, err := processAsset(&immichAsset, requestConfig, requestID, fakeDeviceID, "", false)
+	unseenConfig := requestConfig
+	maxRetries := maxProcessAssetRetries
+	if len(seenIDs) > 0 {
+		// skip history assets
+		unseenConfig.Blacklist = slices.Concat(requestConfig.Blacklist, seenIDs)
+		maxRetries = maxUnseenAssetRetries
+	}
+
+	immichAsset, imgBytes, err := pick(unseenConfig, maxRetries)
+	if errors.Is(err, errMaxRetries) && len(seenIDs) > 0 && !immich.IsMarkedOffline(requestConfig.ImmichURL) {
+		log.Debug(requestID+" No unseen image found, ignoring history", "err", err)
+		immichAsset, imgBytes, err = pick(requestConfig, maxProcessAssetRetries)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -161,6 +180,22 @@ func pickImage(c *echo.Context, baseConfig *config.Config, com *common.Common) (
 	}
 
 	return &pickedImage{imgBytes: imgBytes, asset: immichAsset, requestConfig: requestConfig}, nil
+}
+
+// historyAssetIDs returns the asset IDs in history entries. An entry is one or
+// more comma-separated IDs, or kiosk's own "*id:user,id:user" format.
+func historyAssetIDs(history []string) []string {
+	var ids []string
+	for _, entry := range history {
+		for item := range strings.SplitSeq(entry, ",") {
+			id, _, _ := strings.Cut(item, ":")
+			id = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(id), kiosk.HistoryIndicator))
+			if id != "" {
+				ids = append(ids, id)
+			}
+		}
+	}
+	return ids
 }
 
 // Image returns an echo.HandlerFunc that handles requests for raw images.
