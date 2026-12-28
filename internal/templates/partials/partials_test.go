@@ -16,7 +16,9 @@ import (
 )
 
 func TestAssetLocationAbbreviateRegions(t *testing.T) {
-	regions.Init(os.DirFS("../../.."))
+	if err := regions.Init(os.DirFS("../../..")); err != nil {
+		t.Fatalf("regions.Init: %v", err)
+	}
 
 	enabled := config.ImageLocation{AbbreviateRegions: true}
 	noCountry := config.ImageLocation{AbbreviateRegions: true, HideCountry: true}
@@ -37,8 +39,11 @@ func TestAssetLocationAbbreviateRegions(t *testing.T) {
 		{"state case and spaces", " massachusetts ", "USA", enabled, nil, `Springfield, MA, <br class="responsive-break"/>USA`},
 		{"full country name", "District of Columbia", "United States of America", stateOnly, nil, "DC"},
 		{"country case and spaces", "Illinois", " uS ", stateOnly, nil, "IL"},
+		{"German state name", "Bayern", "Deutschland", stateOnly, nil, "BY"},
+		{"English state name", "Bavaria", "Germany", stateOnly, nil, "BY"},
+		{"German umlaut", "Baden-Württemberg", "DE", stateOnly, nil, "BW"},
+		{"wrong country", "Bayern", "US", stateOnly, nil, "Bayern"},
 		{"hidden state", "Illinois", "United States", cityOnly, nil, "Springfield"},
-		{"different country", "Illinois", "United Kingdom", noCountry, nil, "Springfield, Illinois"},
 		{"unknown country", "Illinois", "Unknown", stateOnly, nil, "Illinois"},
 		{"unknown region", " Unknown Region ", "US", stateOnly, nil, " Unknown Region "},
 		{"missing country", "Illinois", "", enabled, nil, "Springfield, Illinois"},

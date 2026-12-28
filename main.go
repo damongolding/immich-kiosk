@@ -118,7 +118,11 @@ func main() {
 	if i18nErr != nil {
 		log.Error("Failed to initialize i18n", "err", i18nErr)
 	}
-	regions.Init(regionFS)
+
+	regionErr := regions.Init(regionFS)
+	if regionErr != nil {
+		log.Error("Failed to initialize region abbreviations", "err", regionErr)
+	}
 
 	configErr := baseConfig.Load()
 	if configErr != nil {

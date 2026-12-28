@@ -1,10 +1,11 @@
 package regions
 
 import (
+	"errors"
+	"fmt"
 	"io/fs"
 	"strings"
 
-	"charm.land/log/v2"
 	"github.com/pelletier/go-toml/v2"
 )
 
@@ -22,13 +23,14 @@ func key(s string) string {
 	return strings.ToLower(strings.TrimSpace(s))
 }
 
-// Init loads the per-country region files at startup.
-func Init(fsys fs.FS) {
+// Init loads the per-country region files, keeping valid mappings if a file fails.
+func Init(fsys fs.FS) error {
 	paths, globErr := fs.Glob(fsys, "regions/*.toml")
 	if globErr != nil {
-		log.Error("Failed to list region files", "err", globErr)
-		return
+		return globErr
 	}
+
+	var errs []error
 	abbreviations = make(map[string]map[string]string)
 	for _, path := range paths {
 		var data struct {
@@ -40,7 +42,7 @@ func Init(fsys fs.FS) {
 			err = toml.Unmarshal(b, &data)
 		}
 		if err != nil {
-			log.Error("Failed to load region file", "path", path, "err", err)
+			errs = append(errs, fmt.Errorf("%s: %w", path, err))
 			continue
 		}
 
@@ -52,4 +54,5 @@ func Init(fsys fs.FS) {
 			abbreviations[key(country)] = regions
 		}
 	}
+	return errors.Join(errs...)
 }
