@@ -54,7 +54,7 @@ func AssetMetadataPlainText(viewData common.ViewData, assetIndex int) AssetMetad
 	}
 
 	if viewData.ShowAlbumName {
-		m.Albums = joinAlbumNames(asset.AppearsIn)
+		m.Albums = joinAlbumNames(asset.AppearsIn, viewData.HideAlbumNames)
 	}
 
 	if viewData.ShowImageDescription {

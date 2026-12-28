@@ -49,6 +49,7 @@ type gatherPeopleAlbumsConfig struct {
 var (
 	errVideoNotReady    = errors.New("video not ready")
 	errVideoUnavailable = errors.New("video playback unavailable")
+	errMaxRetries       = errors.New("max retries exceeded")
 )
 
 // gatherAssetBuckets collects configured asset sources and their selection weights.
@@ -496,8 +497,9 @@ func fetchImagePreview(immichAsset *immich.Asset, requestID, deviceID string, is
 }
 
 // processAsset handles the entire process of selecting and retrieving an image.
-// It returns the image bytes and an error if any step fails.
-func processAsset(asset *immich.Asset, requestConfig config.Config, requestID string, deviceID string, requestURL string, isPrefetch bool) ([]byte, error) {
+// It returns the image bytes and an error if any step fails, wrapping
+// errMaxRetries if no asset could be selected in maxRetries attempts.
+func processAsset(asset *immich.Asset, requestConfig config.Config, requestID string, deviceID string, requestURL string, isPrefetch bool, maxRetries int) ([]byte, error) {
 	var err error
 
 	assets, assetsErr := gatherAssetBuckets(asset, requestConfig, requestID, deviceID)
@@ -505,7 +507,7 @@ func processAsset(asset *immich.Asset, requestConfig config.Config, requestID st
 		return nil, assetsErr
 	}
 
-	for range maxProcessAssetRetries {
+	for range maxRetries {
 
 		pickedAsset := utils.PickRandomImageType(requestConfig.Kiosk.AssetWeighting, assets)
 
@@ -536,7 +538,7 @@ func processAsset(asset *immich.Asset, requestConfig config.Config, requestID st
 		return processImage(asset, requestConfig, requestID, deviceID, isPrefetch)
 	}
 
-	return nil, fmt.Errorf("%w: max retries exceeded", err)
+	return nil, fmt.Errorf("%w: %w", err, errMaxRetries)
 }
 
 // processVideo handles retrieving and processing video assets.
@@ -727,7 +729,7 @@ func processViewImageData(requestConfig config.Config, c common.ContextCopy, isP
 	}
 
 	// Process asset
-	imgBytes, err := processAsset(&immichAsset, requestConfig, metadata.requestID, metadata.deviceID, metadata.urlString, isPrefetch)
+	imgBytes, err := processAsset(&immichAsset, requestConfig, metadata.requestID, metadata.deviceID, metadata.urlString, isPrefetch, maxProcessAssetRetries)
 	if err != nil {
 		return common.ViewImageData{}, fmt.Errorf("selecting asset: %w", err)
 	}

@@ -511,6 +511,8 @@ type Config struct {
 	ShowOwner bool `json:"showOwner" yaml:"show_owner" mapstructure:"show_owner" query:"show_owner" form:"show_owner" default:"false"`
 	// ShowAlbumName whether to display the album name
 	ShowAlbumName bool `json:"showAlbumName" yaml:"show_album_name" mapstructure:"show_album_name" query:"show_album_name" form:"show_album_name" default:"false"`
+	// HideAlbumNames album names to hide from UI
+	HideAlbumNames []string `json:"hideAlbumNames" yaml:"hide_album_names" mapstructure:"hide_album_names" query:"hide_album_name" form:"hide_album_name" default:"[]"`
 	// ShowPersonName whether to display the person name
 	ShowPersonName bool `json:"showPersonName" yaml:"show_person_name" mapstructure:"show_person_name" query:"show_person_name" form:"show_person_name" default:"false"`
 	// ShowPersonAge whether to display the person age

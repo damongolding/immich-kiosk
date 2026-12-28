@@ -71,7 +71,7 @@ templ AssetMetadata(viewData common.ViewData, assetIndex int) {
 			@templ.Raw(AssetPeople(names))
 		}
 		if viewData.ShowAlbumName && len(viewData.Assets[assetIndex].ImmichAsset.AppearsIn) != 0 {
-			@albumIcon(templ.EscapeString(joinAlbumNames(viewData.Assets[assetIndex].ImmichAsset.AppearsIn)))
+			@albumIcon(templ.EscapeString(joinAlbumNames(viewData.Assets[assetIndex].ImmichAsset.AppearsIn, viewData.HideAlbumNames)))
 		}
 		if showDateTime {
 			@calendarIcon(AssetDateTime(viewData, assetIndex, false))
@@ -398,11 +398,14 @@ func getPersonAge(person immich.Person, addYearUnit bool, switchToYears int, ass
 //
 // Returns:
 //   - string: Comma-separated list of album names
-func joinAlbumNames(albums immich.Albums) string {
-	albumNames := make([]string, len(albums))
+func joinAlbumNames(albums immich.Albums, albumsToHide []string) string {
+	albumNames := make([]string, 0, len(albums))
 
-	for i, album := range albums {
-		albumNames[i] = album.AlbumName
+	for _, album := range albums {
+		if slices.Contains(albumsToHide, album.AlbumName) || slices.Contains(albumsToHide, album.ID) {
+			continue
+		}
+		albumNames = append(albumNames, album.AlbumName)
 	}
 
 	return strings.Join(albumNames, ", ")

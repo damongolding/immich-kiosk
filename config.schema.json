@@ -360,6 +360,13 @@
     "show_album_name": {
       "type": "boolean"
     },
+    "hide_album_names":{
+      "type": "array", 
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
     "show_person_name": {
       "type": "boolean"
     },
