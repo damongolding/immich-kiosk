@@ -8,6 +8,7 @@ import (
 	"github.com/labstack/echo/v5"
 
 	"github.com/damongolding/immich-kiosk/internal/cache"
+	"github.com/damongolding/immich-kiosk/internal/immich"
 )
 
 func TestHistoryAssetIDs(t *testing.T) {
@@ -97,5 +98,42 @@ func TestImage_HistoryStillErrorsWithNoAssets(t *testing.T) {
 		if _, err := rt.serve(h, "/image?history=img-1"); err == nil {
 			t.Error("error = nil, want an error with no assets")
 		}
+	}
+}
+
+// TestImage_HistoryLimitsSearchesWhenAllSeen checks that a fully seen source
+// falls back without using every retry.
+func TestImage_HistoryLimitsSearchesWhenAllSeen(t *testing.T) {
+	rt := newRouteTest(t)
+	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+imageAssetJSON("img-1", 4, 3)+"]"))
+	rt.immich.Handle("GET /api/assets/img-1/thumbnail", respondPNG(t, 4, 3))
+
+	rec, err := rt.serve(Image(rt.cfg, rt.com), "/image?history=img-1")
+	if err != nil {
+		t.Fatalf("Image() error = %v", err)
+	}
+	if got := rec.Header().Get("X-Immich-Asset-ID"); got != "img-1" {
+		t.Errorf("asset = %q, want img-1", got)
+	}
+
+	// The unseen attempts, then one search for the fallback.
+	want := maxUnseenAssetRetries*immich.MaxRetries + 1
+	if got := len(rt.immich.RequestsTo(http.MethodPost, "/api/search/random")); got != want {
+		t.Errorf("random search requests = %d, want %d", got, want)
+	}
+}
+
+// TestImage_HistoryKeptWhenPreviewFails checks that failing to download an
+// unseen image is an error, rather than a repeat of a seen one.
+func TestImage_HistoryKeptWhenPreviewFails(t *testing.T) {
+	rt := newRouteTest(t)
+	rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+
+		imageAssetJSON("img-1", 4, 3)+","+imageAssetJSON("img-2", 4, 3)+"]"))
+	rt.immich.Handle("GET /api/assets/img-1/thumbnail", respondPNG(t, 4, 3))
+	rt.immich.Handle("GET /api/assets/img-2/thumbnail", respondJSON(http.StatusNotFound, "{}"))
+
+	rec, err := rt.serve(Image(rt.cfg, rt.com), "/image?history=img-1")
+	if err == nil {
+		t.Errorf("error = nil, want the preview error; served asset %q", rec.Header().Get("X-Immich-Asset-ID"))
 	}
 }

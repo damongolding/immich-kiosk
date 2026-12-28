@@ -138,7 +138,7 @@ func pickImage(c *echo.Context, baseConfig *config.Config, com *common.Common) (
 		"requestConfig", requestConfig.String(),
 	)
 
-	pick := func(pickConfig config.Config) (immich.Asset, []byte, error) {
+	pick := func(pickConfig config.Config, maxRetries int) (immich.Asset, []byte, error) {
 		immichAsset := immich.New(com.Context(), pickConfig)
 
 		switch layout {
@@ -151,20 +151,24 @@ func pickImage(c *echo.Context, baseConfig *config.Config, com *common.Common) (
 
 		fakeDeviceID := requestID
 
-		imgBytes, pickErr := processAsset(&immichAsset, pickConfig, requestID, fakeDeviceID, "", false)
+		imgBytes, pickErr := processAsset(&immichAsset, pickConfig, requestID, fakeDeviceID, "", false, maxRetries)
 		return immichAsset, imgBytes, pickErr
 	}
 
 	seenIDs := historyAssetIDs(c.QueryParams()["history"])
 
-	// skip history assets
 	unseenConfig := requestConfig
-	unseenConfig.Blacklist = slices.Concat(requestConfig.Blacklist, seenIDs)
+	maxRetries := maxProcessAssetRetries
+	if len(seenIDs) > 0 {
+		// skip history assets
+		unseenConfig.Blacklist = slices.Concat(requestConfig.Blacklist, seenIDs)
+		maxRetries = maxUnseenAssetRetries
+	}
 
-	immichAsset, imgBytes, err := pick(unseenConfig)
-	if err != nil && len(seenIDs) > 0 && !immich.IsMarkedOffline(requestConfig.ImmichURL) {
+	immichAsset, imgBytes, err := pick(unseenConfig, maxRetries)
+	if errors.Is(err, errMaxRetries) && len(seenIDs) > 0 && !immich.IsMarkedOffline(requestConfig.ImmichURL) {
 		log.Debug(requestID+" No unseen image found, ignoring history", "err", err)
-		immichAsset, imgBytes, err = pick(requestConfig)
+		immichAsset, imgBytes, err = pick(requestConfig, maxProcessAssetRetries)
 	}
 	if err != nil {
 		return nil, err

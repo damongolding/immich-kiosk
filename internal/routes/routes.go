@@ -23,6 +23,7 @@ import (
 const (
 	maxWeatherRetries      = 3
 	maxProcessAssetRetries = 10
+	maxUnseenAssetRetries  = 3
 	maxRedirects           = 10
 	redirectCountHeader    = "X-Redirect-Count"
 )
