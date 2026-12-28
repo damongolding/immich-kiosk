@@ -36,8 +36,11 @@ templ Video(viewData common.ViewData, secret string, JSScripts ...components.Ass
 		if limited {
 			videoSrc += "#t=" + playbackStart
 		}
+
+		slide, okSlide := components.SlideRandom(viewData.Transition)
+		push, okPush := components.PushRandom(viewData.Transition)
 	}}
-	<div class="frame" hx-on::load={ videoHandler(ID) }>
+	<div class={ "frame", templ.KV(slide, okSlide), templ.KV(push, okPush) } hx-on::load={ videoHandler(ID) }>
 		if viewData.BackgroundBlur && len(video.ImageBlurData) > 0 {
 			<div class="frame--background">
 				<img src={ templ.SafeURL(components.ImageSrc(viewData.ImageDelivery, video.ImageBlurData)) } alt="Blurred image background"/>
