@@ -215,3 +215,21 @@ var collageUnderWeatherSlots = map[string][]string{
 func CollageSlotIsUnderWeather(arrangement, slot string) bool {
 	return slices.Contains(collageUnderWeatherSlots[arrangement], slot)
 }
+
+// SlideRandom returns the CSS class of a random slide direction if the transition is "slide-random".
+func SlideRandom(transition string) (string, bool) {
+	if !strings.EqualFold(transition, "slide-random") {
+		return "", false
+	}
+
+	return utils.RandomItem([]string{"transition-slide-left", "transition-slide-right", "transition-slide-up", "transition-slide-down"}), true
+}
+
+// PushRandom returns the CSS class of a random push direction if the transition is "push-random".
+func PushRandom(transition string) (string, bool) {
+	if !strings.EqualFold(transition, "push-random") {
+		return "", false
+	}
+
+	return utils.RandomItem([]string{"transition-push-left", "transition-push-right", "transition-push-up", "transition-push-down"}), true
+}
