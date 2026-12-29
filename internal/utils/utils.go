@@ -176,28 +176,41 @@ func BytesToImage(imgBytes []byte, isOriginal bool) (image.Image, string, error)
 
 // CanSendUnmodified reports whether image bytes from Immich can be sent to clients as-is instead of re-encoding them.
 // Originals can't be, since their metadata can contain private information (like GPS coordinates).
-// Other formats can't since devices may not support them (Immich can be set up to use WebP or JXL for previews),
-// except JXL for clients that support it.
-func CanSendUnmodified(mimeType string, isOriginal, clientSupportsJXL bool) bool {
+// Only JPEGs and formats in extraMimeTypes can be.
+func CanSendUnmodified(mimeType string, isOriginal bool, extraMimeTypes []string) bool {
 	if isOriginal {
 		return false
 	}
-	return mimeType == kiosk.MimeTypeJpeg || (clientSupportsJXL && mimeType == kiosk.MimeTypeJxl)
+	return mimeType == kiosk.MimeTypeJpeg || slices.Contains(extraMimeTypes, mimeType)
 }
 
 // jpegEOI is the marker that ends a JPEG.
 var jpegEOI = []byte{0xff, 0xd9}
 
+// isTruncated reports whether a JPEG or WebP is truncated.
+func isTruncated(imgBytes []byte, mimeType string) bool {
+	switch mimeType {
+	case kiosk.MimeTypeJpeg:
+		return !bytes.HasSuffix(imgBytes, jpegEOI)
+	case kiosk.MimeTypeWebp:
+		const riffHeaderSize = 8
+		return len(imgBytes) < riffHeaderSize ||
+			uint64(len(imgBytes)-riffHeaderSize) < uint64(binary.LittleEndian.Uint32(imgBytes[4:riffHeaderSize]))
+	default:
+		return false
+	}
+}
+
 // CanSendWithoutDecoding reports whether imgBytes can be sent to clients as-is, checking only its header
-// and end marker, along with the MIME type it detected.
-// It can be if CanSendUnmodified allows it, a JPEG isn't truncated and OptimizeImage wouldn't resize it
+// and that it's complete, along with the MIME type it detected.
+// It can be if CanSendUnmodified allows it, it isn't truncated and OptimizeImage wouldn't resize it
 // to fit width x height.
-func CanSendWithoutDecoding(imgBytes []byte, isOriginal, clientSupportsJXL bool, width, height int) (string, bool) {
+func CanSendWithoutDecoding(imgBytes []byte, isOriginal bool, extraMimeTypes []string, width, height int) (string, bool) {
 	mimeType := ImageMimeType(bytes.NewReader(imgBytes))
-	if !CanSendUnmodified(mimeType, isOriginal, clientSupportsJXL) {
+	if !CanSendUnmodified(mimeType, isOriginal, extraMimeTypes) {
 		return mimeType, false
 	}
-	if mimeType == kiosk.MimeTypeJpeg && !bytes.HasSuffix(imgBytes, jpegEOI) {
+	if isTruncated(imgBytes, mimeType) {
 		return mimeType, false
 	}
 	if width <= 0 || height <= 0 {

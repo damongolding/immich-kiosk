@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/damongolding/immich-kiosk/internal/kiosk"
 	"github.com/disintegration/imaging"
 )
 
@@ -1025,20 +1026,29 @@ func TestCanSendUnmodified(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	webpImg, err := os.ReadFile("testdata/preview.webp")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	jxl, webp := []string{kiosk.MimeTypeJxl}, []string{kiosk.MimeTypeWebp}
 
 	tests := []struct {
-		name        string
-		imgBytes    []byte
-		isOriginal  bool
-		supportsJXL bool
-		want        bool
+		name       string
+		imgBytes   []byte
+		isOriginal bool
+		extra      []string
+		want       bool
 	}{
 		{name: "JPEG preview", imgBytes: jpegImg.Bytes(), want: true},
 		{name: "PNG preview", imgBytes: pngImg.Bytes()},
 		{name: "JPEG original", imgBytes: jpegImg.Bytes(), isOriginal: true},
 		{name: "JXL preview", imgBytes: jxlImg},
-		{name: "JXL preview to a client that supports JXL", imgBytes: jxlImg, supportsJXL: true, want: true},
-		{name: "JXL original to a client that supports JXL", imgBytes: jxlImg, isOriginal: true, supportsJXL: true},
+		{name: "JXL preview to a client that supports JXL", imgBytes: jxlImg, extra: jxl, want: true},
+		{name: "JXL original to a client that supports JXL", imgBytes: jxlImg, isOriginal: true, extra: jxl},
+		{name: "WebP preview", imgBytes: webpImg},
+		{name: "WebP preview to a client that supports WebP", imgBytes: webpImg, extra: webp, want: true},
+		{name: "WebP original to a client that supports WebP", imgBytes: webpImg, isOriginal: true, extra: webp},
 	}
 
 	for _, tt := range tests {
@@ -1048,8 +1058,8 @@ func TestCanSendUnmodified(t *testing.T) {
 				t.Fatalf("BytesToImage() error = %v", decodeErr)
 			}
 
-			if got := CanSendUnmodified(imageMime, tt.isOriginal, tt.supportsJXL); got != tt.want {
-				t.Errorf("CanSendUnmodified(%q, %v, %v) = %v, want %v", imageMime, tt.isOriginal, tt.supportsJXL, got, tt.want)
+			if got := CanSendUnmodified(imageMime, tt.isOriginal, tt.extra); got != tt.want {
+				t.Errorf("CanSendUnmodified(%q, %v, %q) = %v, want %v", imageMime, tt.isOriginal, tt.extra, got, tt.want)
 			}
 		})
 	}
@@ -1071,14 +1081,20 @@ func TestCanSendWithoutDecoding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	webpImg, err := os.ReadFile("testdata/preview.webp")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	jxl, webp := []string{kiosk.MimeTypeJxl}, []string{kiosk.MimeTypeWebp}
 
 	tests := []struct {
-		name        string
-		imgBytes    []byte
-		isOriginal  bool
-		supportsJXL bool
-		client      image.Point
-		want        bool
+		name       string
+		imgBytes   []byte
+		isOriginal bool
+		extra      []string
+		client     image.Point
+		want       bool
 	}{
 		{name: "JPEG preview", imgBytes: full, want: true},
 		{name: "JPEG preview that fits the client", imgBytes: full, client: image.Pt(8, 8), want: true},
@@ -1087,14 +1103,18 @@ func TestCanSendWithoutDecoding(t *testing.T) {
 		{name: "JPEG original", imgBytes: full, isOriginal: true},
 		{name: "PNG preview", imgBytes: pngImg.Bytes()},
 		{name: "JXL preview", imgBytes: jxlImg},
-		{name: "JXL preview to a client that supports JXL", imgBytes: jxlImg, supportsJXL: true, want: true},
-		{name: "JXL preview that fits the client", imgBytes: jxlImg, supportsJXL: true, client: image.Pt(64, 43), want: true},
-		{name: "JXL preview larger than the client", imgBytes: jxlImg, supportsJXL: true, client: image.Pt(32, 32)},
+		{name: "JXL preview to a client that supports JXL", imgBytes: jxlImg, extra: jxl, want: true},
+		{name: "JXL preview that fits the client", imgBytes: jxlImg, extra: jxl, client: image.Pt(64, 43), want: true},
+		{name: "JXL preview larger than the client", imgBytes: jxlImg, extra: jxl, client: image.Pt(32, 32)},
+		{name: "WebP preview", imgBytes: webpImg},
+		{name: "WebP preview to a client that supports WebP", imgBytes: webpImg, extra: webp, want: true},
+		{name: "WebP preview larger than the client", imgBytes: webpImg, extra: webp, client: image.Pt(32, 32)},
+		{name: "truncated WebP preview", imgBytes: webpImg[:len(webpImg)-10], extra: webp},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, got := CanSendWithoutDecoding(tt.imgBytes, tt.isOriginal, tt.supportsJXL, tt.client.X, tt.client.Y); got != tt.want {
+			if _, got := CanSendWithoutDecoding(tt.imgBytes, tt.isOriginal, tt.extra, tt.client.X, tt.client.Y); got != tt.want {
 				t.Errorf("CanSendWithoutDecoding() = %v, want %v", got, tt.want)
 			}
 		})

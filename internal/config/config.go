@@ -253,6 +253,14 @@ type ClientData struct {
 	FullyScreenBrightness int `json:"fully_screen_brightness" query:"fully_screen_brightness" form:"fully_screen_brightness"`
 }
 
+// ExtraMimeTypes returns the image formats, besides JPEG, that the client can display.
+func (c ClientData) ExtraMimeTypes() []string {
+	if c.SupportsJXL {
+		return []string{kiosk.MimeTypeWebp, kiosk.MimeTypeJxl}
+	}
+	return []string{kiosk.MimeTypeWebp}
+}
+
 type Videos struct {
 	// Show whether to display videos
 	Show bool `json:"show" yaml:"show" mapstructure:"show" query:"show_videos" form:"show_videos" default:"false"`

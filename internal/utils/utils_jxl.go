@@ -110,8 +110,6 @@ func isHDRPQ(info jxl.ColorInfo) bool {
 }
 
 // isDisplayP3 reports whether info is Display P3.
-// libjxl stores some P3 profiles as custom primaries. The decoder doesn't expose their values,
-// so custom primaries with an sRGB transfer are assumed to be P3.
 func isDisplayP3(info jxl.ColorInfo) bool {
 	return len(info.ICCP) == 0 &&
 		info.Transfer == jxlTransferSRGB &&

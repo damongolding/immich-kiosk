@@ -19,7 +19,7 @@ func TestBytesToImage_JXL(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if _, ok := CanSendWithoutDecoding(imgBytes, false, false, 0, 0); ok {
+			if _, ok := CanSendWithoutDecoding(imgBytes, false, nil, 0, 0); ok {
 				t.Error("JXL should not be sent to clients without JXL support")
 			}
 
