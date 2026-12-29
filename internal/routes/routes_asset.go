@@ -223,19 +223,16 @@ type ImageDataResponse struct {
 	URL string `json:"url"`
 	partials.AssetMetadataText
 
-	// Focus is only set when image_effect is smart-zoom and the image has faces.
 	Focus *ImageFocus `json:"focus,omitempty"`
 }
 
-// ImageFocus is the center point of an image's faces, as percentages of the
-// image's width and height.
+// ImageFocus is the center point of an image's faces, as percentages.
 type ImageFocus struct {
 	X float64 `json:"x"`
 	Y float64 `json:"y"`
 }
 
-// imageFocus returns nil when smart-zoom is off or the asset has no faces.
-// It takes a copy of the asset, as AddFaces replaces the people the caption shows.
+// imageFocus returns the center point of the asset's faces for smart-zoom, or nil.
 func imageFocus(asset immich.Asset, imageEffect, requestID string) *ImageFocus {
 	if !strings.EqualFold(imageEffect, "smart-zoom") {
 		return nil

@@ -151,7 +151,6 @@ func TestImageData_Focus(t *testing.T) {
 			case got.Focus != nil && *got.Focus != *tt.want:
 				t.Errorf("focus = %v, want %v", *got.Focus, *tt.want)
 			}
-			// The faces' people must not replace the asset's.
 			if got.People != "Ada, Sam" {
 				t.Errorf("people = %q, want %q", got.People, "Ada, Sam")
 			}
