@@ -107,6 +107,7 @@ type pickedImage struct {
 	imgBytes      []byte // always a JPEG
 	asset         immich.Asset
 	requestConfig config.Config
+	requestID     string
 }
 
 var errRefreshingClients = errors.New("refreshing clients")
@@ -179,7 +180,7 @@ func pickImage(c *echo.Context, baseConfig *config.Config, com *common.Common) (
 		return nil, err
 	}
 
-	return &pickedImage{imgBytes: imgBytes, asset: immichAsset, requestConfig: requestConfig}, nil
+	return &pickedImage{imgBytes: imgBytes, asset: immichAsset, requestConfig: requestConfig, requestID: requestID}, nil
 }
 
 // historyAssetIDs returns the asset IDs in history entries. An entry is one or
@@ -221,6 +222,33 @@ type ImageDataResponse struct {
 	ID  string `json:"id"`
 	URL string `json:"url"`
 	partials.AssetMetadataText
+
+	// Focus is only set when image_effect is smart-zoom and the image has faces.
+	Focus *ImageFocus `json:"focus,omitempty"`
+}
+
+// ImageFocus is the center point of an image's faces, as percentages of the
+// image's width and height.
+type ImageFocus struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+}
+
+// imageFocus returns nil when smart-zoom is off or the asset has no faces.
+// It takes a copy of the asset, as AddFaces replaces the people the caption shows.
+func imageFocus(asset immich.Asset, imageEffect, requestID string) *ImageFocus {
+	if !strings.EqualFold(imageEffect, "smart-zoom") {
+		return nil
+	}
+
+	asset.AddFaces(requestID, requestID)
+
+	x, y, found := asset.FacesCenterPoint()
+	if !found {
+		return nil
+	}
+
+	return &ImageFocus{X: x, Y: y}
 }
 
 // ImageData returns a random image's URL and its metadata as plain text.
@@ -243,6 +271,7 @@ func ImageData(baseConfig *config.Config, com *common.Common) echo.HandlerFunc {
 			ID:                picked.asset.ID,
 			URL:               imagestore.PublishBytes(picked.imgBytes, kiosk.MimeTypeJpeg),
 			AssetMetadataText: partials.AssetMetadataPlainText(viewData, 0),
+			Focus:             imageFocus(picked.asset, picked.requestConfig.ImageEffect, picked.requestID),
 		})
 	}
 }

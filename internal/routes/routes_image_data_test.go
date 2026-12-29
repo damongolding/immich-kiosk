@@ -113,3 +113,51 @@ func TestImageData_MetadataFollowsShowSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestImageData_Focus(t *testing.T) {
+	const face = `{"id":"face-1","imageWidth":1000,"imageHeight":500,` +
+		`"boundingBoxX1":100,"boundingBoxX2":300,"boundingBoxY1":100,"boundingBoxY2":200,` +
+		`"person":{"id":"p","name":"Hidden","isHidden":true}}`
+
+	tests := []struct {
+		name      string
+		query     string
+		faces     string
+		want      *ImageFocus
+		wantCalls int
+	}{
+		{name: "smart-zoom", query: "&image_effect=smart-zoom", faces: "[" + face + "]", want: &ImageFocus{X: 20, Y: 30}, wantCalls: 1},
+		{name: "no faces", query: "&image_effect=smart-zoom", faces: "[]", wantCalls: 1},
+		{name: "not asked for", faces: "[" + face + "]"},
+		{name: "first image_effect wins", query: "&image_effect=none&image_effect=smart-zoom", faces: "[" + face + "]"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rt := newRouteTest(t)
+			rt.immich.Handle("POST /api/search/random", respondJSON(http.StatusOK, "["+imageAssetWithMetadataJSON("img-2")+"]"))
+			rt.immich.Handle("GET /api/assets/img-2/thumbnail", respondPNG(t, 4, 3))
+			rt.immich.Handle("GET /api/faces", respondJSON(http.StatusOK, tt.faces))
+
+			rec, err := rt.serve(ImageData(rt.cfg, rt.com), "/image/data?show_person_name=true"+tt.query)
+			if err != nil {
+				t.Fatalf("ImageData() error = %v", err)
+			}
+
+			got := decodeImageData(t, rec.Body.Bytes())
+			switch {
+			case (got.Focus == nil) != (tt.want == nil):
+				t.Errorf("focus = %v, want %v", got.Focus, tt.want)
+			case got.Focus != nil && *got.Focus != *tt.want:
+				t.Errorf("focus = %v, want %v", *got.Focus, *tt.want)
+			}
+			// The faces' people must not replace the asset's.
+			if got.People != "Ada, Sam" {
+				t.Errorf("people = %q, want %q", got.People, "Ada, Sam")
+			}
+			if n := len(rt.immich.RequestsTo(http.MethodGet, "/api/faces")); n != tt.wantCalls {
+				t.Errorf("faces requests = %d, want %d", n, tt.wantCalls)
+			}
+		})
+	}
+}
