@@ -475,8 +475,12 @@ function addEventListeners(): void {
 
         // Timeouts, aborts and error responses never swap, so after-swap
         // won't release the lock. Successful responses keep it until their
-        // (possibly deferred) swap.
-        if (!e.detail?.successful && isAssetRequestPath(path)) {
+        // (possibly deferred) swap, except 204 (sent during sleep mode), which
+        // never swaps either.
+        if (
+            isAssetRequestPath(path) &&
+            (!e.detail?.successful || e.detail.xhr?.status === 204)
+        ) {
             releaseRequestLock();
         }
 
