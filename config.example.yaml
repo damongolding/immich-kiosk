@@ -119,6 +119,8 @@ show_image_description: false
 show_image_camera: false
 show_image_exif: false
 show_image_location: false
+image_location:
+  abbreviate_regions: false
 show_image_qr: false
 hide_countries:
   - "country to hide"

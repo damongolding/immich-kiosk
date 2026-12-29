@@ -269,6 +269,8 @@ type ImageLocation struct {
 	HideState bool `json:"hideState" yaml:"hide_state" mapstructure:"hide_state" query:"image_location_hide_state" form:"image_location_hide_state" default:"false"`
 	// HideCountry hide country from location UI
 	HideCountry bool `json:"hideCountry" yaml:"hide_country" mapstructure:"hide_country" query:"image_location_hide_country" form:"image_location_hide_country" default:"false"`
+	// AbbreviateRegions shortens known region names in captions.
+	AbbreviateRegions bool `json:"abbreviateRegions" yaml:"abbreviate_regions" mapstructure:"abbreviate_regions" query:"image_location_abbreviate_regions" form:"image_location_abbreviate_regions" default:"false"`
 }
 
 type RawFilter struct {
@@ -618,6 +620,7 @@ func bindEnvironmentVariables(v *viper.Viper) error {
 		{"image_location.hide_city", "KIOSK_IMAGE_LOCATION_HIDE_CITY"},
 		{"image_location.hide_state", "KIOSK_IMAGE_LOCATION_HIDE_STATE"},
 		{"image_location.hide_country", "KIOSK_IMAGE_LOCATION_HIDE_COUNTRY"},
+		{"image_location.abbreviate_regions", "KIOSK_IMAGE_LOCATION_ABBREVIATE_REGIONS"},
 		{"videos.show", "KIOSK_SHOW_VIDEOS"},
 		{"videos.exclude_over", "KIOSK_EXCLUDE_VIDEOS_OVER"},
 		{"videos.playback_limit", "KIOSK_VIDEOS_PLAYBACK_LIMIT"},

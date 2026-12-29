@@ -422,6 +422,10 @@
         "hide_country": {
           "type": "boolean",
           "description": "Hide country from the image location display"
+        },
+        "abbreviate_regions": {
+          "type": "boolean",
+          "description": "Abbreviate known regions in location captions"
         }
       }
     },

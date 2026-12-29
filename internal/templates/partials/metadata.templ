@@ -11,6 +11,7 @@ import (
 	"github.com/damongolding/immich-kiosk/internal/config"
 	"github.com/damongolding/immich-kiosk/internal/immich"
 	"github.com/damongolding/immich-kiosk/internal/kiosk"
+	"github.com/damongolding/immich-kiosk/internal/regions"
 	"github.com/damongolding/immich-kiosk/internal/utils"
 	"github.com/goodsign/monday"
 	"golang.org/x/text/cases"
@@ -115,6 +116,9 @@ func AssetLocation(info immich.ExifInfo, l config.ImageLocation, hideCountries [
 	}
 
 	if info.State != "" && !l.HideState {
+		if l.AbbreviateRegions {
+			info.State = regions.Abbreviate(info.Country, info.State)
+		}
 		parts = append(parts, templ.EscapeString(info.State))
 	}
 
