@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/damongolding/immich-kiosk/internal/kiosk"
-	"github.com/gen2brain/jxl"
 )
 
 func TestBytesToImage_JXL(t *testing.T) {
@@ -46,27 +45,6 @@ func TestBytesToImage_JXL(t *testing.T) {
 				t.Errorf("re-encoded mime type = %q, want %q", got, kiosk.MimeTypeJpeg)
 			}
 		})
-	}
-}
-
-func TestBytesToImage_JXLDisplayP3(t *testing.T) {
-	imgBytes, err := os.ReadFile("testdata/p3.jxl")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	img, _, err := BytesToImage(imgBytes, false)
-	if err != nil {
-		t.Fatalf("BytesToImage: %v", err)
-	}
-
-	// sRGB patches saved as Display P3
-	want := []color.NRGBA{{230, 20, 20, 255}, {20, 200, 40, 255}, {30, 60, 230, 255}, {250, 200, 0, 255}}
-	for i, w := range want {
-		got := color.NRGBAModel.Convert(img.At(i*64+32, 32)).(color.NRGBA)
-		if diff(got.R, w.R) > 6 || diff(got.G, w.G) > 6 || diff(got.B, w.B) > 6 {
-			t.Errorf("patch %d = %v, want about %v", i, got, w)
-		}
 	}
 }
 
@@ -120,18 +98,19 @@ func TestPQToSDR(t *testing.T) {
 	}
 }
 
-func TestDecodeJXL_DisplayP3(t *testing.T) {
+func TestBytesToImage_JXLDisplayP3(t *testing.T) {
 	// sRGB patches saved as Display P3
 	srgb := []color.NRGBA{{230, 20, 20, 255}, {20, 200, 40, 255}, {30, 60, 230, 255}, {250, 200, 0, 255}}
 
 	tests := []struct {
-		name        string
-		file        string
-		isOriginal  bool
-		wantConvert bool
+		name       string
+		file       string
+		isOriginal bool
 	}{
-		{name: "16-bit P3 preview", file: "p3_16bit.jxl", wantConvert: true},
-		{name: "custom primaries original", file: "p3.jxl", isOriginal: true},
+		{name: "8-bit preview", file: "p3.jxl"},
+		{name: "8-bit original", file: "p3.jxl", isOriginal: true},
+		{name: "16-bit preview", file: "p3_16bit.jxl"},
+		{name: "16-bit original", file: "p3_16bit.jxl", isOriginal: true},
 	}
 
 	for _, tt := range tests {
@@ -141,23 +120,13 @@ func TestDecodeJXL_DisplayP3(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			raw, err := jxl.Decode(bytes.NewReader(imgBytes))
+			img, _, err := BytesToImage(imgBytes, tt.isOriginal)
 			if err != nil {
-				t.Fatal(err)
+				t.Fatalf("BytesToImage: %v", err)
 			}
 
-			img, err := decodeJXL(imgBytes, tt.isOriginal)
-			if err != nil {
-				t.Fatalf("decodeJXL: %v", err)
-			}
-
-			for i, w := range srgb {
-				x := i*64 + 32
-				got := color.NRGBAModel.Convert(img.At(x, 32)).(color.NRGBA)
-				want := w
-				if !tt.wantConvert {
-					want = color.NRGBAModel.Convert(raw.At(x, 32)).(color.NRGBA)
-				}
+			for i, want := range srgb {
+				got := color.NRGBAModel.Convert(img.At(i*64+32, 32)).(color.NRGBA)
 				if diff(got.R, want.R) > 6 || diff(got.G, want.G) > 6 || diff(got.B, want.B) > 6 {
 					t.Errorf("patch %d = %v, want about %v", i, got, want)
 				}
@@ -175,7 +144,7 @@ func TestDecodeJXL_HDRPQPreview(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	img, err := decodeJXL(imgBytes, false)
+	img, err := decodeJXL(imgBytes)
 	if err != nil {
 		t.Fatalf("decodeJXL: %v", err)
 	}

@@ -79,7 +79,7 @@ func buildPQToLinear() [65536]float32 {
 
 // decodeJXL decodes a JXL image, tone mapping HDR PQ and converting Display P3 to sRGB
 // since the decoder returns samples in the image's own color space.
-func decodeJXL(imgBytes []byte, isOriginal bool) (image.Image, error) {
+func decodeJXL(imgBytes []byte) (image.Image, error) {
 	img, info, err := jxl.DecodeColor(bytes.NewReader(imgBytes))
 	if err != nil {
 		return nil, err
@@ -89,7 +89,7 @@ func decodeJXL(imgBytes []byte, isOriginal bool) (image.Image, error) {
 		return pqToSDR(img), nil
 	}
 
-	if isDisplayP3(info, isOriginal) {
+	if isDisplayP3(info) {
 		nrgba, ok := img.(*image.NRGBA)
 		if !ok {
 			nrgba = image.NewNRGBA(img.Bounds())
@@ -110,12 +110,12 @@ func isHDRPQ(info jxl.ColorInfo) bool {
 }
 
 // isDisplayP3 reports whether info is Display P3.
-// Immich only makes sRGB or Display P3 previews, and libjxl stores some P3 profiles as custom primaries,
-// so custom primaries count as P3 for previews only.
-func isDisplayP3(info jxl.ColorInfo, isOriginal bool) bool {
+// libjxl stores some P3 profiles as custom primaries. The decoder doesn't expose their values,
+// so custom primaries with an sRGB transfer are assumed to be P3.
+func isDisplayP3(info jxl.ColorInfo) bool {
 	return len(info.ICCP) == 0 &&
 		info.Transfer == jxlTransferSRGB &&
-		(info.Primaries == jxlPrimariesP3 || (info.Primaries == jxlPrimariesCustom && !isOriginal))
+		(info.Primaries == jxlPrimariesP3 || info.Primaries == jxlPrimariesCustom)
 }
 
 // pqToSDR tone maps a BT.2100 PQ image to sRGB.
