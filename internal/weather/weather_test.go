@@ -1,10 +1,18 @@
 package weather
 
 import (
+	"bytes"
+	"context"
+	"errors"
+	"net/http"
 	"net/url"
+	"os"
+	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
+	"charm.land/log/v2"
 	"github.com/damongolding/immich-kiosk/internal/config"
 )
 
@@ -268,5 +276,44 @@ func TestApplyURLOverridesIgnoresInvalidValues(t *testing.T) {
 
 	if !location.Show.Humidity {
 		t.Fatal("expected invalid values to be ignored")
+	}
+}
+
+type failingTransport struct{}
+
+func (failingTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	return nil, errors.New("timeout")
+}
+
+// TestFetchWeatherData_RedactsAPIKey checks the API key is not in the logs or the returned error.
+func TestFetchWeatherData_RedactsAPIKey(t *testing.T) {
+	const apiKey = "DUMMYKEY123"
+
+	var buf bytes.Buffer
+	prevClient := httpClient
+	httpClient = &http.Client{Transport: failingTransport{}}
+	log.SetOutput(&buf)
+	t.Cleanup(func() {
+		httpClient = prevClient
+		log.SetOutput(os.Stderr)
+	})
+
+	synctest.Test(t, func(t *testing.T) {
+		w := &Location{API: apiKey}
+
+		err := w.fetchWeatherData(context.Background(), "weather", &Weather{})
+		if err == nil {
+			t.Fatal("expected an error")
+		}
+		if strings.Contains(err.Error(), apiKey) {
+			t.Errorf("returned error contains the API key: %v", err)
+		}
+	})
+
+	if !strings.Contains(buf.String(), "Request failed after retries") {
+		t.Fatalf("failure not logged; got %q", buf.String())
+	}
+	if strings.Contains(buf.String(), apiKey) {
+		t.Errorf("logs contain the API key: %s", buf.String())
 	}
 }
