@@ -3,6 +3,7 @@ package weather
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -371,6 +372,13 @@ func (w *Location) fetchWeatherData(ctx context.Context, endpoint string, result
 		if err == nil {
 			break
 		}
+
+		// Redact the URL in the error
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			urlErr.URL = apiURLForLog.String()
+		}
+
 		// Log attempts as 1-based for clarity
 		log.Error("Request failed, retrying", "attempt", attempt+1, "url", apiURLForLog.String(), "err", err)
 
