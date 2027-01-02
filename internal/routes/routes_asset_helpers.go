@@ -818,7 +818,7 @@ func prepareImageForView(imgBytes []byte, asset *immich.Asset, requestConfig con
 		width, height = requestConfig.ClientData.Width, requestConfig.ClientData.Height
 	}
 
-	imageMime, sendAsIs := utils.CanSendWithoutDecoding(imgBytes, requestConfig.UseOriginalImage, width, height)
+	imageMime, sendAsIs := utils.CanSendWithoutDecoding(imgBytes, requestConfig.UseOriginalImage, requestConfig.ClientData.ExtraMimeTypes(), width, height)
 	sendAsIs = sendAsIs && !ShouldDrawFacesOnImages()
 
 	img, _, err := utils.BytesToImage(imgBytes, requestConfig.UseOriginalImage)
@@ -853,7 +853,7 @@ func prepareRawImage(imgBytes []byte, requestConfig config.Config) ([]byte, erro
 		width, height = requestConfig.ClientData.Width, requestConfig.ClientData.Height
 	}
 
-	if _, ok := utils.CanSendWithoutDecoding(imgBytes, isOriginal, width, height); ok {
+	if _, ok := utils.CanSendWithoutDecoding(imgBytes, isOriginal, nil, width, height); ok {
 		return imgBytes, nil
 	}
 

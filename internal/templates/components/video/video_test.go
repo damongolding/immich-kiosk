@@ -53,8 +53,8 @@ func TestVideo_RandomTransition(t *testing.T) {
 		"push-left":    `<div class="frame"`,
 		"":             `<div class="frame"`,
 	} {
-		viewData := common.ViewData{Assets: []common.ViewImageData{{}}}
-		viewData.Transition = transition
+		viewData := common.ViewData{Assets: []common.ViewImageData{{}},
+			Transition: transition}
 
 		var buf bytes.Buffer
 		if err := Video(viewData, "secret").Render(context.Background(), &buf); err != nil {
